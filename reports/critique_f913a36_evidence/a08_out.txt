@@ -1,0 +1,66 @@
+====================================================================================================
+1. STRUCTURAL MODEL WITH BETTER REGULARISATION vs HYBRID (4 temporal folds, their protocol)
+ridge a=1.0 k=6 (as committed)         mean RMSE=$ 45.20 MAPE=1.2933% folds=[53.14 42.64 42.15 42.85] bias=[-0.68  0.12 -0.27 -0.24] | MAPE d<300mi=1.433% d>=300mi=1.281% | fit 0.6s total (1s wall)
+ridge a=0.1 k=6                        mean RMSE=$ 44.05 MAPE=1.2736% folds=[52.7  41.59 40.66 41.26] bias=[-0.73  0.21 -0.22 -0.14] | MAPE d<300mi=1.334% d>=300mi=1.268% | fit 0.5s total (1s wall)
+ridge a=0.1 k=3                        mean RMSE=$ 43.64 MAPE=1.2595% folds=[52.33 41.1  40.24 40.88] bias=[-0.73  0.21 -0.22 -0.15] | MAPE d<300mi=1.317% d>=300mi=1.254% | fit 0.5s total (1s wall)
+ridge a=0.1 k=2                        mean RMSE=$ 43.61 MAPE=1.2576% folds=[52.35 41.06 40.21 40.85] bias=[-0.73  0.21 -0.22 -0.15] | MAPE d<300mi=1.313% d>=300mi=1.253% | fit 0.5s total (1s wall)
+ridge a=0.03 k=3                       mean RMSE=$ 43.73 MAPE=1.2619% folds=[52.88 41.08 40.17 40.8 ] bias=[-0.76  0.21 -0.22 -0.14] | MAPE d<300mi=1.307% d>=300mi=1.258% | fit 0.5s total (1s wall)
+HYBRID a=1.0 k=6 (as committed)        mean RMSE=$ 43.15 MAPE=1.2576% folds=[48.93 41.14 41.07 41.46] bias=[-0.63  0.14 -0.32 -0.15] | MAPE d<300mi=1.332% d>=300mi=1.251% | fit 58.5s total (59s wall)
+HYBRID a=0.1 k=6                       mean RMSE=$ 43.34 MAPE=1.2576% folds=[50.47 41.28 40.58 41.02] bias=[-0.71  0.23 -0.25 -0.09] | MAPE d<300mi=1.293% d>=300mi=1.255% | fit 46.1s total (47s wall)
+HYBRID a=0.1 k=3                       mean RMSE=$ 43.24 MAPE=1.2520% folds=[50.3  41.21 40.49 40.96] bias=[-0.71  0.23 -0.25 -0.09] | MAPE d<300mi=1.287% d>=300mi=1.249% | fit 53.0s total (53s wall)
+   paired day-block bootstrap: [ridge a=0.1 k=3] minus [HYBRID a=1.0 k=6 (as committed)] = $+0.49 [95% CI +0.27, +0.71]
+   paired day-block bootstrap: [HYBRID a=0.1 k=3] minus [HYBRID a=1.0 k=6 (as committed)] = $+0.09 [95% CI -0.04, +0.23]
+
+====================================================================================================
+2. ONLINE LEVEL RECALIBRATION: correct today's quotes by the mean log-residual of recent realised loads
+-- trailing 7 days, labels known next day --
+      bias_before  bias_after  MAPE_before  MAPE_after  RMSE_before  RMSE_after
+fold                                                                           
+F1         -0.625      -0.059        1.364       1.249       48.929      44.230
+F2          0.137      -0.002        1.216       1.210       41.136      40.953
+F3         -0.318      -0.025        1.231       1.202       41.065      40.354
+F4         -0.148      -0.003        1.219       1.204       41.461      40.858
+   mean |bias|: 0.307% -> 0.022% ; mean MAPE 1.2576% -> 1.2163% ; mean RMSE $43.15 -> $41.60
+-- trailing 14 days, labels known next day --
+      bias_before  bias_after  MAPE_before  MAPE_after  RMSE_before  RMSE_after
+fold                                                                           
+F1         -0.625      -0.104        1.364       1.251       48.929      44.401
+F2          0.137      -0.011        1.216       1.210       41.136      40.968
+F3         -0.318      -0.046        1.231       1.203       41.065      40.356
+F4         -0.148      -0.016        1.219       1.206       41.461      40.906
+   mean |bias|: 0.307% -> 0.044% ; mean MAPE 1.2576% -> 1.2177% ; mean RMSE $43.15 -> $41.66
+-- trailing 7 days, labels lag 3 days --
+      bias_before  bias_after  MAPE_before  MAPE_after  RMSE_before  RMSE_after
+fold                                                                           
+F1         -0.625      -0.095        1.364       1.251       48.929      44.376
+F2          0.137      -0.002        1.216       1.211       41.136      40.977
+F3         -0.318      -0.042        1.231       1.203       41.065      40.384
+F4         -0.148      -0.014        1.219       1.206       41.461      40.921
+   mean |bias|: 0.307% -> 0.038% ; mean MAPE 1.2576% -> 1.2180% ; mean RMSE $43.15 -> $41.66
+-- trailing 14 days, labels lag 7 days --
+      bias_before  bias_after  MAPE_before  MAPE_after  RMSE_before  RMSE_after
+fold                                                                           
+F1         -0.625      -0.196        1.364       1.259       48.929      44.848
+F2          0.137      -0.004        1.216       1.214       41.136      41.052
+F3         -0.318      -0.087        1.231       1.206       41.065      40.391
+F4         -0.148      -0.051        1.219       1.213       41.461      41.159
+   mean |bias|: 0.307% -> 0.084% ; mean MAPE 1.2576% -> 1.2230% ; mean RMSE $43.15 -> $41.86
+second month after cutoff, as committed: bias by fold {'F1_JanApr_MayJun': -0.91, 'F2_JanJun_JulAug': 0.098, 'F3_JanJul_AugSep': -0.444, 'F4_JanAug_SepOct': -0.332} ; MAPE {'F1_JanApr_MayJun': 1.464, 'F2_JanJun_JulAug': 1.202, 'F3_JanJul_AugSep': 1.261, 'F4_JanAug_SepOct': 1.235}
+
+====================================================================================================
+3. PORTFOLIO VIEW: noise averages out across the book, bias does not
+sum of the 12,000 validation quotes = $28,956,849 (mean $2,413.07)
+random noise (sigma 1.57% per load) on the book total: 1 SD = $4,790 = 0.017% of the book
+   a systematic level error of 0.15% = $43,435 on the same book (9x the noise SD)
+   a systematic level error of 0.30% = $86,871 on the same book (18x the noise SD)
+   a systematic level error of 0.60% = $173,741 on the same book (36x the noise SD)
+   a systematic level error of 0.90% = $260,612 on the same book (54x the noise SD)
+
+====================================================================================================
+4. GROUP-CONDITIONAL (MONDRIAN) CONFORMAL HALF-WIDTHS from out-of-time residuals (F1+F2 calibrate, F4 test)
+   tier=standard        nominal 80%: half-width +/-2.10%  coverage on F4 = 83.3%  (cal n=18999, test n=9314)
+   tier=standard        nominal 90%: half-width +/-2.71%  coverage on F4 = 92.1%  (cal n=18999, test n=9314)
+   tier=weight missing  nominal 80%: half-width +/-3.34%  coverage on F4 = 67.7%  (cal n=110, test n=65)
+   tier=weight missing  nominal 90%: half-width +/-4.43%  coverage on F4 = 87.7%  (cal n=110, test n=65)
+   tier=new city        nominal 80%: half-width +/-2.32%  coverage on other holdout designs = {'ST_orig': 79.7, 'ST_hull_edge': 77.7, 'ST_rand4': 80.4, 'ST_rand5': 76.4}
+   tier=new city        nominal 90%: half-width +/-3.06%  coverage on other holdout designs = {'ST_orig': 90.1, 'ST_hull_edge': 89.2, 'ST_rand4': 90.4, 'ST_rand5': 88.1}

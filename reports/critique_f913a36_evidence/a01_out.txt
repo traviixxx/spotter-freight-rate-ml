@@ -1,0 +1,252 @@
+====================================================================================================
+1. SHAPE / DTYPES / DATE RANGE
+
+[train] shape=(48000, 15)  dates 2025-01-01 .. 2025-10-31  n_days=304
+load_id                 object
+pickup                  object
+delivery                object
+pickup_lat             float64
+pickup_lon             float64
+delivery_lat           float64
+delivery_lon           float64
+distance               float64
+equipment               object
+weight                 float64
+date                    object
+market_index           float64
+quote_signal           float64
+posted_rate            float64
+dt              datetime64[ns]
+rows/day: min=115 median=157.0 max=198
+rows by day-of-week (0=Mon): {0: 6769, 1: 6737, 2: 7007, 3: 6934, 4: 6975, 5: 6770, 6: 6808}
+missing calendar days: 0
+
+[val] shape=(12000, 14)  dates 2025-11-01 .. 2025-12-31  n_days=61
+load_id                 object
+pickup                  object
+delivery                object
+pickup_lat             float64
+pickup_lon             float64
+delivery_lat           float64
+delivery_lon           float64
+distance               float64
+equipment               object
+weight                 float64
+date                    object
+market_index           float64
+quote_signal           float64
+dt              datetime64[ns]
+rows/day: min=163 median=197.0 max=227
+rows by day-of-week (0=Mon): {0: 1703, 1: 1846, 2: 1747, 3: 1516, 4: 1620, 5: 1823, 6: 1745}
+missing calendar days: 0
+
+====================================================================================================
+2. DUPLICATES
+[train] dup load_id=0  full-row dup (excl. load_id)=0
+[train] dup on ['pickup', 'delivery', 'distance', 'equipment', 'weight', 'date'] = 0
+[val] dup load_id=0  full-row dup (excl. load_id)=0
+[val] dup on ['pickup', 'delivery', 'distance', 'equipment', 'weight', 'date'] = 0
+load_id overlap train/val: 0
+train load_id format ok: True | val: True
+train sorted by date: True | val sorted by date: True
+
+====================================================================================================
+3. MISSING VALUES
+              train_na  train_pct  val_na  val_pct
+date                 0      0.000     0.0    0.000
+delivery             0      0.000     0.0    0.000
+delivery_lat         0      0.000     0.0    0.000
+delivery_lon         0      0.000     0.0    0.000
+distance             0      0.000     0.0    0.000
+dt                   0      0.000     0.0    0.000
+equipment            0      0.000     0.0    0.000
+load_id              0      0.000     0.0    0.000
+market_index       374      0.779   249.0    2.075
+pickup               0      0.000     0.0    0.000
+pickup_lat           0      0.000     0.0    0.000
+pickup_lon           0      0.000     0.0    0.000
+posted_rate          0      0.000     NaN      NaN
+quote_signal         0      0.000     0.0    0.000
+weight             300      0.625   165.0    1.375
+
+====================================================================================================
+4. WEIGHT
+[train] neg=292 zero=0 na=300 >48000=0 ==47500=1191 >=47500=1191
+   positive weight quantiles: {0.0: 5000.0, 0.001: 5908.0, 0.01: 12476.0, 0.05: 18004.0, 0.25: 25922.0, 0.5: 31494.0, 0.75: 37063.0, 0.95: 44962.0, 0.99: 47500.0, 0.999: 47500.0, 1.0: 47500.0}
+   negative weight quantiles: {0.0: -47500.0, 0.05: -46070.0, 0.5: -31822.0, 0.95: -18966.0, 1.0: -5000.0}
+   abs(negative) vs positive mean: 31724 vs 31415; median 31822 vs 31494
+   missing-weight share by equipment: {'Dry Van': 0.64, 'Flatbed': 0.63, 'Reefer': 0.58}
+   negative-weight share by equipment: {'Dry Van': 0.57, 'Flatbed': 0.8, 'Reefer': 0.56}
+[val] neg=145 zero=0 na=165 >48000=0 ==47500=297 >=47500=297
+   positive weight quantiles: {0.0: 5000.0, 0.001: 6407.0, 0.01: 12515.0, 0.05: 18008.0, 0.25: 25746.0, 0.5: 31324.0, 0.75: 36922.0, 0.95: 44690.0, 0.99: 47500.0, 0.999: 47500.0, 1.0: 47500.0}
+   negative weight quantiles: {0.0: -47500.0, 0.05: -44558.0, 0.5: -32517.0, 0.95: -17436.0, 1.0: -8229.0}
+   abs(negative) vs positive mean: 31682 vs 31278; median 32517 vs 31324
+   missing-weight share by equipment: {'Dry Van': 1.49, 'Flatbed': 1.29, 'Reefer': 1.18}
+   negative-weight share by equipment: {'Dry Van': 1.22, 'Flatbed': 1.15, 'Reefer': 1.21}
+
+====================================================================================================
+5. EQUIPMENT
+           train   val
+equipment             
+Dry Van    27202  6780
+Reefer     12045  3051
+Flatbed     8753  2169
+share train: {'Dry Van': 56.67, 'Reefer': 25.09, 'Flatbed': 18.24}
+share val  : {'Dry Van': 56.5, 'Reefer': 25.42, 'Flatbed': 18.08}
+
+====================================================================================================
+6. CITIES / COORDINATES
+train cities=64  val cities=72  unseen in val=8 -> ['Allentown', 'Charlotte', 'Chicago', 'Jackson', 'Knoxville', 'Laredo', 'Norfolk', 'San Diego']
+train pickup cities: 64  delivery cities: 64
+val loads touching an unseen city: 1447 (12.06%)
+   unseen as pickup only=725 delivery only=722 both=0
+val loads on a lane never seen in train: 1461 (12.17%)  | of which lane unseen but both cities seen: 14
+train unique lanes=4014 of possible 4032  | val unique lanes=4214
+train loads per lane quantiles: {0.0: 1.0, 0.05: 3.0, 0.25: 6.0, 0.5: 10.0, 0.75: 16.0, 0.95: 26.0, 1.0: 39.0}  mean= 11.96
+same-city loads (pickup==delivery): train 0 val 0
+[train] max distinct coords per city: pickup {'pickup_lat': 1, 'pickup_lon': 1} delivery {'delivery_lat': 1, 'delivery_lon': 1}
+[val] max distinct coords per city: pickup {'pickup_lat': 1, 'pickup_lon': 1} delivery {'delivery_lat': 1, 'delivery_lon': 1}
+cities whose coordinates differ across pickup/delivery/train/val: 0
+coordinate bounding box (all cities): lat 25.5 44.30296  lon -121.69849 -69.5
+
+Unseen validation cities and their nearest TRAIN city (haversine miles):
+   Allentown    (40.02,-73.81) val_loads= 171 nearest: New York 1mi, Philadelphia 71mi, Hartford 92mi
+   Charlotte    (34.65,-81.47) val_loads= 176 nearest: Savannah 86mi, Columbia 103mi, Charleston 104mi
+   Chicago      (40.51,-86.87) val_loads= 179 nearest: Dayton 79mi, Fort Wayne 96mi, Milwaukee 105mi
+   Jackson      (32.08,-90.93) val_loads= 193 nearest: New Orleans 81mi, Shreveport 88mi, Baton Rouge 149mi
+   Knoxville    (36.26,-86.03) val_loads= 170 nearest: Cincinnati 75mi, Lexington 76mi, Chattanooga 93mi
+   Laredo       (25.50,-97.23) val_loads= 195 nearest: Corpus Christi 230mi, San Antonio 286mi, Austin 309mi
+   Norfolk      (37.12,-75.87) val_loads= 172 nearest: Richmond 84mi, Washington 137mi, Raleigh 150mi
+   San Diego    (32.01,-116.90) val_loads= 191 nearest: Bakersfield 89mi, Las Vegas 127mi, Fresno 184mi
+train-city nearest-neighbour distance quantiles (mi): {0.0: 7.0, 0.25: 59.0, 0.5: 91.0, 0.75: 131.0, 0.9: 178.0, 1.0: 344.0}
+
+====================================================================================================
+7. DISTANCE vs HAVERSINE
+[train] distance quantiles: {0.0: 70.0, 0.001: 70.5, 0.01: 121.9, 0.05: 236.1, 0.25: 550.4, 0.5: 953.3, 0.75: 1645.5, 0.95: 2562.3, 0.99: 3029.3, 1.0: 3439.8}
+   distance<=0: 0  na: 0  distance<haversine: 0
+   circuity quantiles: {0.0: 1.0581, 0.001: 1.1122, 0.01: 1.1296, 0.25: 1.1648, 0.5: 1.1822, 0.75: 1.2048, 0.99: 1.4039, 0.999: 1.7365, 1.0: 9.6349}
+   lanes with >1 distinct distance: 3944 / 4014; max within-lane relative spread=0.5657
+[val] distance quantiles: {0.0: 70.0, 0.001: 70.0, 0.01: 119.4, 0.05: 234.1, 0.25: 556.1, 0.5: 953.6, 0.75: 1670.5, 0.95: 2592.9, 0.99: 3014.1, 1.0: 3325.7}
+   distance<=0: 0  na: 0  distance<haversine: 0
+   circuity quantiles: {0.0: 1.0988, 0.001: 1.1128, 0.01: 1.1283, 0.25: 1.165, 0.5: 1.1822, 0.75: 1.2054, 0.99: 1.4138, 0.999: 2.0314, 1.0: 70.0}
+   lanes with >1 distinct distance: 2977 / 4214; max within-lane relative spread=0.3543
+
+====================================================================================================
+8. MARKET INDEX
+[train] na=374 overall mean=1.0834 std=0.1681 min=0.6764 max=1.4678
+   daily mean range: 0.7666 .. 1.4016; mean within-day std=0.0249; std of daily means=0.1665
+   DOW effect (mean - overall): {0: -0.0838, 1: -0.008, 2: 0.0698, 3: 0.0956, 4: 0.0509, 5: -0.0359, 6: -0.0948}
+   monthly mean: {1: 0.9267, 2: 0.996, 3: 1.0729, 4: 1.2076, 5: 1.3015, 6: 1.2803, 7: 1.2009, 8: 0.9815, 9: 0.893, 10: 0.9575}
+   missing share by dow: {0: 0.95, 1: 0.68, 2: 0.7, 3: 0.76, 4: 0.77, 5: 0.78, 6: 0.81}
+[val] na=249 overall mean=0.9269 std=0.0741 min=0.7236 max=1.0990
+   daily mean range: 0.8222 .. 1.0445; mean within-day std=0.0248; std of daily means=0.0711
+   DOW effect (mean - overall): {0: -0.0806, 1: -0.0062, 2: 0.0748, 3: 0.1002, 4: 0.0526, 5: -0.0319, 6: -0.0923}
+   monthly mean: {11: 0.9187, 12: 0.9347}
+   missing share by dow: {0: 2.23, 1: 2.6, 2: 2.0, 3: 2.04, 4: 2.04, 5: 1.43, 6: 2.18}
+
+====================================================================================================
+9. TARGET / RPM
+posted_rate quantiles: {0.0: 57.22, 0.001: 200.31, 0.01: 327.17, 0.05: 599.74, 0.25: 1251.55, 0.5: 2030.76, 0.75: 3330.75, 0.95: 4953.77, 0.99: 5972.83, 0.999: 12854.56, 1.0: 25533.0}
+posted_rate <=0: 0  na: 0
+rpm quantiles: {0.0: 0.334, 0.001: 0.437, 0.005: 0.746, 0.01: 1.674, 0.02: 1.737, 0.05: 1.808, 0.25: 1.987, 0.5: 2.145, 0.75: 2.343, 0.95: 2.736, 0.98: 2.947, 0.99: 3.177, 0.995: 6.314, 0.999: 10.069, 1.0: 14.125}
+rpm<=1.30: 337  rpm>=3.80: 340  total outside band: 677 (1.410%)
+rpm histogram:
+rpm
+(0.0, 0.5]        103
+(0.5, 0.9]        204
+(0.9, 1.0]         22
+(1.0, 1.1]          5
+(1.1, 1.2]          1
+(1.2, 1.3]          2
+(1.3, 1.4]          0
+(1.4, 1.5]          0
+(1.5, 1.6]          8
+(1.6, 1.8]       1833
+(1.8, 2.0]      10763
+(2.0, 2.5]      28740
+(2.5, 3.0]       5547
+(3.0, 3.2]        312
+(3.2, 3.4]        108
+(3.4, 3.5]         10
+(3.5, 3.6]          2
+(3.6, 3.7]          0
+(3.7, 3.8]          0
+(3.8, 3.9]          0
+(3.9, 4.0]          0
+(4.0, 4.5]          5
+(4.5, 5.0]         18
+(5.0, 6.0]         47
+(6.0, 8.0]        125
+(8.0, 12.0]       133
+(12.0, 30.0]       12
+
+rpm by distance bucket (all rows):
+                count   mean    std    min     1%    50%    99%     max
+dist_bucket                                                            
+(0, 200]       1686.0  2.876  0.772  0.471  2.276  2.804  7.156  14.090
+(200, 300]     2297.0  2.642  0.655  0.444  2.129  2.585  3.203  12.950
+(300, 500]     6307.0  2.454  0.646  0.412  1.991  2.400  2.969  14.125
+(500, 800]     9274.0  2.266  0.516  0.412  1.851  2.227  2.736  12.879
+(800, 1200]   10210.0  2.171  0.550  0.385  1.794  2.122  2.598  11.423
+(1200, 1800]   8200.0  2.083  0.502  0.362  1.752  2.039  2.460  11.437
+(1800, 2500]   7341.0  1.985  0.419  0.353  1.660  1.950  2.340   9.390
+(2500, 4000]   2685.0  1.903  0.423  0.334  1.605  1.869  2.220   9.238
+
+rpm by equipment (rows inside band):
+             count   mean    std    min   0.1%     1%    50%    99%  99.9%    max
+equipment                                                                        
+Dry Van    26834.0  2.087  0.234  1.576  1.622  1.698  2.046  2.800  3.010  3.251
+Flatbed     8626.0  2.263  0.257  1.656  1.755  1.839  2.220  3.039  3.315  3.435
+Reefer     11863.0  2.357  0.264  1.766  1.822  1.909  2.312  3.168  3.391  3.572
+
+rows outside band by distance bucket:
+              sum    mean   size
+dist_bucket                     
+(0, 200]       34  0.0202   1686
+(200, 300]     40  0.0174   2297
+(300, 500]     85  0.0135   6307
+(500, 800]    138  0.0149   9274
+(800, 1200]   146  0.0143  10210
+(1200, 1800]  110  0.0134   8200
+(1800, 2500]   89  0.0121   7341
+(2500, 4000]   35  0.0130   2685
+rows outside band by equipment:
+           sum    mean   size
+equipment                    
+Dry Van    368  0.0135  27202
+Flatbed    127  0.0145   8753
+Reefer     182  0.0151  12045
+rows outside band by month:
+    sum    mean  size
+dt                   
+1    81  0.0165  4918
+2    57  0.0131  4337
+3    71  0.0141  5036
+4    66  0.0137  4819
+5    62  0.0126  4913
+6    63  0.0132  4783
+7    65  0.0132  4912
+8    68  0.0143  4759
+9    64  0.0137  4670
+10   80  0.0165  4853
+
+====================================================================================================
+10. QUOTE SIGNAL
+monthly corr(quote_signal, rpm) on in-band rows: {1: 0.996, 2: 0.996, 3: 0.997, 4: -0.993, 5: -0.994, 6: 0.997, 7: -0.994, 8: -0.02, 9: 0.997, 10: -0.994}
+train quote_signal mean/std: 2.0625 0.2914  na: 0
+val   quote_signal mean/std: 2.0513 0.2198  na: 0
+val corr(quote_signal, distance): 0.0114  corr with market_index: -0.0321
+train monthly quote_signal mean: {1: 2.068, 2: 2.097, 3: 2.18, 4: 1.963, 5: 1.913, 6: 2.296, 7: 1.923, 8: 2.052, 9: 2.2, 10: 1.943}
+train monthly quote_signal std : {1: 0.25, 2: 0.252, 3: 0.273, 4: 0.26, 5: 0.266, 6: 0.289, 7: 0.265, 8: 0.223, 9: 0.28, 10: 0.269}
+val monthly quote_signal mean/std: {'mean': {11: 2.055, 12: 2.048}, 'std': {11: 0.22, 12: 0.219}}
+
+====================================================================================================
+11. COVARIATE SHIFT train -> val (seen-city loads only vs all)
+distance      train mean=1135.857 med=953.300 p1=121.899 p99=3029.304 | val mean=1141.773 med=953.600 p1=119.394 p99=3014.106
+weight        train mean=31028.844 med=31436.500 p1=9801.960 p99=47500.000 | val mean=30506.636 med=31193.000 p1=-24820.660 p99=47500.000
+market_index  train mean=1.083 med=1.056 p1=0.783 p99=1.407 | val mean=0.927 med=0.923 p1=0.791 p99=1.066
+val rows with market_index below train daily-mean min or above max:
+   train daily mean range 0.7666..1.4016; val daily mean range 0.8222..1.0445
+   val days with daily mean < train min: 0/61; > train max: 0/61
+   val rows with market_index < train row-level min (0.6764): 0; > max (1.4678): 0
+distance outside train range in val: 0

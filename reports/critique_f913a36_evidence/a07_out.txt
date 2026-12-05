@@ -1,0 +1,37 @@
+====================================================================================================
+1. FULL-DATA REFIT WITHOUT hav / log(hav) IN THE LINEAR STAGE (trees still see hav & circuity)
+fit+predict 19s
+Allentown<->New York quotes: committed [154.67, 160.12, 155.06] -> without hav terms [202.15, 209.51, 203.54] | RPM [2.888, 2.993, 2.908]
+New Orleans<->Shreveport (seen lane, hav 7mi): committed [218.0, 237.0, 221.0, 227.0, 220.0, 224.0, 250.0, 219.0] -> without hav terms [221.0, 241.0, 221.0, 228.0, 221.0, 227.0, 254.0, 222.0]
+all other 11,997 quotes: mean change=-0.002% mean |change|=0.100% p99 |change|=0.468% max |change|=1.742%
+quotes moving by more than 1.5%: 5
+                pickup     delivery  distance equipment  change_pct
+load_id                                                            
+TE-002322      Phoenix  Los Angeles      89.8   Dry Van        1.56
+TE-002632      Phoenix  Los Angeles      91.8   Dry Van        1.70
+TE-002667  New Orleans   Shreveport      70.0    Reefer        1.74
+TE-005163  Los Angeles      Phoenix      80.3   Dry Van       -1.74
+TE-010498  New Orleans   Shreveport      70.0   Dry Van        1.62
+
+====================================================================================================
+2. SENSITIVITY TO THE HARD-CODED LANE SHRINKAGE (structural model, 4 temporal folds)
+   ridge+TPS+laneEB  lane_shrinkage=  0.5: mean RMSE=$45.27  MAPE=1.2865%  folds=[53.72 42.61 42.05 42.68]
+   ridge+TPS+laneEB  lane_shrinkage=  1.0: mean RMSE=$44.93  MAPE=1.2790%  folds=[53.13 42.29 41.81 42.51]
+   ridge+TPS+laneEB  lane_shrinkage=  2.0: mean RMSE=$44.72  MAPE=1.2754%  folds=[52.74 42.09 41.65 42.39]
+   ridge+TPS+laneEB  lane_shrinkage=  3.0: mean RMSE=$44.75  MAPE=1.2779%  folds=[52.73 42.14 41.69 42.43]
+   ridge+TPS+laneEB  lane_shrinkage=  4.0: mean RMSE=$44.86  MAPE=1.2824%  folds=[52.83 42.28 41.81 42.54]
+   ridge+TPS+laneEB  lane_shrinkage=  6.0: mean RMSE=$45.20  MAPE=1.2933%  folds=[53.14 42.64 42.15 42.85]
+   ridge+TPS+laneEB  lane_shrinkage= 10.0: mean RMSE=$45.88  MAPE=1.3139%  folds=[53.75 43.38 42.85 43.53]
+   ridge+TPS+laneEB  lane_shrinkage= 20.0: mean RMSE=$47.11  MAPE=1.3499%  folds=[54.75 44.67 44.16 44.85]
+   ridge+TPS+laneEB  lane_shrinkage= 60.0: mean RMSE=$48.92  MAPE=1.4029%  folds=[56.02 46.52 46.15 46.99]
+   ridge+TPS+laneEB  ridge_alpha=  0.01: mean RMSE=$44.23  MAPE=1.2776%  folds=[53.58 41.58 40.58 41.17]
+   ridge+TPS+laneEB  ridge_alpha=  0.10: mean RMSE=$44.05  MAPE=1.2736%  folds=[52.7  41.59 40.66 41.26]
+   ridge+TPS+laneEB  ridge_alpha=  1.00: mean RMSE=$45.20  MAPE=1.2933%  folds=[53.14 42.64 42.15 42.85]
+   ridge+TPS+laneEB  ridge_alpha= 10.00: mean RMSE=$52.72  MAPE=1.4745%  folds=[55.84 48.3  49.58 57.15]
+   ridge+TPS+laneEB  ridge_alpha=100.00: mean RMSE=$77.67  MAPE=2.1065%  folds=[ 71.54  73.17  64.75 101.21]
+   ridge+TPS+laneEB  tps_smoothing=0.000: mean RMSE=$45.20  MAPE=1.2933%  (temporal folds contain no unseen city, so this cannot move)
+   ridge+TPS+laneEB  tps_smoothing=0.005: mean RMSE=$45.20  MAPE=1.2933%  (temporal folds contain no unseen city, so this cannot move)
+   ridge+TPS+laneEB  tps_smoothing=0.050: mean RMSE=$45.20  MAPE=1.2933%  (temporal folds contain no unseen city, so this cannot move)
+   ridge+TPS+laneEB  tps_smoothing=0.500: mean RMSE=$45.20  MAPE=1.2933%  (temporal folds contain no unseen city, so this cannot move)
+   HYBRID            lane_shrinkage=  2.0: mean RMSE=$43.15  MAPE=1.2536%  folds=[49.01 41.15 41.04 41.38]  (67s)
+   HYBRID            lane_shrinkage=  3.0: mean RMSE=$43.04  MAPE=1.2517%  folds=[48.84 41.03 40.96 41.32]  (133s)

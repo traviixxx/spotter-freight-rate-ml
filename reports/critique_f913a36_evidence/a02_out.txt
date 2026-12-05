@@ -1,0 +1,189 @@
+====================================================================================================
+A. LOAD COMMITTED ARTIFACT
+warnings on load: []
+type: HybridFreightRateModel | model_type: hybrid
+n_raw_train_: 48000 n_clean_train_: 47322 dropped: 678
+smearing_: 1.0001113496246399
+lane_eb_map_ size: 4013
+lane EB adj (log units) quantiles: {0.0: -0.02406, 0.01: -0.01334, 0.05: -0.0093, 0.25: -0.00365, 0.5: -2e-05, 0.75: 0.00372, 0.95: 0.00935, 0.99: 0.01377, 1.0: 0.03141}  std= 0.0057
+attrs stored on model: ['featurizer_', 'lane_eb_map_', 'n_clean_train_', 'n_raw_train_', 'smearing_', 'stage1_', 'trees_']
+attrs stored on featurizer: ['city_lat_', 'city_lon_', 'dist_spline_', 'mi_forecaster_', 'weight_median_']
+stage1 keys: ['intercept', 'struct_coef', 'p_fe_map', 'd_fe_map', 'tps_p', 'tps_d']
+pickup FE (log): std=0.0186 min=-0.0364 max=0.0315 | delivery FE: std=0.0186 min=-0.0368 max=0.0326
+corr(pickup FE, delivery FE) across cities: 0.993
+
+====================================================================================================
+B. COMMITTED PREDICTIONS == ARTIFACT PREDICTIONS ?
+max |artifact - committed csv| = 0.0
+max |artifact - committed december| = 0.0
+
+====================================================================================================
+C. RETRAIN FROM SCRATCH (same code) -> SAME PREDICTIONS ?
+fit time 20.2s; n_clean=47322; smearing=1.0001113496246399
+retrain vs artifact: max abs diff=$0.000000; rows differing after rounding to cents: 0 / 12000
+retrain on ROW-SHUFFLED train (same rows): mean abs rel diff=0.0970% p99=0.3471% max=1.4027%  (18.1s)
+
+====================================================================================================
+D. PREDICTION SANITY ON VALIDATION
+pred_rpm quantiles: {0.0: 1.698, 0.001: 1.733, 0.01: 1.786, 0.5: 2.197, 0.99: 3.087, 0.999: 3.429, 1.0: 3.785}
+pred_rpm outside the training outlier band (1.30, 3.80): 0
+
+validation rows with haversine < 10 mi or circuity > 5:
+         load_id       pickup     delivery  distance    hav  circuity equipment   weight  market_index     pred  pred_rpm  unseen
+1433   TE-001434  New Orleans   Shreveport      70.0  7.265     9.635   Dry Van  39384.0         0.846  218.242     3.118   False
+2666   TE-002667  New Orleans   Shreveport      70.0  7.265     9.635    Reefer  26376.0         0.949  237.107     3.387   False
+2907   TE-002908     New York    Allentown      70.0  0.892    70.000   Dry Van  31237.0         0.885  154.669     2.210    True
+4111   TE-004112   Shreveport  New Orleans      70.0  7.265     9.635   Dry Van  34805.0         0.941  220.810     3.154   False
+6058   TE-006059     New York    Allentown      70.0  0.892    70.000   Dry Van  43455.0         0.886  160.117     2.287    True
+6505   TE-006506    Allentown     New York      70.0  0.892    70.000   Dry Van  28068.0         1.002  155.059     2.215    True
+7828   TE-007829   Shreveport  New Orleans      70.0  7.265     9.635   Dry Van  44123.0         0.985  226.968     3.242   False
+9074   TE-009075   Shreveport  New Orleans      70.0  7.265     9.635   Dry Van  29937.0         0.983  220.317     3.147   False
+9704   TE-009705  New Orleans   Shreveport      70.0  7.265     9.635   Dry Van  39237.0         0.893  223.888     3.198   False
+9743   TE-009744   Shreveport  New Orleans      70.0  7.265     9.635   Flatbed  35000.0         0.940  250.239     3.575   False
+10497  TE-010498  New Orleans   Shreveport      70.0  7.265     9.635   Dry Van  27542.0         1.020  218.907     3.127   False
+
+train hav min: 7.27  train circuity max: 9.63  n train rows hav<10: 12
+train rows with distance<=80 by hav bucket (rpm median) for reference:
+          count  median    min    max
+hav                                  
+(0, 10]      12   3.079  2.815  3.319
+(30, 50]     61   3.040  2.626  3.435
+(50, 80]     48   3.007  2.606  3.518
+
+pred_rpm for short-haul (distance<=80) validation rows, seen vs unseen-city:
+        count  median    min    max
+unseen                             
+False      35   3.127  2.728  3.785
+True        3   2.215  2.210  2.287
+
+mean predicted rpm by unseen city (val) vs all seen-city loads of similar distance is not comparable directly; printing counts & mean pred_rpm:
+   Allentown    n= 171 mean pred_rpm=2.198
+   Charlotte    n= 176 mean pred_rpm=2.285
+   Chicago      n= 179 mean pred_rpm=2.268
+   Jackson      n= 193 mean pred_rpm=2.370
+   Knoxville    n= 170 mean pred_rpm=2.335
+   Laredo       n= 195 mean pred_rpm=2.200
+   Norfolk      n= 172 mean pred_rpm=2.197
+   San Diego    n= 191 mean pred_rpm=2.098
+   seen-only     n=10553 mean pred_rpm=2.239
+
+====================================================================================================
+E. MARKET INDEX FORECASTER vs ACTUAL NOV-DEC (validation.csv features)
+Nov-Dec daily: actual mean=0.9268  forecast mean=0.9451  bias=+0.0183  MAE=0.0194  RMSE=0.0220  max|err|=0.0359
+   month 11: actual=0.9190 forecast=0.9389 bias=+0.0200 MAE=0.0206
+   month 12: actual=0.9344 forecast=0.9510 bias=+0.0166 MAE=0.0182
+in-sample Jan-Oct: MAE=0.0280 RMSE=0.0342 R2=0.9577
+in-sample monthly bias: {1: 0.0254, 2: -0.0233, 3: -0.0078, 4: 0.008, 5: 0.0134, 6: 0.0025, 7: -0.0348, 8: 0.0247, 9: 0.0245, 10: -0.0337}
+naive 'last-28-day level + DOW effect' forecast: bias=+0.0249 MAE=0.0250 RMSE=0.0269
+December daily table (actual vs forecast):
+            actual  forecast     err
+dt                                  
+2025-12-01  0.8349    0.8689  0.0340
+2025-12-02  0.9147    0.9427  0.0281
+2025-12-03  0.9941    1.0258  0.0317
+2025-12-04  1.0240    1.0535  0.0295
+2025-12-05  0.9751    1.0050  0.0299
+2025-12-06  0.8892    0.9188  0.0296
+2025-12-07  0.8306    0.8579  0.0273
+2025-12-08  0.8401    0.8698  0.0297
+2025-12-09  0.9173    0.9434  0.0261
+2025-12-10  0.9989    1.0261  0.0272
+2025-12-11  1.0272    1.0536  0.0264
+2025-12-12  0.9814    1.0049  0.0235
+2025-12-13  0.8966    0.9185  0.0219
+2025-12-14  0.8382    0.8574  0.0191
+2025-12-15  0.8478    0.8690  0.0212
+2025-12-16  0.9242    0.9424  0.0182
+2025-12-17  1.0021    1.0250  0.0229
+2025-12-18  1.0340    1.0523  0.0183
+2025-12-19  0.9887    1.0034  0.0147
+2025-12-20  0.9018    0.9168  0.0149
+2025-12-21  0.8441    0.8555  0.0114
+2025-12-22  0.8599    0.8670  0.0071
+2025-12-23  0.9304    0.9403  0.0099
+2025-12-24  1.0147    1.0227  0.0080
+2025-12-25  1.0445    1.0499  0.0054
+2025-12-26  0.9972    1.0009  0.0037
+2025-12-27  0.9145    0.9142 -0.0003
+2025-12-28  0.8580    0.8529 -0.0051
+2025-12-29  0.8696    0.8643 -0.0052
+2025-12-30  0.9440    0.9376 -0.0065
+2025-12-31  1.0273    1.0200 -0.0073
+
+====================================================================================================
+F. STAGE-1 SENSITIVITY TO MARKET INDEX (elasticity) & DECEMBER CHART WITH ACTUAL INDEX
+          date  committed_chart  with_actual_dec_index  diff_pct  mi_forecast  mi_actual
+0   2025-12-01           847.84                 842.61    -0.617        0.869      0.835
+1   2025-12-02           854.93                 850.45    -0.524        0.943      0.915
+2   2025-12-03           862.52                 857.73    -0.555        1.026      0.994
+3   2025-12-04           865.77                 861.44    -0.500        1.054      1.024
+4   2025-12-05           862.57                 858.40    -0.483        1.005      0.975
+5   2025-12-06           855.90                 850.75    -0.602        0.919      0.889
+6   2025-12-07           850.65                 845.82    -0.568        0.858      0.831
+7   2025-12-08           851.53                 846.55    -0.585        0.870      0.840
+8   2025-12-09           858.73                 854.57    -0.484        0.943      0.917
+9   2025-12-10           866.83                 862.45    -0.505        1.026      0.999
+10  2025-12-11           869.58                 865.50    -0.469        1.054      1.027
+11  2025-12-12           865.79                 862.60    -0.368        1.005      0.981
+12  2025-12-13           859.27                 855.59    -0.428        0.918      0.897
+13  2025-12-14           854.29                 851.07    -0.377        0.857      0.838
+14  2025-12-15           856.19                 852.63    -0.416        0.869      0.848
+15  2025-12-16           863.30                 860.68    -0.303        0.942      0.924
+16  2025-12-17           871.09                 867.81    -0.377        1.025      1.002
+17  2025-12-18           874.40                 871.67    -0.312        1.052      1.034
+18  2025-12-19           871.31                 869.13    -0.250        1.003      0.989
+19  2025-12-20           864.33                 861.85    -0.287        0.917      0.902
+20  2025-12-21           859.24                 857.29    -0.227        0.856      0.844
+21  2025-12-22           860.99                 859.79    -0.139        0.867      0.860
+22  2025-12-23           868.67                 867.29    -0.159        0.940      0.930
+23  2025-12-24           876.50                 875.17    -0.152        1.023      1.015
+24  2025-12-25           879.89                 879.24    -0.074        1.050      1.045
+25  2025-12-26           876.67                 876.10    -0.065        1.001      0.997
+26  2025-12-27           870.50                 870.55     0.006        0.914      0.915
+27  2025-12-28           866.30                 867.16     0.099        0.853      0.858
+28  2025-12-29           868.44                 869.34     0.104        0.864      0.870
+29  2025-12-30           875.76                 876.74     0.112        0.938      0.944
+30  2025-12-31           884.03                 885.27     0.140        1.020      1.027
+chart level: committed mean=$864.96 vs actual-index mean=$862.36; mean diff=-0.30% min=-0.62% max=+0.14%; mean |diff|=0.33%
+committed chart: Dec1=847.84 Dec31=884.03 change=+4.27% | actual-index chart: Dec1=842.61 Dec31=885.27 change=+5.06%
+corr between the two chart shapes: 0.991
+d log(rate) / d market_index (finite diff, whole-batch shift): mean=0.2007 p5=0.1830 p95=0.2204
+
+====================================================================================================
+G. BATCH-DEPENDENCE: SAME LOAD, DIFFERENT BATCH COMPOSITION
+single-row predict vs full-batch predict on the same 1500 loads:
+   mean rel diff=+0.141%  mean |rel diff|=0.151%  p50=0.149% p90=0.263% p99=0.500% max=0.661%
+   mean |$ diff|=$3.67  max |$ diff|=$33.28
+   share of loads whose quote moves by >1%: 0.0%  >2%: 0.0%  >5%: 0.0%
+   single-row latency: 28.0 ms/row
+   by month: {11: 'mean=+0.15% mean|.|=0.16%', 12: 'mean=+0.13% mean|.|=0.14%'}
+   by market_index missing: {False: 'n=1476 mean=+0.14% mean|.|=0.15%', True: 'n=24 mean=+0.46% mean|.|=0.46%'}
+   same 4 loads of 2025-12-10 priced in a batch of 4 vs a batch of 5 vs full file:
+     batch4 : [1942.3  3831.8  1645.84 3433.63]
+     batch5 : [1938.65 3831.76 1643.55 3427.54]
+     full   : [1937.51 3829.54 1642.71 3425.7 ]
+
+====================================================================================================
+H. MALFORMED / UNEXPECTED INPUT HANDLING
+base row: {'load_id': 'TE-000001', 'pickup': 'Baton Rouge', 'delivery': 'Mobile', 'pickup_lat': 30.50134, 'pickup_lon': -92.65374, 'delivery_lat': 31.80442, 'delivery_lon': -88.25195, 'distance': 331.4, 'equipment': 'Flatbed', 'weight': 19958.0, 'date': '2025-11-01', 'market_index': 0.90402} -> 857.55
+   equipment='Dry Van'                                     -> [797.87]
+   equipment='Reefer'                                      -> [897.21]
+   equipment='Flatbed'                                     -> [857.55]
+   equipment='dry van'                                     -> [797.87]
+   equipment='Step Deck'                                   -> [797.87]
+   equipment='Power Only'                                  -> [797.87]
+   equipment=None                                          -> [797.87]
+   distance=0                                              -> [0.]
+   distance negative                                       -> [nan]
+   distance NaN                                            -> EXCEPTION ValueError: Input X contains NaN.
+SplineTransformer does not accept missing values encoded as NaN natively. For supervised
+   weight=480,000 lb (typo x10)                            -> [790.9]
+   weight=0                                                -> [848.34]
+   market_index=9.0 (unit error)                           -> [2251.24]
+   date=2026-06-15 (next year)                             -> [868.35]
+   date=2027-12-31                                         -> [939.87]
+   date invalid string                                     -> EXCEPTION DateParseError: Unknown datetime string format, unable to parse: not-a-date, at position 0
+   unknown city, coords NaN                                -> [nan]
+   chart-style input (no coords) + city unseen in train    -> [nan]
+   pickup coords = (0,0)                                   -> [497.67]
+   pickup == delivery (hav=0)                              -> [598.79]
