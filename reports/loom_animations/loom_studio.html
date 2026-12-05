@@ -461,7 +461,7 @@
         <span>02 · Validation Split Flow</span><span class="tab-time mono">0:50–1:25</span>
       </button>
       <button class="scene-tab" role="tab" aria-selected="false" data-scene="2">
-        <span>03 · Hybrid &amp; Dec Forecast</span><span class="tab-time mono">1:25–2:10</span>
+        <span>03 · Model &amp; Dec Forecast</span><span class="tab-time mono">1:25–2:10</span>
       </button>
       <button class="scene-tab" role="tab" aria-selected="false" data-scene="3">
         <span>04 · Sequence &amp; Code</span><span class="tab-time mono">2:10–2:45</span>
@@ -495,14 +495,14 @@
         <div class="kpi-note">8 new cities (1,447 / 12,000 loads)</div>
       </div>
       <div class="kpi-card" style="--accent-line: var(--rose)">
-        <div class="kpi-label">quote_signal Drift Trap</div>
-        <div class="kpi-val mono" style="color:var(--rose)">+0.49 ↔ −0.47</div>
-        <div class="kpi-note">Flips sign by month · r = 0.01 noise in Val</div>
+        <div class="kpi-label">quote_signal Label Leak</div>
+        <div class="kpi-val mono" style="color:var(--rose)">|r| = 0.997</div>
+        <div class="kpi-note">Copy of RPM on 98% core rows · blocked</div>
       </div>
       <div class="kpi-card" style="--accent-line: var(--emerald)">
         <div class="kpi-label">Data Hygiene Remediations</div>
-        <div class="kpi-val mono" style="color:var(--emerald)">678 + 437</div>
-        <div class="kpi-note">678 target outliers · 437 neg weights fixed</div>
+        <div class="kpi-val mono" style="color:var(--emerald)">677 + 437</div>
+        <div class="kpi-note">677 labels quarantined · 437 weights repaired</div>
       </div>
     </div>
 
@@ -511,20 +511,20 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <div class="panel-title">A. Spurious quote_signal Monthly Regime Flip</div>
-            <div class="panel-sub">Pearson r with Rate-per-Mile (01–10 Train) &amp; −distance proxy (11*–12* Val) · Zero baseline</div>
+            <div class="panel-title">A. quote_signal Is a Scrambled Copy of the Label</div>
+            <div class="panel-sub">Pearson r with rate-per-mile on the central 98% of rows, Jan–Oct · raw rows only show ±0.48</div>
           </div>
-          <span class="chip">Dropped Feature</span>
+          <span class="chip">Blocked Feature</span>
         </div>
         <div id="qsChartWrap" style="width:100%"></div>
         <div class="remediation-list">
           <div class="rem-item">
             <div class="rem-title" style="color:var(--rose)">● Corrupted Training Targets (1.4%)</div>
-            <div class="rem-desc">678 random ~0.28× / ~4× typos filtered in train via 1.30 &lt; RPM &lt; 3.80 + 4.5-MAD screen.</div>
+            <div class="rem-desc">677 corruptions (0.2–0.4× and 2.2–5.4×) quarantined by a relative 6-MAD log-residual gate into reports/label_quarantine.csv.</div>
           </div>
           <div class="rem-item">
             <div class="rem-title" style="color:var(--cyan)">● Sign-Flipped Weights &amp; Missing MI</div>
-            <div class="rem-desc">abs(weight) repairs 292 train / 145 val negatives; two-tier daily MI + harmonic forecaster.</div>
+            <div class="rem-desc">abs(weight) repairs 292 train / 145 val negatives; serving uses each row's own market_index, harmonic fallback when missing.</div>
           </div>
         </div>
       </div>
@@ -536,7 +536,7 @@
             <div class="panel-title">B. Spatial Network Expansion: 64 Seen vs. 8 Unseen Cities</div>
             <div class="panel-sub">Hover any city · Triangles (▲) mark 8 unseen validation cities interpolated via 2D Thin-Plate Spline</div>
           </div>
-          <span class="chip" style="color:var(--amber)">95.4%–97.6% LOCO R²</span>
+          <span class="chip" style="color:var(--amber)">Unseen-city MAPE 1.39–1.43%</span>
         </div>
         <div id="mapChartWrap" style="width:100%"></div>
       </div>
@@ -593,19 +593,19 @@
               <rect x="145.5" y="34" width="160" height="40" rx="20" fill="#062825" stroke="#34d399" stroke-width="1.5"/>
               <text x="225.5" y="51" fill="#f8fafc" font-size="12.5" font-weight="600"><tspan x="225.5">Raw Datasets</tspan><tspan x="225.5" dy="15">48k Train / 12k Val</tspan></text>
               <rect x="136" y="130" width="179" height="58" rx="8" fill="#09192e" stroke="#10b981"/>
-              <text x="225.5" y="156" fill="#e2e8f0" font-size="12.5"><tspan x="225.5">Drop quote_signal &amp;</tspan><tspan x="225.5" dy="15">Repair abs(weight)</tspan></text>
+              <text x="225.5" y="156" fill="#e2e8f0" font-size="12.5"><tspan x="225.5">Block quote_signal &amp;</tspan><tspan x="225.5" dy="15">Repair abs(weight)</tspan></text>
               <rect x="125.5" y="244" width="200" height="58" rx="8" fill="#09192e" stroke="#10b981"/>
-              <text x="225.5" y="270" fill="#e2e8f0" font-size="12.5"><tspan x="225.5">Two-Tier market_index</tspan><tspan x="225.5" dy="15">+ Harmonic Forecaster</tspan></text>
+              <text x="225.5" y="270" fill="#e2e8f0" font-size="12.5"><tspan x="225.5">Row market_index (EIV fit)</tspan><tspan x="225.5" dy="15">+ Harmonic Fallback</tspan></text>
               <rect x="155.5" y="358" width="140" height="44" rx="8" fill="#17162b" stroke="#fbbf24" stroke-dasharray="4 3"/>
               <text x="225.5" y="384" fill="#fef3c7" font-size="12.5" font-weight="600">Pipeline Phase?</text>
               <rect x="31" y="458" width="180" height="58" rx="8" fill="#1f1022" stroke="#fb7185"/>
-              <text x="121" y="484" fill="#ffe4e6" font-size="12.5"><tspan x="121">Filter 678 Corrupted</tspan><tspan x="121" dy="15">Targets (1.4%)</tspan></text>
+              <text x="121" y="484" fill="#ffe4e6" font-size="12.5"><tspan x="121">Quarantine 677 Labels</tspan><tspan x="121" dy="15">(6-MAD Gate, 1.4%)</tspan></text>
               <rect x="128.5" y="572" width="194" height="58" rx="8" fill="#0d1b38" stroke="#22d3ee"/>
               <text x="225.5" y="598" fill="#e2e8f0" font-size="12.5"><tspan x="225.5">4-Fold Temporal CV +</tspan><tspan x="225.5" dy="15">8-Masked-City Holdout</tspan></text>
               <rect x="235" y="458" width="185" height="58" rx="8" fill="#231a0d" stroke="#fbbf24"/>
-              <text x="327.5" y="484" fill="#fef3c7" font-size="12.5"><tspan x="327.5">Backfill Coords &amp;</tspan><tspan x="327.5" dy="15">Route 8 Unseen Cities</tspan></text>
+              <text x="327.5" y="484" fill="#fef3c7" font-size="12.5"><tspan x="327.5">Serving Contract:</tspan><tspan x="327.5" dy="15">Refuse Invalid Rows</tspan></text>
               <rect x="105" y="686" width="241" height="58" rx="8" fill="#09222c" stroke="#22d3ee" stroke-width="1.4"/>
-              <text x="225.5" y="712" fill="#f8fafc" font-size="12.5" font-weight="600"><tspan x="225.5">3-Stage Hybrid Model</tspan><tspan x="225.5" dy="15">Ridge+TPS + GBDT + LaneEB</tspan></text>
+              <text x="225.5" y="712" fill="#f8fafc" font-size="12.5" font-weight="600"><tspan x="225.5">Log-Ridge + 2D TPS</tspan><tspan x="225.5" dy="15">+ Lane EB (k = 2.29)</tspan></text>
               <rect x="140.5" y="800" width="170" height="42" rx="21" fill="#062825" stroke="#34d399" stroke-width="1.5"/>
               <text x="225.5" y="818" fill="#f8fafc" font-size="12.5" font-weight="600"><tspan x="225.5">score.py PASS: 12k IDs</tspan><tspan x="225.5" dy="15">+ Dec Forecast Chart</tspan></text>
             </g>
@@ -620,12 +620,12 @@
             <div class="panel-title">B. Two-Axis Validation Protocol vs. Random 80/20 Trap</div>
             <div class="panel-sub">Each fold forecasts a strict 2-month future window pairing standard + EOQ surge months</div>
           </div>
-          <span class="chip">Mean RMSE $43.15</span>
+          <span class="chip">Pooled Score 98.70</span>
         </div>
 
         <div class="fold-rows mono">
           <div class="fold-row">
-            <div class="fold-meta"><span>Fold 1 · Jan–Apr → <strong>May–Jun (Q2 EOQ)</strong></span><span style="color:var(--cyan)">RMSE $48.93 · MAPE 1.36%</span></div>
+            <div class="fold-meta"><span>Fold 1 · Jan–Apr → <strong>May–Jun (Q2 EOQ)</strong></span><span style="color:var(--cyan)">RMSE $61.18 · MAPE 1.50%</span></div>
             <div class="months-bar">
               <div class="m-cell train">01</div><div class="m-cell train">02</div><div class="m-cell train">03</div><div class="m-cell train">04</div>
               <div class="m-cell val">05</div><div class="m-cell val">06</div>
@@ -633,7 +633,7 @@
             </div>
           </div>
           <div class="fold-row">
-            <div class="fold-meta"><span>Fold 2 · Jan–Jun → <strong>Jul–Aug (Zero-QS)</strong></span><span style="color:var(--cyan)">RMSE $41.14 · MAPE 1.22%</span></div>
+            <div class="fold-meta"><span>Fold 2 · Jan–Jun → <strong>Jul–Aug (Zero-QS)</strong></span><span style="color:var(--cyan)">RMSE $41.32 · MAPE 1.22%</span></div>
             <div class="months-bar">
               <div class="m-cell train">01</div><div class="m-cell train">02</div><div class="m-cell train">03</div><div class="m-cell train">04</div><div class="m-cell train">05</div><div class="m-cell train">06</div>
               <div class="m-cell val">07</div><div class="m-cell val">08</div>
@@ -641,7 +641,7 @@
             </div>
           </div>
           <div class="fold-row">
-            <div class="fold-meta"><span>Fold 3 · Jan–Jul → <strong>Aug–Sep (Q3 EOQ)</strong></span><span style="color:var(--cyan)">RMSE $41.07 · MAPE 1.23%</span></div>
+            <div class="fold-meta"><span>Fold 3 · Jan–Jul → <strong>Aug–Sep (Q3 EOQ)</strong></span><span style="color:var(--cyan)">RMSE $40.54 · MAPE 1.22%</span></div>
             <div class="months-bar">
               <div class="m-cell train">01</div><div class="m-cell train">02</div><div class="m-cell train">03</div><div class="m-cell train">04</div><div class="m-cell train">05</div><div class="m-cell train">06</div><div class="m-cell train">07</div>
               <div class="m-cell val">08</div><div class="m-cell val">09</div>
@@ -649,7 +649,7 @@
             </div>
           </div>
           <div class="fold-row">
-            <div class="fold-meta"><span>Fold 4 + 8 Masked Cities → <strong>Sep–Oct</strong></span><span style="color:var(--emerald)">All $41.46 · Unseen $56.56</span></div>
+            <div class="fold-meta"><span>Fold 4 + 8 Masked Cities → <strong>Sep–Oct</strong></span><span style="color:var(--emerald)">All $41.57 · Unseen $56.00</span></div>
             <div class="months-bar">
               <div class="m-cell train">01</div><div class="m-cell train">02</div><div class="m-cell train">03</div><div class="m-cell train">04</div><div class="m-cell train">05</div><div class="m-cell train">06</div><div class="m-cell train">07</div><div class="m-cell train">08</div>
               <div class="m-cell val">09</div><div class="m-cell val">10</div>
@@ -668,7 +668,7 @@
         <div class="rem-item" style="border-color:rgba(251,113,133,0.45)">
           <div class="rem-title" style="color:var(--rose)">Why Random 80/20 Fails Out-of-Time:</div>
           <div class="rem-desc">
-            Standalone Clean GBDT scores <strong class="mono" style="color:var(--fg)">$50.03</strong> on Random 80/20 but degrades <strong class="mono" style="color:var(--rose)">+28% to $64.18</strong> on Sep–Oct because trees plateau on forward temporal trends. Our Hybrid Model holds steady (<strong class="mono" style="color:var(--emerald)">$40.84 → $41.46</strong>) and cuts unfiltered Raw Temporal MAE from <strong class="mono">$110.38 → $84.80</strong>.
+            Standalone GBDT scores <strong class="mono" style="color:var(--fg)">$50.03</strong> on Random 80/20 but degrades <strong class="mono" style="color:var(--rose)">+28% to $64.18</strong> on Sep–Oct because trees plateau on forward trends (f913a36 benchmark). The production Log-Ridge extrapolates time with a continuous trend and is judged only out-of-time: <strong class="mono" style="color:var(--emerald)">F4 RMSE $41.57</strong>, ties the old hybrid from 6 months of history (F2–F4 <strong class="mono">$41.14 vs $41.22</strong>), weaker with only 4 months (F1).
           </div>
         </div>
       </div>
@@ -682,24 +682,24 @@
       <div class="panel panel-grid-bg">
         <div class="panel-head">
           <div>
-            <div class="panel-title">A. 3-Stage Hybrid Model Architecture (Dashmotion)</div>
+            <div class="panel-title">A. Log-Ridge + TPS + Lane EB Architecture (Dashmotion)</div>
             <div class="panel-sub">Cyan = 12k Load Scoring · Violet = Spatial TPS Unseen Cities · Orange = Macro MI Forecaster</div>
           </div>
-          <span class="chip" style="color:var(--violet)">R² = 0.9990</span>
+          <span class="chip" style="color:var(--violet)">Deterministic · 0.7 s fit</span>
         </div>
         <div style="display:flex;justify-content:center;overflow:hidden">
-          <svg viewBox="0 0 640 695" style="width:100%;max-height:520px" role="img" aria-label="3-Stage Hybrid Model Architecture">
+          <svg viewBox="0 0 640 695" style="width:100%;max-height:520px" role="img" aria-label="Log-Ridge plus Thin-Plate Spline plus Lane EB architecture">
             <defs>
               <marker id="dm-arrow-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
               </marker>
             </defs>
             <rect x="74" y="126" width="499" height="96" rx="12" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8 4" opacity="0.65"/>
-            <text x="88" y="143" fill="#fbbf24" font-size="11.5" class="mono">Feature Hygiene &amp; Macro Forecasting (src/features.py)</text>
+            <text x="88" y="143" fill="#fbbf24" font-size="11.5" class="mono">Contracts, Features &amp; Macro Fallback (contracts.py · features.py)</text>
             <rect x="34" y="230" width="579" height="340" rx="12" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="8 4" opacity="0.65"/>
-            <text x="48" y="247" fill="#22d3ee" font-size="11.5" class="mono">3-Stage Hybrid Freight Rate Engine (src/model.py)</text>
+            <text x="48" y="247" fill="#22d3ee" font-size="11.5" class="mono">FreightRateModel (src/model.py)</text>
             <rect x="54" y="252" width="539" height="92" rx="8" fill="none" stroke="#fb7185" stroke-width="1" stroke-dasharray="4 4" opacity="0.65"/>
-            <text x="68" y="267" fill="#fb7185" font-size="11" class="mono">Stage 1: Trend &amp; 2D Thin-Plate Spline Spatial Generalization</text>
+            <text x="68" y="267" fill="#fb7185" font-size="11" class="mono">Stage 1: Continuous Trend &amp; 2D Thin-Plate Spline</text>
 
             <g fill="none">
               <path class="flow" d="M323.5 90 V118 H199.5 V142" stroke="#64748b" stroke-width="1.5" marker-end="url(#dm-arrow-a)"/>
@@ -739,7 +739,7 @@
 
               <rect x="94" y="146" width="211" height="56" rx="8" fill="#2b0f22" stroke="#fb7185" stroke-width="1.5"/>
               <text x="199.5" y="169" fill="#f8fafc" font-size="12.5" font-weight="600">FreightFeatureProcessor</text>
-              <text x="199.5" y="189" fill="#fda4af" font-size="11">abs(weight) + geodesic</text>
+              <text x="199.5" y="189" fill="#fda4af" font-size="11">contract gate + EIV fit</text>
 
               <rect x="345" y="146" width="208" height="56" rx="8" fill="#291a09" stroke="#fbbf24" stroke-width="1.5"/>
               <text x="449" y="169" fill="#f8fafc" font-size="12.5" font-weight="600">MarketIndexForecaster</text>
@@ -747,19 +747,19 @@
 
               <rect x="74" y="270" width="199" height="56" rx="8" fill="#072922" stroke="#34d399" stroke-width="1.5"/>
               <text x="173.5" y="293" fill="#f8fafc" font-size="12.5" font-weight="600">Structural Log-Ridge</text>
-              <text x="173.5" y="313" fill="#6ee7b7" font-size="11">B-splines + EOQ × Equip</text>
+              <text x="173.5" y="313" fill="#6ee7b7" font-size="11">standardized · inner α = 0.1</text>
 
               <rect x="313" y="270" width="260" height="56" rx="8" fill="#291a09" stroke="#fbbf24" stroke-width="1.5"/>
               <text x="443" y="293" fill="#f8fafc" font-size="12.5" font-weight="600">2D Thin-Plate Spline</text>
               <text x="443" y="313" fill="#fde68a" font-size="11">RBFInterpolator (Unseen Cities)</text>
 
               <rect x="202.5" y="382" width="242" height="56" rx="8" fill="#072922" stroke="#34d399" stroke-width="1.5"/>
-              <text x="323.5" y="405" fill="#f8fafc" font-size="12.5" font-weight="600">Stage 2: 5-Fold OOF HistGBR</text>
-              <text x="323.5" y="425" fill="#6ee7b7" font-size="11">3-Seed 4D Corridor Residuals</text>
+              <text x="323.5" y="405" fill="#f8fafc" font-size="12.5" font-weight="600">Stage 2: Lane Empirical Bayes</text>
+              <text x="323.5" y="425" fill="#6ee7b7" font-size="11">variance components k = 2.29</text>
 
               <rect x="215" y="494" width="217" height="56" rx="8" fill="#1f123d" stroke="#a78bfa" stroke-width="1.5"/>
-              <text x="323.5" y="517" fill="#f8fafc" font-size="12.5" font-weight="600">Stage 3: Lane EB + Duan</text>
-              <text x="323.5" y="537" fill="#ddd6fe" font-size="11">James-Stein + Smearing</text>
+              <text x="323.5" y="517" fill="#f8fafc" font-size="12.5" font-weight="600">Stage 3: Decision Layer</text>
+              <text x="323.5" y="537" fill="#ddd6fe" font-size="11">conformal bands + envelope</text>
 
               <rect x="75" y="606" width="223" height="56" rx="8" fill="#111c2d" stroke="#94a3b8" stroke-width="1.5"/>
               <text x="186.5" y="629" fill="#f8fafc" font-size="12.5" font-weight="600">validation_predictions.csv</text>
@@ -767,7 +767,7 @@
 
               <rect x="338" y="606" width="234" height="56" rx="8" fill="#111c2d" stroke="#94a3b8" stroke-width="1.5"/>
               <text x="455" y="629" fill="#f8fafc" font-size="12.5" font-weight="600">candidate_december.png</text>
-              <text x="455" y="649" fill="#34d399" font-size="11">$847.84 → $884.03 Q4 Surge</text>
+              <text x="455" y="649" fill="#34d399" font-size="11">$844.23 → $884.05 Q4 Surge</text>
             </g>
           </svg>
         </div>
@@ -779,7 +779,7 @@
           <div class="panel-head">
             <div>
               <div class="panel-title">B. Architecture Benchmark (Zero-Baseline RMSE $)</div>
-              <div class="panel-sub">55% lower error than Random Forest · 37% lower than standalone GBDT</div>
+              <div class="panel-sub">Same out-of-time rows · mean of 4 fold RMSEs · lower is better</div>
             </div>
             <div class="toggle-group" role="group" aria-label="Benchmark Metric Mode">
               <button class="toggle-opt active" data-bench="cv">4-Fold Temporal CV</button>
@@ -795,7 +795,7 @@
               <div class="panel-title">C. December 2025 Forecast · Lexington → Fort Wayne</div>
               <div class="panel-sub">360 mi | Dry Van | 32,000 lb · Solid = Daily Rate · Dashed = Q4 EOQ Surge Trend · ◆ = Thu Peak</div>
             </div>
-            <span class="chip" style="color:var(--emerald)">$847.84 – $884.03</span>
+            <span class="chip" style="color:var(--emerald)">$844.23 – $884.05</span>
           </div>
           <div id="decChartWrap" style="width:100%"></div>
         </div>
@@ -825,11 +825,11 @@
             <div class="panel-title">B. Production Codebase Walkthrough</div>
             <div class="panel-sub">Modular, zero C++/OpenMP system dependencies, 100% reproducible CLI</div>
           </div>
-          <span class="chip" style="color:var(--emerald)">score.py PASS</span>
+          <span class="chip" style="color:var(--emerald)">7/7 invariant tests PASS</span>
         </div>
 
         <div class="code-tabs mono" id="codeTabs">
-          <button class="code-tab active" data-file="features">src/features.py</button>
+          <button class="code-tab active" data-file="features">contracts + features</button>
           <button class="code-tab" data-file="model">src/model.py</button>
           <button class="code-tab" data-file="train">train.py</button>
           <button class="code-tab" data-file="predict">predict.py &amp; score.py</button>
@@ -853,82 +853,71 @@
 
 <script>
 const DATA = {
-  qs: [{"m":"01","r":0.447,"split":"train"},{"m":"02","r":0.479,"split":"train"},{"m":"03","r":0.486,"split":"train"},{"m":"04","r":-0.472,"split":"train"},{"m":"05","r":-0.459,"split":"train"},{"m":"06","r":0.477,"split":"train"},{"m":"07","r":-0.468,"split":"train"},{"m":"08","r":-0.014,"split":"train"},{"m":"09","r":0.481,"split":"train"},{"m":"10","r":-0.434,"split":"train"},{"m":"11*","r":-0.017,"split":"val"},{"m":"12*","r":-0.005,"split":"val"}],
+  qs: [{"m": "01", "r": 0.996, "split": "train"}, {"m": "02", "r": 0.996, "split": "train"}, {"m": "03", "r": 0.997, "split": "train"}, {"m": "04", "r": -0.993, "split": "train"}, {"m": "05", "r": -0.994, "split": "train"}, {"m": "06", "r": 0.997, "split": "train"}, {"m": "07", "r": -0.993, "split": "train"}, {"m": "08", "r": -0.018, "split": "train"}, {"m": "09", "r": 0.997, "split": "train"}, {"m": "10", "r": -0.993, "split": "train"}],
   cities: [{"name":"Albany","lat":43.97,"lon":-71.06,"unseen":false},{"name":"Albuquerque","lat":35.4,"lon":-109.6,"unseen":false},{"name":"Allentown","lat":40.02,"lon":-73.81,"unseen":true},{"name":"Amarillo","lat":33.17,"lon":-104.37,"unseen":false},{"name":"Atlanta","lat":34.85,"lon":-86.29,"unseen":false},{"name":"Austin","lat":29.4,"lon":-99.7,"unseen":false},{"name":"Bakersfield","lat":33.29,"lon":-116.68,"unseen":false},{"name":"Baltimore","lat":38.17,"lon":-72.75,"unseen":false},{"name":"Baton Rouge","lat":30.5,"lon":-92.65,"unseen":false},{"name":"Birmingham","lat":33.46,"lon":-86.73,"unseen":false},{"name":"Boston","lat":39.27,"lon":-69.5,"unseen":false},{"name":"Buffalo","lat":41.68,"lon":-78.57,"unseen":false},{"name":"Charleston","lat":34.15,"lon":-79.74,"unseen":false},{"name":"Charlotte","lat":34.65,"lon":-81.47,"unseen":true},{"name":"Chattanooga","lat":35.3,"lon":-87.19,"unseen":false},{"name":"Chicago","lat":40.51,"lon":-86.87,"unseen":true},{"name":"Cincinnati","lat":37.16,"lon":-86.77,"unseen":false},{"name":"Columbia","lat":34.64,"lon":-83.29,"unseen":false},{"name":"Corpus Christi","lat":28.61,"lon":-95.9,"unseen":false},{"name":"Dallas","lat":31.83,"lon":-94.38,"unseen":false},{"name":"Dayton","lat":39.87,"lon":-85.63,"unseen":false},{"name":"Detroit","lat":43.62,"lon":-84.05,"unseen":false},{"name":"El Paso","lat":33.31,"lon":-110.31,"unseen":false},{"name":"Fort Wayne","lat":41.32,"lon":-85.36,"unseen":false},{"name":"Fresno","lat":33.08,"lon":-119.8,"unseen":false},{"name":"Grand Rapids","lat":43.44,"lon":-86.29,"unseen":false},{"name":"Green Bay","lat":44.3,"lon":-87.53,"unseen":false},{"name":"Greensboro","lat":35.98,"lon":-82.78,"unseen":false},{"name":"Harrisburg","lat":39.72,"lon":-78.12,"unseen":false},{"name":"Hartford","lat":39.55,"lon":-72.18,"unseen":false},{"name":"Houston","lat":30.71,"lon":-94.77,"unseen":false},{"name":"Indianapolis","lat":38.53,"lon":-88.86,"unseen":false},{"name":"Jackson","lat":32.08,"lon":-90.93,"unseen":true},{"name":"Jacksonville","lat":31.99,"lon":-84.49,"unseen":false},{"name":"Kansas City","lat":39.41,"lon":-91.12,"unseen":false},{"name":"Knoxville","lat":36.26,"lon":-86.03,"unseen":true},{"name":"Laredo","lat":25.5,"lon":-97.23,"unseen":true},{"name":"Las Vegas","lat":33.22,"lon":-115.25,"unseen":false},{"name":"Lexington","lat":36.99,"lon":-85.0,"unseen":false},{"name":"Little Rock","lat":34.28,"lon":-92.06,"unseen":false},{"name":"Los Angeles","lat":28.57,"lon":-116.7,"unseen":false},{"name":"Louisville","lat":37.37,"lon":-87.47,"unseen":false},{"name":"Lubbock","lat":29.88,"lon":-99.85,"unseen":false},{"name":"Madison","lat":41.7,"lon":-89.86,"unseen":false},{"name":"Memphis","lat":35.57,"lon":-89.53,"unseen":false},{"name":"Milwaukee","lat":39.62,"lon":-88.48,"unseen":false},{"name":"Mobile","lat":31.8,"lon":-88.25,"unseen":false},{"name":"Montgomery","lat":31.38,"lon":-86.11,"unseen":false},{"name":"Nashville","lat":35.29,"lon":-88.09,"unseen":false},{"name":"New Orleans","lat":32.53,"lon":-92.2,"unseen":false},{"name":"New York","lat":40.01,"lon":-73.8,"unseen":false},{"name":"Norfolk","lat":37.12,"lon":-75.87,"unseen":true},{"name":"Oklahoma City","lat":31.88,"lon":-98.58,"unseen":false},{"name":"Philadelphia","lat":39.22,"lon":-72.97,"unseen":false},{"name":"Phoenix","lat":28.76,"lon":-115.88,"unseen":false},{"name":"Providence","lat":37.37,"lon":-69.5,"unseen":false},{"name":"Raleigh","lat":35.37,"lon":-77.48,"unseen":false},{"name":"Reno","lat":39.55,"lon":-118.65,"unseen":false},{"name":"Richmond","lat":38.09,"lon":-76.79,"unseen":false},{"name":"Salt Lake City","lat":35.03,"lon":-113.19,"unseen":false},{"name":"San Antonio","lat":29.51,"lon":-98.4,"unseen":false},{"name":"San Diego","lat":32.01,"lon":-116.9,"unseen":true},{"name":"San Francisco","lat":35.2,"lon":-121.7,"unseen":false},{"name":"Savannah","lat":33.61,"lon":-82.3,"unseen":false},{"name":"Shreveport","lat":32.55,"lon":-92.32,"unseen":false},{"name":"St. Louis","lat":38.38,"lon":-89.89,"unseen":false},{"name":"Syracuse","lat":42.81,"lon":-76.9,"unseen":false},{"name":"Tampa","lat":28.36,"lon":-86.95,"unseen":false},{"name":"Toledo","lat":41.98,"lon":-84.46,"unseen":false},{"name":"Tucson","lat":30.93,"lon":-113.23,"unseen":false},{"name":"Tulsa","lat":33.46,"lon":-94.79,"unseen":false},{"name":"Washington","lat":38.88,"lon":-77.05,"unseen":false}],
-  dec: [{"d":"01","date":"2025-12-01","dow":"Mon","rate":847.84},{"d":"02","date":"2025-12-02","dow":"Tue","rate":854.93},{"d":"03","date":"2025-12-03","dow":"Wed","rate":862.52},{"d":"04","date":"2025-12-04","dow":"Thu","rate":865.77},{"d":"05","date":"2025-12-05","dow":"Fri","rate":862.57},{"d":"06","date":"2025-12-06","dow":"Sat","rate":855.9},{"d":"07","date":"2025-12-07","dow":"Sun","rate":850.65},{"d":"08","date":"2025-12-08","dow":"Mon","rate":851.53},{"d":"09","date":"2025-12-09","dow":"Tue","rate":858.73},{"d":"10","date":"2025-12-10","dow":"Wed","rate":866.83},{"d":"11","date":"2025-12-11","dow":"Thu","rate":869.58},{"d":"12","date":"2025-12-12","dow":"Fri","rate":865.79},{"d":"13","date":"2025-12-13","dow":"Sat","rate":859.27},{"d":"14","date":"2025-12-14","dow":"Sun","rate":854.29},{"d":"15","date":"2025-12-15","dow":"Mon","rate":856.19},{"d":"16","date":"2025-12-16","dow":"Tue","rate":863.3},{"d":"17","date":"2025-12-17","dow":"Wed","rate":871.09},{"d":"18","date":"2025-12-18","dow":"Thu","rate":874.4},{"d":"19","date":"2025-12-19","dow":"Fri","rate":871.31},{"d":"20","date":"2025-12-20","dow":"Sat","rate":864.33},{"d":"21","date":"2025-12-21","dow":"Sun","rate":859.24},{"d":"22","date":"2025-12-22","dow":"Mon","rate":860.99},{"d":"23","date":"2025-12-23","dow":"Tue","rate":868.67},{"d":"24","date":"2025-12-24","dow":"Wed","rate":876.5},{"d":"25","date":"2025-12-25","dow":"Thu","rate":879.89},{"d":"26","date":"2025-12-26","dow":"Fri","rate":876.67},{"d":"27","date":"2025-12-27","dow":"Sat","rate":870.5},{"d":"28","date":"2025-12-28","dow":"Sun","rate":866.3},{"d":"29","date":"2025-12-29","dow":"Mon","rate":868.44},{"d":"30","date":"2025-12-30","dow":"Tue","rate":875.76},{"d":"31","date":"2025-12-31","dow":"Wed","rate":884.03}]
+  dec: [{"d": "01", "date": "2025-12-01", "dow": "Mon", "rate": 844.23}, {"d": "02", "date": "2025-12-02", "dow": "Tue", "rate": 852.33}, {"d": "03", "date": "2025-12-03", "dow": "Wed", "rate": 861.82}, {"d": "04", "date": "2025-12-04", "dow": "Thu", "rate": 865.56}, {"d": "05", "date": "2025-12-05", "dow": "Fri", "rate": 861.51}, {"d": "06", "date": "2025-12-06", "dow": "Sat", "rate": 853.36}, {"d": "07", "date": "2025-12-07", "dow": "Sun", "rate": 848.09}, {"d": "08", "date": "2025-12-08", "dow": "Mon", "rate": 850.3}, {"d": "09", "date": "2025-12-09", "dow": "Tue", "rate": 858.39}, {"d": "10", "date": "2025-12-10", "dow": "Wed", "rate": 867.89}, {"d": "11", "date": "2025-12-11", "dow": "Thu", "rate": 871.59}, {"d": "12", "date": "2025-12-12", "dow": "Fri", "rate": 867.44}, {"d": "13", "date": "2025-12-13", "dow": "Sat", "rate": 859.17}, {"d": "14", "date": "2025-12-14", "dow": "Sun", "rate": 853.8}, {"d": "15", "date": "2025-12-15", "dow": "Mon", "rate": 855.97}, {"d": "16", "date": "2025-12-16", "dow": "Tue", "rate": 864.06}, {"d": "17", "date": "2025-12-17", "dow": "Wed", "rate": 873.56}, {"d": "18", "date": "2025-12-18", "dow": "Thu", "rate": 877.23}, {"d": "19", "date": "2025-12-19", "dow": "Fri", "rate": 873.0}, {"d": "20", "date": "2025-12-20", "dow": "Sat", "rate": 864.62}, {"d": "21", "date": "2025-12-21", "dow": "Sun", "rate": 859.17}, {"d": "22", "date": "2025-12-22", "dow": "Mon", "rate": 861.3}, {"d": "23", "date": "2025-12-23", "dow": "Tue", "rate": 869.39}, {"d": "24", "date": "2025-12-24", "dow": "Wed", "rate": 878.91}, {"d": "25", "date": "2025-12-25", "dow": "Thu", "rate": 882.56}, {"d": "26", "date": "2025-12-26", "dow": "Fri", "rate": 878.26}, {"d": "27", "date": "2025-12-27", "dow": "Sat", "rate": 869.8}, {"d": "28", "date": "2025-12-28", "dow": "Sun", "rate": 864.28}, {"d": "29", "date": "2025-12-29", "dow": "Mon", "rate": 866.39}, {"d": "30", "date": "2025-12-30", "dow": "Tue", "rate": 874.51}, {"d": "31", "date": "2025-12-31", "dow": "Wed", "rate": 884.05}]
 };
 
 const TELEPROMPTER = [
   {
     badge: "CUE 01 · EDA & DATA HYGIENE (0:00 – 0:50)",
-    text: "\"Comparing 48k Jan–Oct development loads vs. 12k Nov–Dec validation loads surfaced a strict 2-month future horizon, 8 unseen cities (12.1% of loads), a sign-flipping quote_signal trap that collapses to pure noise in validation, 1.4% corrupted rate outliers, and sign-flipped negative weights.\""
+    text: "\"48k Jan–Oct loads vs 12k Nov–Dec: a 2-month future horizon and 8 unseen cities (12.1% of loads). quote_signal is not drift, it is a scrambled copy of the label (|r| = 0.997 on clean rows), so it is blocked. 677 corrupted labels are quarantined by a 6-MAD gate and 437 sign-flipped weights repaired.\""
   },
   {
     badge: "CUE 02 · VALIDATION & SPLIT DESIGN (0:50 – 1:25)",
-    text: "\"A random 80/20 split leaks same-day market_index and hides tree extrapolation plateaus ($50 → $64). Instead, we built a 2-axis protocol: 4-Fold Expanding-Window 2-Month Temporal CV pairing standard + EOQ months, plus an 8-Masked-City Spatio-Temporal Holdout.\""
+    text: "\"Random 80/20 leaks same-day market conditions and hides tree plateaus ($50 → $64). I validate out-of-time only: 4 expanding 2-month folds plus 3 disjoint 8-city holdouts, with a paired day-block bootstrap for every ablation.\""
   },
   {
-    badge: "CUE 03 · 3-STAGE HYBRID & DEC FORECAST (1:25 – 2:10)",
-    text: "\"Our 3-Stage Hybrid Model combines Structural Log-Ridge + 2D Thin-Plate Splines (95–98% LOCO R² on unseen cities), a 5-fold OOF HistGBR residual ensemble on 4D corridor geometry, and Empirical Bayes lane shrinkage—cutting CV RMSE to $43.15 (1.26% MAPE) and capturing December's mid-week peaks + Q4 EOQ surge.\""
+    badge: "CUE 03 · MODEL & DEC FORECAST (1:25 – 2:10)",
+    text: "\"The final model is a standardized Log-Ridge with a continuous trend, 2D Thin-Plate Spline city effects and data-estimated lane shrinkage. It ties the earlier tree hybrid from 6 months of history (F2–F4 $41.14 vs $41.22), is weaker with only 4 months, and is deterministic, explainable and safe: no year-end cliff, no batch effects, invalid inputs refused. December runs $844 → $884 with mid-week peaks and the Q4 surge.\""
   },
   {
     badge: "CUE 04 · SEQUENCE & CODE WALKTHROUGH (2:10 – 2:45)",
-    text: "\"Walking through the repo: src/features.py runs MarketIndexForecaster and data hygiene; src/model.py fits the 3-stage OOF Hybrid engine; train.py --validate reproduces all CV metrics; predict.py generates the 12k & December CSVs; and score.py validates every output cleanly.\""
+    text: "\"contracts.py gates inputs and labels, features.py builds idempotent features, model.py fits Ridge + TPS + lane EB, train.py --validate reproduces every number and writes the manifest, predict.py verifies it before scoring, and 7 invariant tests guard the price.\""
   }
 ];
 
 const CODE_MODULES = {
   features: {
-    desc: "src/features.py — Drops sign-flipping quote_signal, fixes abs(weight), imputes daily market_index with harmonic MarketIndexForecaster fallback, and builds log(distance) B-splines + Equipment × EOQ surge ramps.",
-    code: `<span class="kw">class</span> <span class="fn">FreightFeatureProcessor</span>:
-    <span class="cm"># 1. Drop unstable quote_signal; repair negative payload weights</span>
-    w = w_raw.<span class="fn">abs</span>().<span class="fn">fillna</span>(self.weight_median_)
-    out[<span class="str">"w_is_cap"</span>] = (w &gt;= <span class="num">47500.0</span>).astype(float)
+    desc: "src/contracts.py & src/features.py — Serving contract refuses invalid rows one by one (unknown equipment, distance ≤ 0, unit errors, (0,0) coordinates, bad dates); training uses the day-mean market_index (EIV) while serving reads only the row's own value, so a load gets the same price alone or in a batch.",
+    code: `<span class="cm"># src/contracts.py: per-row reject codes, the batch never crashes</span>
+_add(bad_eq, "INPUT_EQUIPMENT_INVALID", is_reject=True)
+_add(bad_dist, "INPUT_DISTANCE_INVALID", is_reject=True)
+_add(bad_mi, "INPUT_MARKET_INDEX_OUT_OF_RANGE", is_reject=True)
 
-    <span class="cm"># 2. Two-tier market_index: same-date batch mean -&gt; harmonic fallback</span>
-    mi_forecast = self.mi_forecaster_.<span class="fn">predict</span>(out[<span class="str">"dt"</span>])
-    mi_daily = np.<span class="fn">where</span>(day_cnt &gt;= <span class="num">5</span>, day_mean, mi_forecast)
-
-    <span class="cm"># 3. Geodesic circuity + Equipment-specific End-of-Quarter (EOQ) surge</span>
-    out[<span class="str">"circuity"</span>] = out[<span class="str">"distance"</span>] / np.<span class="fn">maximum</span>(out[<span class="str">"hav"</span>], <span class="num">1.0</span>)
-    out[<span class="str">"eoq_ramp"</span>] = out[<span class="str">"month"</span>].<span class="fn">isin</span>([<span class="num">3</span>, <span class="num">6</span>, <span class="num">9</span>, <span class="num">12</span>]) * ((dom - <span class="num">1</span>) / (dim - <span class="num">1</span>))`
+<span class="cm"># src/features.py: EIV in training, row-only at serving time</span>
+if is_train and self.use_eiv_train_denoise:
+    day_mean = mi_raw.groupby(out["dt"]).transform("mean").to_numpy(dtype=float)
+    out["mi_feat"] = np.where(np.isfinite(day_mean), day_mean, mi_fallback)
+else:
+    raw_arr = mi_raw.to_numpy(dtype=float)
+    out["mi_feat"] = np.where(np.isfinite(raw_arr), raw_arr, mi_fallback)`
   },
   model: {
-    desc: "src/model.py — Denoises 678 training outliers, fits Stage 1 Structural Ridge + 2D Thin-Plate Spline (RBFInterpolator), Stage 2 5-fold OOF HistGBR ensemble, and Stage 3 Empirical Bayes lane shrinkage + Duan smearing.",
-    code: `<span class="kw">class</span> <span class="fn">HybridFreightRateModel</span>:
-    <span class="cm"># Stage 1: Joint Structural Log-Ridge + 2D Thin-Plate Spline for unseen cities</span>
-    tps_p = <span class="fn">RBFInterpolator</span>(XY_p, p_fe, kernel=<span class="str">"thin_plate_spline"</span>, smoothing=<span class="num">0.005</span>)
-    p_eff = np.<span class="fn">where</span>(np.<span class="fn">isnan</span>(p_seen), tps_p(XY_query), p_seen)
-
-    <span class="cm"># Stage 2: 5-Fold Out-of-Fold Multi-Seed HistGradientBoosting Residuals</span>
-    self.trees_ = [self.<span class="fn">_make_gbdt</span>(seed).<span class="fn">fit</span>(X_tree_oof, y_log - oof_s1)
-                   <span class="kw">for</span> seed <span class="kw">in</span> (<span class="num">42</span>, <span class="num">102</span>, <span class="num">2025</span>)]
-
-    <span class="cm"># Stage 3: James-Stein Lane Shrinkage + Duan Non-Parametric Smearing</span>
-    lane_eb = (cnt / (cnt + <span class="num">6.0</span>)) * mean_rem
-    <span class="kw">return</span> self.smearing_ * np.<span class="fn">exp</span>(s1_pred + s2_pred + lane_eb)`
+    desc: "src/model.py — Standardized Log-Ridge with alpha chosen inside the training window, 2D Thin-Plate Spline city effects for unseen cities, and lane Empirical Bayes with k estimated from out-of-fold variance components (k = 2.29, calibration slope 1.02). No tree stage, no seeds.",
+    code: `<span class="cm"># 5. Data-driven Empirical Bayes lane shrinkage via ANOVA variance components</span>
+vc = estimate_variance_components(lanes, rem_oof)
+self.lane_k_ = float(np.clip(vc["k"], 0.5, 50.0))
+grp = pd.DataFrame({"lane": lanes, "r": rem_oof}).groupby("lane")["r"].agg(["count", "mean"])
+self.lane_eb_map_ = ((grp["count"] / (grp["count"] + self.lane_k_)) * grp["mean"]).to_dict()`
   },
   train: {
-    desc: "train.py — Reproduces Split Comparison, 8-Masked-City Spatio-Temporal Holdout, and 4-Fold Expanding-Window 2-Month CV before fitting the final artifact on 100% of development data.",
-    code: `<span class="cm"># Run full reproducible validation suite + final fit (~14s standalone)</span>
-$ python train.py --validate
-
-<span class="cm"># Output summary saved to reports/validation_metrics.json:</span>
-<span class="str">Split Comparison  :</span> Hybrid Temporal RMSE = <span class="num">$41.46</span> (Raw MAE <span class="num">$84.80</span> vs <span class="num">$110.38</span>)
-<span class="str">8-Unseen-City Hold:</span> All RMSE = <span class="num">$43.11</span> | Masked Unseen Cities = <span class="num">$56.56</span>
-<span class="str">4-Fold Temporal CV:</span> Mean RMSE = <span class="num">$43.15</span> | MAE = <span class="num">$29.77</span> | MAPE = <span class="num">1.26%</span>`
+    desc: "train.py — 4-fold rolling-origin CV with paired day-block bootstrap ablations, 3 disjoint unseen-city holdouts, tiered conformal calibration, decision and monitoring diagnostics, then the final fit and its manifest.",
+    code: `$ python train.py --validate
+Set1_Geographic_Mix     : Unseen MAPE w/ TPS=1.42% (RMSE=$56.00) vs no-TPS MAPE=2.01%
+Set2_Convex_Hull_Edges  : Unseen MAPE w/ TPS=1.39% (RMSE=$58.22) vs no-TPS MAPE=2.14%
+<span class="cm"># 4-fold pooled: score 98.696 · MAE $30.89 · MAPE 1.29% · bias -0.24%</span>
+Saved artifact models/freight_rate_model.joblib (alpha=0.1, lane_k=2.29, clean=47,323/48,000, fit=0.77s)`
   },
   predict: {
-    desc: "predict.py & score.py — Aligns 12,000 validation predictions strictly to template IDs, predicts all 31 fixed December rows via standalone MI fallback, and passes Spotter AI's official scorer.",
-    code: `$ python predict.py
-<span class="cm"># -&gt; validation_predictions.csv (12,000 rows, mean=$2,413.07, median=$2,090.61)</span>
-<span class="cm"># -&gt; data/december_chart_inputs.csv ($847.84 Dec 1 -&gt; $884.03 Dec 31)</span>
-
-$ python score.py --predictions validation_predictions.csv \\
-                  --december-predictions data/december_chart_inputs.csv
-<span class="str">Validated 12,000 final predictions.</span>
-<span class="str">Validated 31 fixed December predictions.</span>
-<span class="str">Created chart: scorer_results/candidate_december.png</span>`
+    desc: "predict.py & score.py — Verifies the manifest (artifact hash, library versions, scoring dates inside the validated horizon), scores with tiered 90% bands and the envelope guardrail, then passes the official scorer.",
+    code: `<span class="cm"># 1. Verify artifact manifest (SHA-256, library versions, valid horizon) before scoring</span>
+manifest = verify_manifest(Path(args.manifest), as_of_dates=dates, check_data=True)
+$ python predict.py
+<span class="cm"># -&gt; 12,000 predictions (mean $2,414.31, median $2,090.61), Dec $844.23 -&gt; $884.05</span>
+$ python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
+Validated 12,000 final predictions.
+Validated 31 fixed December predictions.`
   }
 };
 
@@ -955,7 +944,7 @@ function renderQsChart() {
   let bars = "";
   DATA.qs.forEach((d, i) => {
     const x = padL + i * step + (step - bw) / 2;
-    const h = (Math.abs(d.r) / 0.6) * (plotH / 2);
+    const h = (Math.abs(d.r) / 1.0) * (plotH / 2);
     const y = d.r >= 0 ? zeroY - h : zeroY;
     const col = d.r > 0.1 ? "#22d3ee" : (d.r < -0.1 ? "#fb7185" : "#94a3b8");
     const glyph = d.r > 0.1 ? "+" + d.r.toFixed(2) : (d.r < -0.1 ? d.r.toFixed(2) : "≈0");
@@ -973,18 +962,16 @@ function renderQsChart() {
       <line x1="${padL}" y1="${padT}" x2="${W-padR}" y2="${padT}" stroke="#1e293b" stroke-dasharray="3 3"/>
       <line x1="${padL}" y1="${zeroY}" x2="${W-padR}" y2="${zeroY}" stroke="#475569" stroke-width="1.2"/>
       <line x1="${padL}" y1="${padT+plotH}" x2="${W-padR}" y2="${padT+plotH}" stroke="#1e293b" stroke-dasharray="3 3"/>
-      <line x1="${splitX}" y1="${padT-6}" x2="${splitX}" y2="${padT+plotH+6}" stroke="#fbbf24" stroke-dasharray="5 4" stroke-width="1.4"/>
-      <text x="${splitX+6}" y="${padT+12}" fill="#fbbf24" font-size="11" class="mono">Nov-Dec Val (Noise)</text>
-      <text x="${padL-8}" y="${padT+4}" text-anchor="end" fill="#64748b" font-size="11" class="mono">+0.6</text>
+      <text x="${padL-8}" y="${padT+4}" text-anchor="end" fill="#64748b" font-size="11" class="mono">+1.0</text>
       <text x="${padL-8}" y="${zeroY+4}" text-anchor="end" fill="#94a3b8" font-size="11" class="mono">0.0</text>
-      <text x="${padL-8}" y="${padT+plotH+4}" text-anchor="end" fill="#64748b" font-size="11" class="mono">-0.6</text>
+      <text x="${padL-8}" y="${padT+plotH+4}" text-anchor="end" fill="#64748b" font-size="11" class="mono">-1.0</text>
       ${bars}
     </svg>`;
 
   document.querySelectorAll(".qs-bar").forEach(el => {
     el.addEventListener("mousemove", e => {
       const m = el.dataset.m, r = Number(el.dataset.r);
-      const regime = Math.abs(r) < 0.1 ? "Uncorrelated Gaussian Noise" : (r > 0 ? "Positive Proxy Regime" : "Inverted Sign Regime");
+      const regime = Math.abs(r) < 0.1 ? "Scrambled month (no relation)" : (r > 0 ? "quote_signal ≈ RPM" : "quote_signal ≈ 4.15 − RPM");
       showTip(e, `<strong>2025-${m.replace("*","")}</strong> (${el.dataset.s.toUpperCase()})<br/>Correlation: <strong>${r >= 0 ? "+" : ""}${r.toFixed(3)}</strong><br/><span style="color:#94a3b8">${regime}</span>`);
     });
     el.addEventListener("mouseleave", hideTip);
@@ -1053,16 +1040,16 @@ function renderCityMap() {
 /* Render Scene 3B: Benchmark Horizontal Bars */
 const BENCH_DATA = {
   cv: [
-    { name: "Random Forest", rmse: 95.14, sub: "MAPE 2.79%", col: "#64748b" },
-    { name: "HistGBR (GBDT)", rmse: 68.12, sub: "MAPE 2.04%", col: "#38bdf8" },
-    { name: "Structural + TPS + LaneEB", rmse: 45.20, sub: "MAPE 1.29%", col: "#14b8a6" },
-    { name: "Hybrid Ensemble (Final)", rmse: 43.15, sub: "MAPE 1.26% · R² 0.9990", col: "#34d399", best: true }
+    { name: "Random Forest", rmse: 95.14, sub: "f913a36 benchmark", col: "#64748b" },
+    { name: "HistGBR (GBDT)", rmse: 68.12, sub: "f913a36 benchmark", col: "#38bdf8" },
+    { name: "f913a36 Hybrid (+HGB)", rmse: 43.15, sub: "F2–F4 $41.22", col: "#14b8a6" },
+    { name: "Log-Ridge+TPS+EB (Final)", rmse: 46.15, sub: "F2–F4 $41.14", col: "#34d399", best: true }
   ],
   unseen: [
     { name: "Random Forest", rmse: 116.39, sub: "8 Masked Cities", col: "#64748b" },
     { name: "HistGBR (GBDT)", rmse: 81.54, sub: "8 Masked Cities", col: "#38bdf8" },
-    { name: "Structural + TPS + LaneEB", rmse: 60.24, sub: "2D Thin-Plate Spline", col: "#14b8a6" },
-    { name: "Hybrid Ensemble (Final)", rmse: 56.56, sub: "MAPE 1.45% · R² 0.9987", col: "#34d399", best: true }
+    { name: "f913a36 Hybrid (+HGB)", rmse: 56.56, sub: "MAPE 1.45%", col: "#14b8a6" },
+    { name: "Log-Ridge+TPS+EB (Final)", rmse: 56.00, sub: "MAPE 1.42%", col: "#34d399", best: true }
   ]
 };
 
@@ -1143,19 +1130,19 @@ function renderSequenceDiagram() {
   const actors = [
     { id: "cli", label: "Engineer CLI", file: "train" },
     { id: "tr", label: "train.py", file: "train" },
-    { id: "fe", label: "features.py", file: "features" },
+    { id: "fe", label: "contracts.py", file: "features" },
     { id: "md", label: "model.py", file: "model" },
     { id: "pr", label: "predict.py", file: "predict" },
     { id: "sc", label: "score.py", file: "predict" }
   ];
   const msgs = [
     { from: 0, to: 1, text: "1. python train.py --validate", file: "train", col: "#22d3ee" },
-    { from: 1, to: 2, text: "2. fit(48k) → drop QS, abs(w), MI Forecaster", file: "features", col: "#34d399" },
-    { from: 1, to: 3, text: "3. 4-Fold CV + 8-City Holdout ($43.15 RMSE)", file: "model", col: "#a78bfa" },
-    { from: 3, to: 1, text: "4. save freight_rate_model.joblib", file: "model", col: "#94a3b8", dashed: true },
-    { from: 0, to: 4, text: "5. python predict.py (12k val + 31 Dec)", file: "predict", col: "#fbbf24" },
-    { from: 4, to: 3, text: "6. Stage1 TPS + Stage2 GBDT + Stage3 LaneEB", file: "model", col: "#22d3ee" },
-    { from: 4, to: 5, text: "7. score.py → PASS + candidate_december.png", file: "predict", col: "#34d399" }
+    { from: 1, to: 2, text: "2. label gate: quarantine 677, block QS", file: "features", col: "#34d399" },
+    { from: 1, to: 3, text: "3. 4-fold CV + 3 city holdouts (98.70)", file: "model", col: "#a78bfa" },
+    { from: 3, to: 1, text: "4. save joblib + manifest.json", file: "model", col: "#94a3b8", dashed: true },
+    { from: 0, to: 4, text: "5. python predict.py (verify manifest)", file: "predict", col: "#fbbf24" },
+    { from: 4, to: 3, text: "6. contract → Ridge+TPS+EB → 90% bands", file: "model", col: "#22d3ee" },
+    { from: 4, to: 5, text: "7. score.py → PASS + candidate_december", file: "predict", col: "#34d399" }
   ];
 
   const W = 680, H = 430;

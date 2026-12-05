@@ -1,0 +1,291 @@
+====================================================================================================
+1. STAGE-1 STRUCTURAL COEFFICIENTS (log-rate units)
+spline_logd_0          -0.307851
+spline_logd_1          -0.517696
+spline_logd_2          -0.090759
+spline_logd_3           0.149653
+spline_logd_4           0.326846
+spline_logd_5           0.398967
+spline_logd_6           0.367933
+spline_logd_7           0.161156
+1/d                    -0.013638
+sqrt(d)                 0.057463
+hav                    -0.000134
+log(hav)                0.076718
+w/1e4                   0.004809
+(w/1e4)^2              -0.000159
+tanh((w-30500)/7000)    0.027095
+tanh((w-25500)/4500)    0.004622
+tanh((w-35500)/4500)    0.000939
+w_is_cap               -0.000038
+w_missing              -0.002947
+mi_clean(row)           0.119494
+mi_daily(day mean)      0.079631
+flatbed                 0.070434
+reefer                  0.116700
+flatbed*logd            0.000281
+reefer*logd             0.000119
+dlat                    0.000031
+dlon                   -0.000016
+dow_1                  -0.006212
+dow_2                  -0.012619
+dow_3                  -0.014856
+dow_4                  -0.010821
+dow_5                  -0.004180
+dow_6                   0.000793
+doy/365 (trend)         0.070390
+sin(2pi doy/365.25)    -0.008318
+cos(2pi doy/365.25)     0.010954
+month_prog              0.000886
+eoq_ramp                0.024674
+eoq_ramp*flat           0.050806
+eoq_ramp*reef           0.023186
+is_eoq_month*flat       0.002763
+is_eoq_month*reef       0.001661
+intercept: 4.75165
+
+====================================================================================================
+2. SCALE OF EACH STRUCTURAL COLUMN vs ONE RIDGE ALPHA (effective penalty differs by column scale)
+                         col_std      coef  effect_std(log)
+spline_logd_0           0.007765 -0.307851         0.002390
+spline_logd_1           0.052739 -0.517696         0.027303
+spline_logd_2           0.106521 -0.090759         0.009668
+spline_logd_3           0.185655  0.149653         0.027784
+spline_logd_4           0.238350  0.326846         0.077903
+spline_logd_5           0.246488  0.398967         0.098341
+spline_logd_6           0.254553  0.367933         0.093659
+spline_logd_7           0.165208  0.161156         0.026624
+1/d                     0.001537 -0.013638         0.000021
+sqrt(d)                10.860644  0.057463         0.624086
+hav                   630.793104 -0.000134         0.084819
+log(hav)                0.770878  0.076718         0.059140
+w/1e4                   0.796738  0.004809         0.003832
+(w/1e4)^2               4.994471 -0.000159         0.000796
+tanh((w-30500)/7000)    0.667959  0.027095         0.018099
+tanh((w-25500)/4500)    0.663480  0.004622         0.003067
+tanh((w-35500)/4500)    0.724350  0.000939         0.000680
+w_is_cap                0.156441 -0.000038         0.000006
+w_missing               0.078972 -0.002947         0.000233
+mi_clean(row)           0.168037  0.119494         0.020079
+mi_daily(day mean)      0.166192  0.079631         0.013234
+flatbed                 0.386074  0.070434         0.027193
+reefer                  0.433405  0.116700         0.050578
+flatbed*logd            2.642010  0.000281         0.000743
+reefer*logd             2.970576  0.000119         0.000353
+dlat                    6.131851  0.000031         0.000191
+dlon                   15.545515 -0.000016         0.000245
+dow_1                   0.347245 -0.006212         0.002157
+dow_2                   0.352933 -0.012619         0.004454
+dow_3                   0.351293 -0.014856         0.005219
+dow_4                   0.352551 -0.010821         0.003815
+dow_5                   0.348336 -0.004180         0.001456
+dow_6                   0.348945  0.000793         0.000277
+doy/365 (trend)         0.239729  0.070390         0.016875
+sin(2pi doy/365.25)     0.728885 -0.008318         0.006063
+cos(2pi doy/365.25)     0.655707  0.010954         0.007183
+month_prog              0.299656  0.000886         0.000266
+eoq_ramp                0.281918  0.024674         0.006956
+eoq_ramp*flat           0.133032  0.050806         0.006759
+eoq_ramp*reef           0.157238  0.023186         0.003646
+is_eoq_month*flat       0.227907  0.002763         0.000630
+is_eoq_month*reef       0.267399  0.001661         0.000444
+column std ratio max/min = 410326.1
+column pairs with |corr| > 0.97: [('sqrt(d)', 'hav', 0.984), ('sqrt(d)', 'log(hav)', 0.9704), ('w/1e4', '(w/1e4)^2', 0.9861), ('mi_clean(row)', 'mi_daily(day mean)', 0.989), ('flatbed', 'flatbed*logd', 0.9928), ('reefer', 'reefer*logd', 0.9923)]
+condition number of standardized structural matrix: 2.546e+05
+
+====================================================================================================
+3. CALENDAR EFFECT IMPLIED BY THE MODEL AT FIXED MARKET INDEX (reference: Lexington->Fort Wayne, 360mi, Dry Van, 32k lb)
+         pred_mean  s1_mean  s2_mean  pred_first  pred_last  pred_vs_oct_pct  s2_pct
+month                                                                               
+2025-01   800.4801   6.6772   0.0035    801.1973   800.5711          -5.3567  0.3482
+2025-02   800.0533   6.6766   0.0036    801.2567   799.9596          -5.4071  0.3561
+2025-03   808.6277   6.6878   0.0029    800.2231   820.1562          -4.3934  0.2950
+2025-04   799.2157   6.6756   0.0034    799.3478   800.1645          -5.5062  0.3425
+2025-05   801.6627   6.6787   0.0034    800.4757   804.0509          -5.2169  0.3433
+2025-06   816.5768   6.6977   0.0028    804.4037   832.0950          -3.4535  0.2835
+2025-07   815.1782   6.6954   0.0034    811.1541   820.1806          -3.6189  0.3433
+2025-08   825.5041   6.7080   0.0035    820.6778   831.2454          -2.3980  0.3463
+2025-09   846.0242   6.7332   0.0027    831.8123   863.4361           0.0281  0.2742
+2025-10   845.7862   6.7324   0.0033    841.7609   849.8708           0.0000  0.3349
+2025-11   853.2126   6.7410   0.0035    851.4997   855.6764           0.8780  0.3457
+2025-12   867.5785   6.7583   0.0028    857.2138   880.7880           2.5766  0.2791
+2026-01   800.5317   6.6769   0.0038    801.1973   800.4567          -5.3506  0.3852
+
+fitted range Jan-Oct of the calendar level: min=798.67 max=863.44 | Nov mean=853.21 Dec mean=867.58 Dec31=880.79
+year-boundary cliff (same load, same market index, same weekday):
+                s1      s2      pred
+date                                
+2025-12-27  6.7688  0.0022  876.1691
+2025-12-28  6.7697  0.0034  877.9862
+2025-12-29  6.7706  0.0038  879.1851
+2025-12-30  6.7715  0.0039  879.9919
+2025-12-31  6.7724  0.0039  880.7880
+2026-01-01  6.6765  0.0051  801.1973
+2026-01-02  6.6765  0.0039  800.2956
+2026-01-03  6.6766  0.0037  800.2004
+2026-01-04  6.6767  0.0040  800.5032
+2026-01-05  6.6767  0.0041  800.6147
+2026-01-06  6.6768  0.0041  800.7041
+Dec 31 -> Jan 1 change: -9.04%  (s1 -0.0959 log, s2 +0.0012 log)
+   2025-03: first day 800.22 -> last day 820.16 (+2.49%), next-month day 1 799.35 (-2.54%)
+   2025-06: first day 804.40 -> last day 832.09 (+3.44%), next-month day 1 811.15 (-2.52%)
+   2025-09: first day 831.81 -> last day 863.44 (+3.80%), next-month day 1 841.76 (-2.51%)
+   2025-12: first day 857.21 -> last day 880.79 (+2.75%), next-month day 1 801.20 (-9.04%)
+   2025-02 (non-EOQ): first day 801.26 -> last day 799.96 (-0.16%)
+   2025-05 (non-EOQ): first day 800.48 -> last day 804.05 (+0.45%)
+   2025-08 (non-EOQ): first day 820.68 -> last day 831.25 (+1.29%)
+   2025-11 (non-EOQ): first day 851.50 -> last day 855.68 (+0.49%)
+
+raw-data check: mean residual log-RPM (%) by third of month after removing market_index/distance/equipment:
+third  early    mid   late  late_minus_early
+month                                       
+1     -3.491 -3.105 -3.361             0.130
+2     -2.977 -2.994 -2.520             0.457
+3     -1.642 -0.421  1.475             3.117
+4     -2.004 -1.573 -0.990             1.015
+5     -0.563 -0.632 -0.166             0.396
+6      0.653  2.052  3.747             3.094
+7      0.314  0.634  0.197            -0.117
+8     -0.093  0.193  0.506             0.599
+9      1.587  2.847  4.874             3.287
+10     2.278  2.513  2.600             0.322
+EOQ months (Mar/Jun/Sep) by equipment:
+third      early    mid   late  late_minus_early
+equipment                                       
+Dry Van    0.097  0.991  2.167             2.070
+Flatbed    0.394  2.671  5.926             5.533
+Reefer    -0.000  1.762  3.974             3.975
+
+====================================================================================================
+4. STAGE-2 (GBDT) TIME FREEZE: trees see doy<=304 in training, every Nov-Dec row has doy>=305
+stage-2 contribution on TRAIN rows (in-sample), mean % by month: {1: -0.008, 2: -0.0, 3: 0.018, 4: -0.025, 5: 0.012, 6: -0.002, 7: -0.011, 8: 0.01, 9: -0.035, 10: 0.027}
+stage-2 contribution on TRAIN rows std (log): 0.00459 | abs mean: 0.00318
+stage-2 contribution on VALIDATION rows: mean % = 0.035, by month {11: 0.042, 12: 0.028}, std(log)=0.00441
+partial dependence of stage-2 on doy (other features = validation sample, stage-1 held fixed):
+doy             5       20      40      60      80      100     120     140     160     180     200     220     240     260     275     285     295     300     304     320     340     365
+mean_s2_log  0.0001 -0.0001 -0.0001  0.0003  0.0001  0.0001  0.0001  0.0001  0.0001  0.0001  0.0001  0.0001  0.0002 -0.0001 -0.0001  0.0005  0.0004  0.0004  0.0004  0.0004  0.0004  0.0004
+pct          0.0094 -0.0138 -0.0063  0.0312  0.0118  0.0116  0.0108  0.0134  0.0139  0.0138  0.0116  0.0116  0.0230 -0.0058 -0.0091  0.0452  0.0442  0.0442  0.0442  0.0442  0.0442  0.0442
+range of doy partial effect inside training window: -0.014% .. +0.045% (spread 0.059 pp); value frozen for all Nov-Dec rows: +0.044% ; average over Jan-Oct grid: +0.016%
+stage-2 sensitivity to permuting each feature (RMS change in log-pred, x100 = %):
+circuity       0.4828
+hav            0.3201
+distance       0.2020
+mid_lon        0.1705
+dlon           0.1631
+dlat           0.1576
+sin_b          0.1495
+mid_lat        0.1370
+cos_b          0.1207
+tps_p          0.1179
+stage1_pred    0.0958
+eoq_ramp       0.0915
+p_lon          0.0797
+w_clean        0.0772
+tps_d          0.0760
+p_lat          0.0701
+d_lon          0.0671
+mi_daily       0.0532
+d_lat          0.0531
+dom            0.0523
+mi_clean       0.0518
+mi_dev         0.0447
+month_prog     0.0367
+dow            0.0159
+flat           0.0120
+w_missing      0.0037
+reef           0.0032
+w_is_cap       0.0012
+doy            0.0000
+log_d          0.0000
+validation log-pred decomposition: std(s1)=0.6528 std(s2)=0.00441 std(lane)=0.00545
+mean |s2| on validation = 0.310%, mean |lane adj| on validation rows with a known lane = 0.459% (share of rows with lane adj: 87.8%)
+
+====================================================================================================
+5. GEOMETRY EXTRAPOLATION: Allentown<->New York (haversine 0.9 mi, distance 70)
+stage-1 contribution (log units) of geometry terms, odd rows vs typical 70-80mi rows (hav>30):
+          TE-002908  TE-006059  TE-006506  typical_70-80mi
+hav         -0.0001    -0.0001    -0.0001          -0.0063
+log(hav)     0.0000     0.0000     0.0000           0.2944
+1/d         -0.0002    -0.0002    -0.0002          -0.0002
+sqrt(d)      0.4808     0.4808     0.4808           0.4940
+dlat         0.0000     0.0000    -0.0000           0.0000
+dlon         0.0000     0.0000    -0.0000          -0.0000
+sum of spline terms: odd=[-0.4116, -0.4116, -0.4116] typical=-0.3988
+odd rows: s1=[5.0423 5.0759 5.0473] s2=[-0.0011 -0.0001 -0.0036] lane=[0. 0. 0.] pred=[154.67 160.12 155.06]
+same rows if hav were distance/1.18 (typical circuity): pred=[205.36 212.48 205.45]  -> committed quote is [75.3 75.4 75.5]% of that
+train loads with distance<=75: n=85 posted_rate median=$214.48 p5=$192.76 p95=$241.22 (Dry Van only median=$206.97)
+highest predicted RPM rows in validation (band upper edge is 3.80):
+         load_id       pickup     delivery  distance equipment  w_clean        date  mi_clean     pred  pred_rpm
+11434  TE-011435      Lubbock       Austin      70.0    Reefer  33297.0  2025-12-29     0.909  264.926     3.785
+9743   TE-009744   Shreveport  New Orleans      70.0   Flatbed  35000.0  2025-12-20     0.940  250.239     3.575
+10150  TE-010151      Jackson   Shreveport     113.2    Reefer  37759.0  2025-12-22     0.875  402.684     3.557
+10253  TE-010254  Chattanooga      Atlanta      77.9    Reefer  30691.0  2025-12-23     0.975  273.574     3.512
+11726  TE-011727   Shreveport        Tulsa     182.0    Reefer  47500.0  2025-12-30     0.968  635.215     3.490
+11715  TE-011716  Los Angeles      Phoenix      75.1    Reefer  30590.0  2025-12-30     0.928  261.846     3.487
+validation rows with predicted RPM > 3.5: 4 | > 3.65 (within ~4% of the 3.80 cut): 1
+
+====================================================================================================
+6. CITY FIXED EFFECTS: leave-one-city-out TPS interpolation (the 95.4% / 97.6% claim) and extrapolation risk
+[pickup] leave-one-city-out R2 of TPS on fitted FEs = 0.9591; RMSE=0.374% ; max |err|=2.138%
+[delivery] leave-one-city-out R2 of TPS on fitted FEs = 0.9801; RMSE=0.260% ; max |err|=1.302%
+LOO |error| (%) by hull-vertex status:
+                  count   mean  median    max
+kind     on_hull                             
+delivery False       56  0.144   0.105  0.548
+         True         8  0.398   0.320  1.302
+pickup   False       56  0.183   0.135  0.678
+         True         8  0.571   0.343  2.138
+LOO |error| (%) by nearest-neighbour distance bucket:
+            count   mean  median    max
+nn_mi                                  
+(0, 60]        34  0.156   0.141  0.456
+(60, 100]      40  0.172   0.121  0.594
+(100, 150]     28  0.139   0.105  0.390
+(150, 400]     26  0.385   0.283  2.138
+worst 8 LOO cities (pickup FE):
+             city      fe  loo_pred     err  on_hull     nn_mi
+50           Reno -0.0273   -0.0059 -0.0214     True  344.1144
+37        Madison -0.0133   -0.0066 -0.0068    False  160.8244
+54  San Francisco -0.0031   -0.0097  0.0066     True  182.3414
+39      Milwaukee -0.0009   -0.0068  0.0059    False   78.4225
+59          Tampa  0.0074    0.0131 -0.0057     True  214.5416
+2        Amarillo  0.0245    0.0192  0.0053    False  335.8486
+49        Raleigh -0.0100   -0.0052 -0.0049    False  153.9198
+51       Richmond -0.0159   -0.0205  0.0046    False   56.0265
+hull-vertex training cities: ['Tampa', 'Los Angeles', 'San Francisco', 'Reno', 'Green Bay', 'Albany', 'Boston', 'Providence']
+
+the 8 real unseen validation cities: inside hull of training cities? / TPS-interpolated effects:
+   Allentown   inside_hull=True  nn=    1mi  TPS pickup=-2.22% delivery=-2.35% | 3 nearest train FEs: New York(-2.21%), Philadelphia(-2.04%), Hartford(-1.87%)
+   Charlotte   inside_hull=True  nn=   86mi  TPS pickup=-0.26% delivery=-0.29% | 3 nearest train FEs: Savannah(+0.13%), Columbia(+0.04%), Charleston(-0.21%)
+   Chicago     inside_hull=True  nn=   79mi  TPS pickup=-1.02% delivery=-1.19% | 3 nearest train FEs: Dayton(-1.26%), Fort Wayne(-1.96%), Milwaukee(-0.09%)
+   Jackson     inside_hull=True  nn=   81mi  TPS pickup=+2.95% delivery=+2.21% | 3 nearest train FEs: New Orleans(+2.99%), Shreveport(+2.81%), Baton Rouge(+2.57%)
+   Knoxville   inside_hull=True  nn=   75mi  TPS pickup=+0.24% delivery=+0.26% | 3 nearest train FEs: Cincinnati(+0.12%), Lexington(-0.31%), Chattanooga(+0.72%)
+   Laredo      inside_hull=False nn=  230mi  TPS pickup=+1.84% delivery=+1.81% | 3 nearest train FEs: Corpus Christi(+2.54%), San Antonio(+2.84%), Austin(+2.63%)
+   Norfolk     inside_hull=True  nn=   84mi  TPS pickup=-1.28% delivery=-1.26% | 3 nearest train FEs: Richmond(-1.59%), Washington(-2.28%), Raleigh(-1.00%)
+   San Diego   inside_hull=True  nn=   89mi  TPS pickup=-0.21% delivery=-0.26% | 3 nearest train FEs: Bakersfield(-0.11%), Las Vegas(-0.15%), Fresno(-0.11%)
+training FE range: pickup -3.64% .. 3.15%
+
+the 8 hand-picked holdout cities in train.py: inside hull of the remaining 56? nearest remaining city:
+   Baltimore   inside_hull=True  nn=   74mi (Philadelphia)
+   Buffalo     inside_hull=True  nn=  116mi (Syracuse)
+   Dallas      inside_hull=True  nn=   81mi (Houston)
+   Fresno      inside_hull=True  nn=  181mi (Bakersfield)
+   Madison     inside_hull=True  nn=  161mi (Milwaukee)
+   New Orleans inside_hull=True  nn=    7mi (Shreveport)
+   Phoenix     inside_hull=True  nn=   52mi (Los Angeles)
+   Savannah    inside_hull=True  nn=   91mi (Columbia)
+
+====================================================================================================
+7. quote_signal IS A FUNCTION OF THE (CLEAN) RATE -> label leak; can it recover corrupted labels?
+   month  1: quote_signal = -0.001 +1.000*rpm, resid sd=0.0217, r=+0.9962 | corrupted rows n=81: quote_signal-implied rpm / model rpm median=1.001 (p5=0.969, p95=1.032); reported rpm / model rpm median=2.305
+   month  2: quote_signal = 0.001 +0.999*rpm, resid sd=0.0220, r=+0.9961 | corrupted rows n=57: quote_signal-implied rpm / model rpm median=0.999 (p5=0.969, p95=1.029); reported rpm / model rpm median=2.297
+   month  3: quote_signal = -0.002 +1.001*rpm, resid sd=0.0221, r=+0.9967 | corrupted rows n=71: quote_signal-implied rpm / model rpm median=0.998 (p5=0.970, p95=1.024); reported rpm / model rpm median=0.412
+   month  4: quote_signal = 4.154 -1.002*rpm, resid sd=0.0302, r=-0.9932 | corrupted rows n=66: quote_signal-implied rpm / model rpm median=0.999 (p5=0.970, p95=1.028); reported rpm / model rpm median=0.362
+   month  5: quote_signal = 4.150 -1.000*rpm, resid sd=0.0295, r=-0.9938 | corrupted rows n=62: quote_signal-implied rpm / model rpm median=1.005 (p5=0.973, p95=1.034); reported rpm / model rpm median=0.373
+   month  6: quote_signal = 0.002 +0.999*rpm, resid sd=0.0222, r=+0.9970 | corrupted rows n=63: quote_signal-implied rpm / model rpm median=1.001 (p5=0.973, p95=1.028); reported rpm / model rpm median=2.616
+   month  7: quote_signal = 4.147 -0.999*rpm, resid sd=0.0298, r=-0.9937 | corrupted rows n=65: quote_signal-implied rpm / model rpm median=0.996 (p5=0.960, p95=1.026); reported rpm / model rpm median=2.414
+   month  8: quote_signal = 2.090 -0.017*rpm, resid sd=0.2229, r=-0.0204 | no relationship this month
+   month  9: quote_signal = 0.000 +1.000*rpm, resid sd=0.0220, r=+0.9969 | corrupted rows n=64: quote_signal-implied rpm / model rpm median=1.000 (p5=0.970, p95=1.024); reported rpm / model rpm median=2.355
+   month 10: quote_signal = 4.144 -0.997*rpm, resid sd=0.0300, r=-0.9938 | corrupted rows n=80: quote_signal-implied rpm / model rpm median=0.999 (p5=0.970, p95=1.028); reported rpm / model rpm median=0.425
+corr(quote_signal, rpm) pooled over all months, clean rows: 0.102 ; raw rows incl. corrupted: 0.049
+monthly corr on RAW rows (what the report quoted): {1: 0.447, 2: 0.479, 3: 0.486, 4: -0.472, 5: -0.459, 6: 0.477, 7: -0.468, 8: -0.014, 9: 0.481, 10: -0.434}

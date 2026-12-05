@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 import time
 from pathlib import Path
 
@@ -19,14 +18,9 @@ from src.decision import (
     quantile_policy_table,
     shift_sensitivity,
 )
+from src import fstats as fs
 from src.manifest_utils import write_manifest
 from src.model import FreightRateModel
-
-# Use bundled fstats helper if available, or minimal clean inline wrappers
-_FSTATS_DIR = Path(__file__).resolve().parent / ".agents" / "skills" / "forecast-evaluation" / "scripts"
-if _FSTATS_DIR.is_dir():
-    sys.path.insert(0, str(_FSTATS_DIR))
-import fstats as fs  # type: ignore  # noqa: E402
 
 
 def point_summary(y: np.ndarray, p: np.ndarray) -> dict[str, float]:

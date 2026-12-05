@@ -1,0 +1,17 @@
+dataset_sha256=892980fd20bac7ac0ca4ec31d3981fca48d52dec88e4f02642ab955f1efb40fe schema=freight-replay-schema-v1 gate=freight-data-gate-v1
+received=48000 input_accepted=48000 eligible_labels=47323
+isolated_gate_probe={'distance': 0} accepted=0 reasons=['INPUT_DISTANCE_INVALID']
+isolated_gate_probe={'equipment': 'Step Deck'} accepted=0 reasons=['INPUT_EQUIPMENT_UNKNOWN']
+isolated_gate_probe={'market_index': 9} accepted=1 reasons=[]
+isolated_gate_probe={'weight': 480000} accepted=1 reasons=[]
+isolated_gate_probe={'pickup_lat': 0, 'pickup_lon': 0} accepted=1 reasons=[]
+train_through=2025-06-30 calibration_through=2025-08-31 seed=42 target=posted_rate source_available_at=unknown (D-1 assumption)
+2025-09-01..2025-10-31 outage       n=9379/9523 score=95.96% MAE_USD=95.24 bias_USD=-94.41
+2025-09-01..2025-10-31 d1           n=9379/9523 score=98.48% MAE_USD=35.95 bias_USD=-21.03
+2025-09-01..2025-10-31 d1_weekday   n=9379/9523 score=98.36% MAE_USD=38.67 bias_USD=-24.62
+2025-10-11..2025-10-17 outage       n=1074/1087 score=94.39% MAE_USD=131.39 bias_USD=-131.37
+2025-10-11..2025-10-17 d1           n=1074/1087 score=98.27% MAE_USD=40.55 bias_USD=-31.91
+2025-10-11..2025-10-17 d1_weekday   n=1074/1087 score=98.01% MAE_USD=46.60 bias_USD=-41.20
+2025-10-18..2025-10-24 outage       n=1054/1075 score=94.48% MAE_USD=129.68 bias_USD=-129.63
+2025-10-18..2025-10-24 d1           n=1054/1075 score=98.22% MAE_USD=41.78 bias_USD=-34.14
+2025-10-18..2025-10-24 d1_weekday   n=1054/1075 score=97.95% MAE_USD=48.19 bias_USD=-43.46

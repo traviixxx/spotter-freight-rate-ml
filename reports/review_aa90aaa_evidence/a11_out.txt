@@ -1,0 +1,25 @@
+mean of 3 seeds (42, 0, 1); score = 100*(1-WAPE); bias as % of mean test price
+arm                base  base_no_trend  enriched  enriched_no_trend
+train_end  test                                                    
+2025-03-31 06-07  97.40          94.30     97.15              97.70
+2025-04-30 07-08  89.46          96.30     97.46              97.36
+2025-05-31 08-09  88.28          98.15     98.02              96.11
+2025-06-30 09-10  88.74          97.46     97.90              94.83
+
+seed SD of score:
+arm               base  base_no_trend  enriched  enriched_no_trend
+train_end  test                                                   
+2025-03-31 06-07  0.20           0.34      0.73               0.20
+2025-04-30 07-08  1.34           0.17      0.63               0.20
+2025-05-31 08-09  0.19           0.04      0.08               0.16
+2025-06-30 09-10  0.37           0.08      0.26               0.07
+
+bias %:
+arm                base  base_no_trend  enriched  enriched_no_trend
+train_end  test                                                    
+2025-03-31 06-07   1.11          -5.68      1.22              -1.78
+2025-04-30 07-08  10.53          -3.47     -1.50              -2.36
+2025-05-31 08-09  11.72          -0.73     -0.22              -3.85
+2025-06-30 09-10  11.26          -0.46      0.62              -5.16
+
+mean index_d1 shift test - train: {'2025-03-31': 0.243, '2025-04-30': 0.049, '2025-05-31': -0.16, '2025-06-30': -0.208}

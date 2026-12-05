@@ -1,0 +1,22 @@
+[orig] artifact reproduces committed validation_predictions.csv: max |diff| = 0.004999
+base row TE-000001 Flatbed 331.4 mi -> 857.55
+   equipment='Step Deck'                    -> 797.87
+   equipment='dry van' (case)               -> 797.87
+   distance=0                               -> 0.00
+   distance=-5                              -> refused (NaN)
+   distance=NaN                             -> EXCEPTION ValueError
+   market_index=9.0 (unit x10)              -> 2251.24
+   market_index=NaN                         -> 856.69
+   weight=480000 (x10)                      -> 790.90
+   weight=NaN                               -> 893.81
+   pickup coords (0,0)                      -> 497.67
+   unknown city, coords NaN                 -> refused (NaN)
+   date='not-a-date'                        -> EXCEPTION DateParseError
+   date=2027-12-31 (far beyond horizon)     -> 939.87
+   batch of 20 with 2 bad rows -> whole batch fails: ValueError
+   batch vs single-row on 8 loads of 2025-12-10: max relative gap = 0.2360%
+   batch vs single-row on 1,500 random loads: mean |gap| = 0.1581%, max = 0.7677%
+   same Dry Van load 2025-12-31 -> 2026-01-01: 5470.38 -> 4946.87 (-9.57%)
+   same Dry Van load 2025-09-30 -> 2025-10-01: 5328.51 -> 5180.18 (-2.78%)
+   same Dry Van load 2025-12-30 -> 2025-12-31: 5461.96 -> 5470.38 (+0.15%)
+   Allentown<->New York quotes: {'TE-002908': np.float64(154.67), 'TE-006059': np.float64(160.12), 'TE-006506': np.float64(155.06)}

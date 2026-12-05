@@ -1,0 +1,103 @@
+cohorts: train=28406 validation=9538 test=9379 test_days=61 mean test price=$2,360.16
+mean index_d1 by split: train=1.132 validation=1.098 test=0.924
+
+====================================================================================================
+1. REPRODUCTION (seed 42) AND SEED VARIANCE (same data, same width, 11 seeds)
+   base      seed 42: score=89.15% MAE=$256.09 bias=$+256.09 within5%=1.28%
+   enriched  seed 42: score=97.72% MAE=$53.86 bias=$+28.74 within5%=92.56%
+      base_score  base_mae  base_bias  enriched_score  enriched_mae  enriched_bias
+seed                                                                              
+0          88.43    273.12     273.12           97.79         52.14          25.25
+1          88.66    267.76     267.76           98.19         42.61         -10.21
+2          88.71    266.52     266.51           98.00         47.27         -20.34
+3          88.05    282.00     282.00           97.56         57.70          34.62
+4          87.97    283.91     283.91           96.86         74.21         -65.09
+5          88.24    277.48     277.48           97.64         55.74         -10.75
+6          88.57    269.79     269.79           97.98         47.61           3.40
+7          87.06    305.38     305.38           98.02         46.72          -9.46
+8          88.65    267.99     267.99           97.97         47.80         -29.26
+9          89.10    257.25     257.25           98.04         46.25           8.62
+42         89.15    256.09     256.09           97.72         53.86          28.74
+   base_score      mean=   88.42 sd=  0.58 min=   87.06 max=   89.15
+   base_mae        mean=  273.39 sd= 13.81 min=  256.09 max=  305.38
+   base_bias       mean=  273.39 sd= 13.81 min=  256.09 max=  305.38
+   enriched_score  mean=   97.80 sd=  0.37 min=   96.86 max=   98.19
+   enriched_mae    mean=   51.99 sd=  8.67 min=   42.61 max=   74.21
+   enriched_bias   mean=   -4.04 sd= 28.96 min=  -65.09 max=   34.62
+   enriched - base score gap across seeds: mean=9.38 pp, min=8.57, max=10.96
+
+====================================================================================================
+2. COMPETING ROOT CAUSES FOR THE BASE MODEL'S +$256 BIAS (seed 42; 5-seed mean in brackets)
+   base (as committed)                  score=89.15% MAE=$256.09 bias=$+256.09 within5%=1.28%  [5-seed score 88.36%]
+   base without day_number trend        score=97.51% MAE=$58.86 bias=$-3.07 within5%=90.64%  [5-seed score 97.45%]
+   enriched (as committed)              score=97.72% MAE=$53.86 bias=$+28.74 within5%=92.56%  [5-seed score 97.68%]
+   enriched without day_number trend    score=94.91% MAE=$120.12 bias=$-119.95 within5%=49.04%  [5-seed score 94.77%]
+   same-day index instead of D-1        score=98.10% MAE=$44.92 bias=$-6.01 within5%=94.94%  [5-seed score 97.90%]
+
+   2b. Level recalibration that the hybrid baseline (A09) receives but the MLPs do not:
+       per-equipment median of posted_rate / prediction on validation labels (Jul-Aug), applied to test
+   base      + A09-style calibration: score=96.28% MAE=$87.73 bias=$+85.29 within5%=76.91%  multipliers={'Dry Van': 0.935, 'Flatbed': 0.9342, 'Reefer': 0.9345}
+   enriched  + A09-style calibration: score=97.90% MAE=$49.52 bias=$+13.94 within5%=93.73%  multipliers={'Dry Van': 0.9958, 'Flatbed': 0.992, 'Reefer': 0.9912}
+
+   2c. Online level recalibration from labels (trailing 7 days, labels known next day, no index at all):
+   base      + 7-day online level correction: score=98.28% MAE=$40.62 bias=$+8.09 within5%=97.10%
+   enriched  + 7-day online level correction: score=97.95% MAE=$48.45 bias=$+9.73 within5%=93.88%
+
+   2d. How much of the base error is a single level shift? (oracle: remove the test-period mean log error)
+   base      mean log error=-10.05%  SD around it=2.27%  score after oracle level shift=98.25%
+   enriched  mean log error=-0.77%  SD around it=2.66%  score after oracle level shift=97.93%
+
+====================================================================================================
+3. COUNTERFACTUAL DESIGN ON THE FITTED ENRICHED NETWORK (weights frozen)
+   actual D-1 (as committed)                            index mean=0.924  score=97.72% MAE=$53.86 bias=$+28.74 within5%=92.56%
+   train median (as committed)                          index mean=1.142  score=95.45% MAE=$107.33 bias=$+102.87 within5%=62.90%
+   test-period mean (right level, no daily variation)   index mean=0.924  score=97.47% MAE=$59.74 bias=$+29.18 within5%=89.50%
+   last 28 days before test (known at cutoff)           index mean=0.978  score=97.14% MAE=$67.44 bias=$+46.98 within5%=86.59%
+   trailing 7-day mean of daily index up to D-1         index mean=0.924  score=97.50% MAE=$58.93 bias=$+29.22 within5%=89.74%
+   permuted within test (5 draws, mean)                 index mean=0.924  score=97.32% MAE=$63.23
+   decomposition of the committed 202.23 USD gap (base -> enriched):
+      retraining with the index (index frozen at train median):  148.76 USD (74%)
+      feeding the actual D-1 value to the same weights:           53.47 USD (26%)
+      of the latter, right LEVEL only (test mean):                47.59 USD; daily VARIATION adds   5.88 USD
+
+====================================================================================================
+4. UNCERTAINTY: day-block bootstrap over the 61 test days (2,000 draws, paired by load)
+   score_enr    mean=  97.717  95% CI [  97.659,   97.773]
+   score_gap    mean=   8.567  95% CI [   8.358,    8.773]
+   delta_I      mean=  53.593  95% CI [  45.767,   60.941]
+   daily_var    mean=   5.921  95% CI [   3.412,    8.614]
+   within5_enr  mean=  92.549  95% CI [  91.963,   93.102]
+   cal_gap      mean=   1.618  95% CI [   1.449,    1.798]
+   (seed variance from section 1 is NOT included in these intervals)
+
+====================================================================================================
+5. WHEN WOULD THE COMMIT'S OWN ALERT RULE HAVE FIRED FOR THE BASE MLP?
+   validation daily score min=89.32% max=97.39% mean=93.13%  days >95%: 24/62
+   test       daily score min=85.95% max=90.25% mean=89.14%  days >95%: 0/61
+   rule (two consecutive 7-day windows <=95%, >=200 labels) first met on 2025-09-14 (windows 2025-09-01..2025-09-14: 89.63%, 89.75%)
+   validation-period score of the base arm (already used for width selection): 93.22%
+
+====================================================================================================
+6. ENRICHED MLP vs NOISE: per-load error tails on test
+   log error mean=+0.77%  SD=2.66%  |%err| P50=1.85% P90=4.58%  share >5%=7.44%
+   if errors were N(0, 1.45%) (noise floor measured from same-lane/day pairs) the share >5% would be 0.077%
+
+====================================================================================================
+7. SENSITIVITY OF THE 95% ALERT: weekly scores and the level shift needed to cross it
+           n  enriched  base_no_trend
+week                                 
+0     1078.0     97.92          98.16
+1     1115.0     97.79          97.77
+2     1089.0     97.54          97.18
+3     1038.0     97.61          97.15
+4     1067.0     97.63          97.54
+5     1070.0     97.85          97.35
+6     1088.0     97.82          97.50
+7     1052.0     97.67          97.46
+   enriched predictions shifted by -0.5% / +0.5%: score 97.87% / 97.49%  (systematic error on the test book: $110,679)
+   enriched predictions shifted by -1.0% / +1.0%: score 97.96% / 97.20%  (systematic error on the test book: $221,359)
+   enriched predictions shifted by -2.0% / +2.0%: score 97.88% / 96.47%  (systematic error on the test book: $442,718)
+   enriched predictions shifted by -3.0% / +3.0%: score 97.49% / 95.61%  (systematic error on the test book: $664,077)
+   enriched predictions shifted by -4.0% / +4.0%: score 96.84% / 94.68%  (systematic error on the test book: $885,436)
+   enriched predictions shifted by -5.0% / +5.0%: score 96.01% / 93.70%  (systematic error on the test book: $1,106,795)
+   enriched predictions shifted by -6.0% / +6.0%: score 95.09% / 92.70%  (systematic error on the test book: $1,328,154)

@@ -1,0 +1,115 @@
+====================================================================================================
+1. PER-FOLD METRICS ON IDENTICAL ROWS
+
+RMSE:
+fold                                  F1      F2      F3      F4  mean_of_folds
+model                                                                          
+f913a36 hybrid (main)             48.929  41.136  41.065  41.461         43.148
+refactor + HGB residual           59.898  41.293  40.926  41.810         45.982
+refactor Ridge+TPS+EB (baseline)  61.184  41.318  40.541  41.567         46.152
+
+MAE:
+fold                                  F1      F2      F3      F4  mean_of_folds
+model                                                                          
+f913a36 hybrid (main)             33.528  28.425  28.511  28.599         29.766
+refactor + HGB residual           37.213  28.590  28.314  28.776         30.723
+refactor Ridge+TPS+EB (baseline)  37.945  28.583  28.221  28.698         30.862
+
+bias_pct:
+fold                                 F1     F2     F3     F4  mean_of_folds
+model                                                                      
+f913a36 hybrid (main)            -0.680  0.129 -0.282 -0.180         -0.253
+refactor + HGB residual          -0.772  0.176 -0.221 -0.167         -0.246
+refactor Ridge+TPS+EB (baseline) -0.847  0.187 -0.163 -0.113         -0.234
+
+score:
+fold                                  F1      F2      F3      F4  mean_of_folds
+model                                                                          
+f913a36 hybrid (main)             98.618  98.789  98.783  98.788         98.745
+refactor + HGB residual           98.466  98.782  98.792  98.781         98.705
+refactor Ridge+TPS+EB (baseline)  98.436  98.782  98.796  98.784         98.699
+
+within5:
+fold                                  F1      F2      F3      F4  mean_of_folds
+model                                                                          
+f913a36 hybrid (main)             99.791  99.885  99.860  99.840         99.844
+refactor + HGB residual           98.955  99.853  99.839  99.787         99.608
+refactor Ridge+TPS+EB (baseline)  99.018  99.885  99.806  99.776         99.621
+
+pooled over 4 folds (how the refactor report aggregates):
+   f913a36 hybrid (main)              RMSE=43.30 MAE=29.78 score=98.743 MAPE=1.258% bias=-0.257% within5=99.84%
+   refactor Ridge+TPS+EB (baseline)   RMSE=47.04 MAE=30.89 score=98.696 MAPE=1.295% bias=-0.240% within5=99.62%
+   refactor + HGB residual            RMSE=46.75 MAE=30.75 score=98.702 MAPE=1.290% bias=-0.251% within5=99.61%
+
+====================================================================================================
+2. PAIRED DAY-BLOCK BOOTSTRAP (one weight per day shared across overlapping folds): refactor minus f913a36
+   all folds   mae   diff=+1.096 [+0.855, +1.362]  P(refactor larger)=1.000
+   all folds   rmse  diff=+3.005 [+2.104, +4.012]  P(refactor larger)=1.000
+   all folds   score diff=-0.045 [-0.056, -0.035]  P(refactor larger)=0.000
+   F2-F4 only  mae   diff=-0.011 [-0.149, +0.123]  P(refactor larger)=0.432
+   F2-F4 only  rmse  diff=-0.079 [-0.331, +0.167]  P(refactor larger)=0.256
+   F2-F4 only  score diff=+0.000 [-0.005, +0.006]  P(refactor larger)=0.572
+   F1 only     mae   diff=+4.417 [+3.522, +5.388]
+   F1 only     rmse  diff=+12.255 [+8.613, +16.184]
+   refactor+HGB minus refactor, MAE: -0.138 [-0.225, -0.053]
+   refactor+HGB minus refactor, F1 RMSE: -1.286 [-1.659, -0.950]
+   DM-HLN on F4 daily MAE (61 non-overlapping days): {'T': 61, 'mean_diff': 0.0892, 'dm': 0.7023, 'hln': 0.6965, 'p_value': 0.4888}
+
+====================================================================================================
+3. WHERE DO THEY DIFFER? F1 by distance and by week; bias by horizon (all folds)
+
+[F1] by distance:
+                   n  MAPE_orig  MAPE_ref  bias_orig  bias_ref
+dist_bucket                                                   
+(0, 150]       184.0      1.451     1.298     -0.208     0.034
+(150, 300]     636.0      1.356     1.334     -0.571    -0.340
+(300, 600]    1857.0      1.331     1.442     -0.547    -0.441
+(600, 1200]   3260.0      1.357     1.458     -0.660    -0.706
+(1200, 2000]  2126.0      1.363     1.539     -0.653    -0.903
+(2000, 4000]  1508.0      1.415     1.697     -0.683    -0.943
+
+[F2-F4] by distance:
+                   n  MAPE_orig  MAPE_ref  bias_orig  bias_ref
+dist_bucket                                                   
+(0, 150]       502.0      1.485     1.368     -0.290    -0.509
+(150, 300]    1823.0      1.271     1.318     -0.246    -0.330
+(300, 600]    5645.0      1.209     1.219     -0.174    -0.178
+(600, 1200]   9537.0      1.221     1.225     -0.079    -0.077
+(1200, 2000]  6246.0      1.215     1.213     -0.043     0.034
+(2000, 4000]  4461.0      1.199     1.196     -0.098     0.082
+
+bias % by week since cutoff, f913a36 hybrid (main):
+bucket     1     2     3     4     5     6     7     8     9
+F1     -0.21 -0.26 -0.33 -0.44 -0.77 -0.83 -0.81 -0.97 -1.13
+F2      0.24  0.10  0.11  0.22  0.25  0.16  0.10  0.09 -0.07
+F3     -0.10 -0.13 -0.20 -0.23 -0.54 -0.39 -0.34 -0.43 -0.57
+F4     -0.07  0.07  0.17  0.02 -0.19 -0.37 -0.39 -0.32 -0.32
+mean   -0.03 -0.06 -0.06 -0.11 -0.31 -0.36 -0.36 -0.41 -0.52
+
+bias % by week since cutoff, refactor Ridge+TPS+EB (baseline):
+bucket     1     2     3     4     5     6     7     8     9
+F1     -0.24 -0.28 -0.39 -0.53 -0.89 -0.88 -0.80 -1.09 -1.35
+F2      0.20  0.14  0.20  0.25  0.21  0.24  0.23  0.26  0.11
+F3     -0.13 -0.10 -0.14 -0.17 -0.52 -0.30 -0.15 -0.24 -0.51
+F4     -0.23  0.04  0.19 -0.02 -0.29 -0.39 -0.37 -0.32 -0.32
+mean   -0.10 -0.05 -0.04 -0.12 -0.38 -0.33 -0.27 -0.35 -0.52
+
+====================================================================================================
+4. SEGMENTS (all folds pooled)
+                     n  MAPE_orig  MAPE_ref
+weight_status                              
+missing          237.0      2.201     2.186
+negative         200.0      1.281     1.314
+normal         37348.0      1.252     1.289
+                 n  MAPE_orig  MAPE_ref
+equipment                              
+Dry Van    21389.0      1.244     1.280
+Flatbed     6878.0      1.288     1.329
+Reefer      9518.0      1.268     1.302
+
+====================================================================================================
+5. UNSEEN CITIES (train <= Aug 31 without 8 cities, score Sep-Oct loads touching them)
+   f913a36 hybrid (main)              n=1844 RMSE=56.50 MAE=39.13 MAPE=1.450% bias=-0.293%
+   refactor Ridge+TPS+EB (baseline)   n=1844 RMSE=56.00 MAE=38.61 MAPE=1.420% bias=-0.142%
+   refactor + HGB residual            n=1844 RMSE=56.58 MAE=39.16 MAPE=1.428% bias=-0.262%
+   refactor minus f913a36 MAE: -0.517 [-1.373, +0.338]

@@ -1,0 +1,72 @@
+====================================================================================================
+1. AGREEMENT OF THE RPM-BAND FILTER USING quote_signal (9 'leak' months)
+rows flagged by RPM band AND contradicted by quote_signal (proxy agreement): 609
+rows flagged by RPM band but consistent with quote_signal (proxy disagreement):  0
+rows inside the band but contradicted by quote_signal (proxy disagreement):   0
+rows inside the band and consistent:                                          42632
+largest in-band |z| per leak month: [3.75 3.97 3.7  3.66 3.88 3.61 3.64 4.11 3.7 ]
+August (no quote_signal relationship): 68 rows flagged by the band cannot be audited this way
+
+====================================================================================================
+2. SCALE-FREE ALTERNATIVE: robust residual screen WITHOUT the absolute RPM band
+   iter 0: MAD sigma=3.061%  flagged=677  overlap with RPM-band set=677  band-only=0  residual-only=0
+   iter 1: MAD sigma=2.970%  flagged=677  overlap with RPM-band set=677  band-only=0  residual-only=0
+   smallest |residual| among RPM-band-flagged rows: 79.3%  | largest |residual| among in-band rows: 14.0% (4.7 MAD)
+   in-band rows beyond 4.5 MAD (what the code's second stage targets): 1
+   corruption multipliers (reported / expected) quantiles: [0.172 0.196 0.286 2.22  3.365 4.716 5.375]
+   low cluster: n=337 range 0.172-0.436 | high cluster: n=340 range 2.209-5.375
+   legit RPM range in train: 1.576 .. 3.572; band = (1.30, 3.80); headroom above legit max = 6.4%, below legit min = 17.5%
+   legit max RPM by month: {1: 3.366, 2: 3.216, 3: 3.435, 4: 3.312, 5: 3.417, 6: 3.572, 7: 3.447, 8: 3.441, 9: 3.518, 10: 3.449}
+   legit p99.9 RPM by month: {1: 3.036, 2: 3.145, 3: 3.328, 4: 3.224, 5: 3.323, 6: 3.369, 7: 3.309, 8: 3.3, 9: 3.331, 10: 3.367}
+
+====================================================================================================
+3. WHERE DO THE BAND CONSTANTS LIVE? (duplicated magic numbers)
+   train.py:27: return df[(rpm > 1.30) & (rpm < 3.80)].copy()
+   src/model.py:97: XY_p = np.column_stack([p_coords["pickup_lat"].values, p_coords["pickup_lon"].values * 0.81])
+   src/model.py:98: XY_d = np.column_stack([d_coords["delivery_lat"].values, d_coords["delivery_lon"].values * 0.81])
+   src/model.py:116: XY_p = np.column_stack([proc["pickup_lat"].values, proc["pickup_lon"].values * 0.81])
+   src/model.py:117: XY_d = np.column_stack([proc["delivery_lat"].values, proc["delivery_lon"].values * 0.81])
+   src/model.py:204: proc = proc[(rpm > 1.30) & (rpm < 3.80)].copy()
+   src/model.py:209: proc = proc[np.abs(res_tmp) <= 4.5 * mad_sigma].copy()
+   src/features.py:135: out["w_is_cap"] = (out["w_clean"] >= 47500.0).astype(float)
+   src/features.py:144: mi_daily = np.where(day_cnt >= 5, day_mean, mi_forecast)
+   src/features.py:166: out["dlon"] = (out["delivery_lon"] - out["pickup_lon"]) * 0.81
+
+====================================================================================================
+4. DATA-QUALITY INCIDENT RATES: development vs scoring set
+               issue  train_n  train_%  val_n  val_%  ratio
+      weight missing      300    0.625    165  1.375   2.20
+     weight negative      292    0.608    145  1.208   1.99
+market_index missing      374    0.779    249  2.075   2.66
+    any of the three      962    2.004    554  4.617   2.30
+monthly 'any DQ issue' rate in train (%): {1: 2.05, 2: 2.28, 3: 2.38, 4: 1.58, 5: 2.14, 6: 2.17, 7: 1.75, 8: 1.62, 9: 1.88, 10: 2.18}
+monthly rate in validation (%): {11: 4.66, 12: 4.57}
+weekly rate in validation (%): {np.uint32(1): 4.04, np.uint32(44): 3.72, np.uint32(45): 4.75, np.uint32(46): 5.04, np.uint32(47): 4.8, np.uint32(48): 4.33, np.uint32(49): 5.12, np.uint32(50): 4.5, np.uint32(51): 4.69, np.uint32(52): 4.19}
+
+====================================================================================================
+5. HOW MUCH DOES A STALE market_index COST? (elasticity ~0.20 log-rate per index unit)
+   weekday levels fit through 2025-10-31, evaluated 2025-11-01 to 2025-12-31
+   D-1 n=61 index MAE=0.0561 p95=0.0871 -> mean/p95/max log-price sensitivity (%, coefficient 0.20): 1.122/1.743/1.761
+   D-2 n=61 index MAE=0.1007 p95=0.1576 -> mean/p95/max log-price sensitivity (%, coefficient 0.20): 2.015/3.152/3.183
+   D-3 n=61 index MAE=0.1245 p95=0.1961 -> mean/p95/max log-price sensitivity (%, coefficient 0.20): 2.489/3.922/3.980
+   D-7 n=61 index MAE=0.0062 p95=0.0126 -> mean/p95/max log-price sensitivity (%, coefficient 0.20): 0.125/0.252/0.278
+   adjusted D-1 n=61 index MAE=0.0026 p95=0.0047 -> mean/p95/max log-price sensitivity (%): 0.052/0.094/0.124
+   for comparison: row-level reading noise within a day SD=0.0249 -> 0.30% of quote via the row-level coefficient (0.12)
+
+====================================================================================================
+6. GEOMETRY CONSISTENCY CHECK THE PIPELINE NEVER RUNS (circuity = road distance / great-circle)
+   [train] circuity p0.1=1.112 p50=1.182 p99.9=1.737 max=9.63 | rows with circuity>2: 22 (0.046%), >1.5: 214
+     pickup    delivery  n  dist   hav
+     Austin     Lubbock  5  70.0 34.46
+    Lubbock      Austin  5  70.0 34.46
+New Orleans  Shreveport  5  70.0  7.27
+ Shreveport New Orleans  7  70.0  7.27
+   [val] circuity p0.1=1.113 p50=1.182 p99.9=2.031 max=70.00 | rows with circuity>2: 16 (0.133%), >1.5: 55
+     pickup    delivery  n  dist   hav
+  Allentown    New York  1  70.0  0.89
+     Austin     Lubbock  3  70.0 34.46
+    Lubbock      Austin  2  70.0 34.46
+New Orleans  Shreveport  4  70.0  7.27
+   New York   Allentown  2  70.0  0.89
+ Shreveport New Orleans  4  70.0  7.27
+   rows at the distance floor (distance==70.0): train 48 val 21
