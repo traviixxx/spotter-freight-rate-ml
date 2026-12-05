@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spotter AI · Luồng ML và bổ sung dữ liệu — dashmotion</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace; background: #020617;
+         min-height: 100vh; padding: 2rem; color: #e2e8f0; }
+  .container { max-width: 960px; margin: 0 auto; }
+  .header { display: flex; align-items: center; gap: 12px; margin-bottom: 0.4rem; }
+  .pulse-dot { width: 10px; height: 10px; border-radius: 50%; background: #34d399; }
+  h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+  .subtitle { color: #64748b; font-size: 0.8rem; margin-bottom: 1.5rem; }
+  .diagram-card { border: 1px solid #1e293b; border-radius: 12px; position: relative;
+    background: repeating-linear-gradient(0deg, #0f1b33 0 0.5px, transparent 0.5px 40px),
+      repeating-linear-gradient(90deg, #0f1b33 0 0.5px, transparent 0.5px 40px), #030a1c;
+    padding: 1.25rem 1rem; }
+  .pause-btn { position: absolute; top: 12px; right: 12px; z-index: 2; background: transparent;
+    border: 1px solid #1e293b; color: #64748b; border-radius: 6px; padding: 4px 10px;
+    font: inherit; font-size: 11px; cursor: pointer; }
+  .pause-btn:hover { color: #e2e8f0; border-color: #334155; }
+  .footer { color: #475569; font-size: 0.7rem; margin-top: 1rem; }
+  .flow { stroke-dasharray: 5 5; }
+  .flow-async { stroke-dasharray: 2 4; }
+  .flow-auth { stroke-dasharray: 4 4; }
+  @media (prefers-reduced-motion: no-preference) {
+    .flow { animation: dashmove 0.75s linear infinite; }
+    .flow-async { animation: dashasync 0.9s linear infinite; }
+    .flow-auth { animation: dashauth 1.2s linear infinite; }
+    .pulse-dot { animation: pulse 2s ease-in-out infinite; }
+  }
+  @keyframes dashmove { to { stroke-dashoffset: -10; } }
+  @keyframes dashasync { to { stroke-dashoffset: -12; } }
+  @keyframes dashauth { to { stroke-dashoffset: -8; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  body.paused .flow, body.paused .flow-async, body.paused .flow-auth,
+  body.paused .pulse-dot { animation-play-state: paused; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header"><div class="pulse-dot"></div><h1>Spotter AI · Luồng ML và bổ sung dữ liệu</h1></div>
+  <p class="subtitle">Kiểm tra nguồn trước khi dự báo. Dùng nhãn đã về để quyết định giữa phục hồi nguồn, thử enrichment và phát hành model.</p>
+  <div class="diagram-card">
+    <button class="pause-btn" id="pauseBtn" aria-pressed="false">⏸ pause</button>
+    <svg id="flowsvg" width="100%" viewBox="0 0 467 1216" role="img" aria-roledescription="flowchart" aria-labelledby="flowsvg-title" aria-describedby="flowsvg-desc"><title id="flowsvg-title">Spotter AI · Luồng ML và bổ sung dữ liệu animated diagram</title><desc id="flowsvg-desc">Top-down flow diagram; dashed connectors animate in the direction of flow and dots ride the main paths.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><g fill="none"><path class="flow" d="M233.5 74 V126" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M233.5 174 V202 H139 V226" stroke="#10b981" stroke-width="1" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M233.5 174 V202 H319.5 V226" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M319.5 288 V316 H233.5 V340" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M233.5 402 V454" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M233.5 502 V554" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M233.5 602 V630 H110 V654" stroke="#10b981" stroke-width="1" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M233.5 602 V633.5 H313.5 V661" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M313.5 709 V740.5 H144.5 V768" stroke="#10b981" stroke-width="1" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M313.5 709 V740.5 H321 V768" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M321 830 V858 H233.5 V882" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M233.5 944 V996" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M233.5 1058 V1089.5 H143.5 V1117" stroke="#10b981" stroke-width="1" opacity="0.85" marker-end="url(#arrow)"/><path class="flow" d="M233.5 1058 V1086 H358 V1110" stroke="#10b981" stroke-width="1.5" opacity="0.85" marker-end="url(#arrow)"/></g><text x="196.2" y="199" fill="#64748b" font-size="10">Lỗi cứng</text><text x="282.5" y="199" fill="#64748b" font-size="10">Pass hoặc sửa</text><text x="181.8" y="627" fill="#64748b" font-size="10">Chưa đủ bằng chứng</text><text x="279.5" y="630.5" fill="#64748b" font-size="10">Có</text><text x="239" y="737.5" fill="#64748b" font-size="10">Có</text><text x="323.2" y="737.5" fill="#64748b" font-size="10">Nguồn ổn</text><text x="198.5" y="1086.5" fill="#64748b" font-size="10">Chưa đạt</text><text x="301.8" y="1083" fill="#64748b" font-size="10">Đạt</text><g></g><g font-family="JetBrains Mono, ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace" text-anchor="middle"><rect x="167.5" y="34" width="132" height="40" rx="20" fill="rgba(52,211,153,0.06)" stroke="#34d399" stroke-width="1.5"/><text x="233.5" y="58" fill="#e2e8f0" font-size="13" font-weight="600">Nguồn dữ liệu</text><rect x="160" y="130" width="147" height="44" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981" stroke-dasharray="4 3"/><text x="233.5" y="156" fill="#e2e8f0" font-size="13" font-weight="500">Data Quality Gate</text><rect x="68" y="230" width="142" height="58" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="139" y="256" fill="#e2e8f0" font-size="13" font-weight="500"><tspan x="139">Cách ly dòng lỗi</tspan><tspan x="139" dy="15">và lưu mã lý do</tspan></text><rect x="240" y="230" width="159" height="58" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="319.5" y="256" fill="#e2e8f0" font-size="13" font-weight="500"><tspan x="319.5">Snapshot theo</tspan><tspan x="319.5" dy="15">as_of và metadata</tspan></text><rect x="155.5" y="344" width="156" height="58" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="233.5" y="370" fill="#e2e8f0" font-size="13" font-weight="500"><tspan x="233.5">Train hoặc dự</tspan><tspan x="233.5" dy="15">báo theo snapshot</tspan></text><rect x="124" y="458" width="219" height="44" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="233.5" y="484" fill="#e2e8f0" font-size="13" font-weight="500">Ghép dự báo với nhãn đã về</text><rect x="128" y="558" width="211" height="44" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981" stroke-dasharray="4 3"/><text x="233.5" y="584" fill="#e2e8f0" font-size="13" font-weight="500">Đủ nhãn và hai tuần ≤95%?</text><rect x="45" y="658" width="130" height="58" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="110" y="684" fill="#e2e8f0" font-size="13" font-weight="500"><tspan x="110">Theo dõi hoặc</tspan><tspan x="110" dy="15">chờ thêm nhãn</tspan></text><rect x="205" y="665" width="217" height="44" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981" stroke-dasharray="4 3"/><text x="313.5" y="691" fill="#e2e8f0" font-size="13" font-weight="500">Có sự cố nguồn hoặc nhãn?</text><rect x="72" y="772" width="145" height="58" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="144.5" y="798" fill="#e2e8f0" font-size="13" font-weight="500"><tspan x="144.5">Khôi phục, đối</tspan><tspan x="144.5" dy="15">soát và chấm lại</tspan></text><rect x="247" y="772" width="148" height="58" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="321" y="798" fill="#e2e8f0" font-size="13" font-weight="500"><tspan x="321">Chọn nguồn theo</tspan><tspan x="321" dy="15">sai số từng nhóm</tspan></text><rect x="142.5" y="886" width="182" height="58" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="233.5" y="912" fill="#e2e8f0" font-size="13" font-weight="500"><tspan x="233.5">Gate nguồn mới, kiểm</tspan><tspan x="233.5" dy="15">tra as_of và backtest</tspan></text><rect x="150" y="1000" width="167" height="58" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981" stroke-dasharray="4 3"/><text x="233.5" y="1026" fill="#e2e8f0" font-size="13" font-weight="500"><tspan x="233.5">Challenger đạt tiêu</tspan><tspan x="233.5" dy="15">chí khi chạy ngầm?</tspan></text><rect x="34" y="1121" width="219" height="44" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="143.5" y="1147" fill="#e2e8f0" font-size="13" font-weight="500">Giữ phiên bản đang phục vụ</text><rect x="283" y="1114" width="150" height="58" rx="8" fill="rgba(16,185,129,0.04)" stroke="#10b981"/><text x="358" y="1140" fill="#e2e8f0" font-size="13" font-weight="500"><tspan x="358">Phát hành và</tspan><tspan x="358" dy="15">theo dõi rollback</tspan></text></g></svg>
+  </div>
+  
+  <p class="footer">Mục tiêu replay &gt;95% theo điểm 100 × (1 − WAPE). Kiểm tra theo từng nhóm trước khi phát hành.</p>
+</div>
+
+<script>
+(function () {
+  var svg = document.getElementById('flowsvg');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('.dot').forEach(function (d) { d.remove(); });
+    var b = document.getElementById('pauseBtn'); if (b) b.remove(); return;
+  }
+  var btn = document.getElementById('pauseBtn'); var paused = false;
+  btn.addEventListener('click', function () {
+    paused = !paused; document.body.classList.toggle('paused', paused);
+    paused ? svg.pauseAnimations() : svg.unpauseAnimations();
+    btn.textContent = paused ? '▶ play' : '⏸ pause';
+    btn.setAttribute('aria-pressed', String(paused));
+  });
+})();
+</script>
+
+</body>
+</html>

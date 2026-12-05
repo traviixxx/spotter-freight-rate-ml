@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đánh giá giá cước · Spotter AI</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172d32; --text: #435c62; --line: #dce6e6; --accent: #086857;
+      --paper: #fff; --canvas: #f2f6f5; --nav: #102e34; --soft: #edf7f3;
+      --warn: #803906; --warn-bg: #fff4dc; --fail: #9b292a; --fail-bg: #ffefee;
+      font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    .wrap { width: min(1240px, calc(100% - 48px)); margin-inline: auto; }
+    .masthead { background: var(--nav); color: #fff; border-bottom: 4px solid #33a184; }
+    .masthead .wrap, .section-head, .card-top, .bar-list, .metric-grid, .controls { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .masthead .wrap { min-height: 66px; flex-wrap: wrap; }
+    .brand { font-size: 1.12rem; font-weight: 750; letter-spacing: -.03em; }
+    .masthead nav { display: flex; gap: 16px; flex-wrap: wrap; }
+    .masthead a { color: #c9e0dc; min-height: 44px; display: inline-flex; align-items: center; font-size: .9rem; }
+    main { padding-block: 30px 40px; }
+    h1, h2, h3, p, dl { margin: 0; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.55rem); line-height: 1.1; letter-spacing: -.045em; margin-bottom: 8px; }
+    h2 { font-size: 1.22rem; letter-spacing: -.02em; }
+    h3 { font-size: 1rem; }
+    .subtle, dt, label, .range-key, small { color: var(--text); }
+    .subtle { font-size: .9rem; }
+    .pill { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: .81rem; font-weight: 700; background: var(--soft); color: var(--accent); }
+    [data-tone="warn"] { background: var(--warn-bg); color: var(--warn); }
+    [data-tone="fail"] { background: var(--fail-bg); color: var(--fail); }
+    .card { min-width: 0; padding: 20px 22px; background: var(--paper); border: 1px solid var(--line); border-radius: 13px; }
+    .toolbar { margin-top: 22px; }
+    .toolbar label, .field label, .filters label { display: block; margin-bottom: 4px; }
+    .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; margin: 12px 0; }
+    .filters label { font-size: .86rem; }
+    .filter-details summary, .ref details summary { display: list-item; cursor: pointer; font-weight: 660; }
+    .filter-details summary { padding-block: 8px; min-height: 44px; }
+    .ref details { margin-top: 7px; font-size: .87rem; }
+    .ref details ul { padding-inline-start: 20px; max-height: 220px; overflow-y: auto; }
+    .ref details li { margin-bottom: 5px; overflow-wrap: anywhere; }
+    select, input, button { font: inherit; }
+    select, input[type="number"], button { min-height: 44px; border: 1px solid #9cb3b1; border-radius: 7px; color: var(--ink); background: var(--paper); padding: 7px 10px; }
+    select { width: 100%; min-width: 0; }
+    button { cursor: pointer; font-weight: 650; }
+    button:hover { background: var(--soft); }
+    :focus-visible { outline: 3px solid #107e8a; outline-offset: 3px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+    .range-key { font-size: .82rem; text-align: center; }
+    .range-key strong, .metric, .ref-price, .price { display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .bar-list > * { flex: 1; }
+    .bar-list > :nth-child(2) { background: var(--soft); border-radius: 8px; padding: 6px; }
+    .price { font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 760; line-height: 1.16; letter-spacing: -.045em; margin: 10px 0; }
+    .slider { width: 100%; height: 36px; margin: 12px 0 0; accent-color: var(--accent); cursor: pointer; }
+    .controls { align-items: end; margin-top: 12px; }
+    .controls input { width: 100%; }
+    .price-error { color: var(--fail); font-size: .9rem; margin-top: 5px; }
+    dl.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
+    dl.rules div, .ref { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    dt { font-size: .78rem; }
+    dd { margin: 2px 0 0; font-weight: 640; }
+    code { font-size: .86em; overflow-wrap: anywhere; }
+    .ref-grid { display: grid; gap: 10px; margin-top: 13px; }
+    .ref .card-top { align-items: start; }
+    .ref-price { font-size: 1.3rem; letter-spacing: -.02em; }
+    .ref small { display: block; margin-top: 5px; }
+    .replace { font-weight: 700; }
+    .tone { border-radius: 8px; background: var(--soft); padding: 13px 15px; margin: 12px 0; }
+    .tone[data-tone="warn"] { background: var(--warn-bg); }
+    .tone[data-tone="fail"] { background: var(--fail-bg); }
+    .tone p { font-size: .88rem; }
+    .metric-grid { align-items: start; margin: 12px 0; }
+    .metric-grid > div { flex: 1; min-width: 0; }
+    .metric { font-size: clamp(1.13rem, 3vw, 1.55rem); letter-spacing: -.045em; }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: .88rem; }
+    caption { text-align: left; color: var(--text); font-size: .86rem; }
+    th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 9px 5px; }
+    th[scope="row"] { font-weight: 600; }
+    th[scope="row"] a { display: inline-flex; align-items: center; min-height: 44px; }
+    td.warn { font-weight: 700; color: var(--warn); }
+    .monitor-select { max-width: 230px; }
+    .trace { list-style: none; margin: 12px 0 0; padding: 0; }
+    .trace li { border-left: 2px solid #b5dbd1; padding: 0 0 12px 13px; overflow-wrap: anywhere; }
+    .trace li:last-child { padding-bottom: 0; }
+    .trace span { display: block; color: var(--text); font-size: .88rem; }
+    .grid + footer { margin-top: 16px; }
+    .section-head > div { min-width: 0; }
+    .pipeline { margin-top: 22px; }
+    .pipeline-header { align-items: flex-start; }
+    .pipeline-header a { flex-shrink: 0; }
+    .pipeline-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 20px; }
+    .pipeline-layout > div { min-width: 0; }
+    .pipeline h3 { margin-top: 12px; }
+    .pipeline ol { padding-inline-start: 23px; margin: 10px 0; }
+    .pipeline ol li { margin: 4px 0; }
+    .pipeline .tone { margin: 8px 0; }
+    .pipeline details { margin-top: 14px; }
+    .pipeline details summary { cursor: pointer; font-weight: 650; }
+    .pipeline pre { margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; background: var(--canvas); }
+    .pipeline + footer { margin-top: 16px; }
+    @media (max-width: 820px) {
+      .grid, .pipeline-layout { grid-template-columns: 1fr; }
+      .wrap { width: calc(100% - 32px); }
+      .section-head { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 460px) {
+      .wrap { width: calc(100% - 24px); }
+      .card { padding: 15px 12px; }
+      .controls, .metric-grid { gap: 8px; }
+      .masthead .wrap { padding-top: 10px; gap: 0 14px; }
+      .masthead nav { gap: 12px; }
+      .masthead a { font-size: .82rem; }
+      .ref .card-top, .monitor-head { align-items: flex-start; flex-direction: column; gap: 5px; }
+      .monitor-select { width: 100%; max-width: none; }
+      .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <span class="brand">Spotter AI</span>
+      <nav aria-label="Các phần dashboard">
+        <a href="#quote">Báo giá</a><a href="#monitor">Chất lượng mô hình</a><a href="#pipeline">ML Pipeline</a><a href="#trace">Truy vết</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="section-head">
+      <div><h1>Đánh giá giá cước</h1><p class="subtle">So giá đề xuất với giá đã đăng trên cùng tuyến và giám sát sai số theo thời gian.</p></div>
+      <span class="pill">Replay lịch sử · 2025</span>
+    </div>
+    <noscript>Hãy bật JavaScript để thử thay đổi giá và xem dữ liệu đối chiếu.</noscript>
+    <p id="data-error" class="tone" data-tone="fail" role="alert" hidden>Thiếu dữ liệu replay. Đặt pricing_dashboard_data.js cùng thư mục với trang này.</p>
+    <section class="card toolbar" aria-labelledby="load-label">
+      <label id="load-label" for="load">Chuyến cần đánh giá</label>
+      <select id="load"></select>
+      <p id="load-meta" class="subtle"></p>
+    </section>
+    <details class="card toolbar filter-details" open>
+      <summary>Bộ lọc dữ liệu tham chiếu</summary>
+      <p id="reference-basis" class="subtle"></p>
+      <div class="filters" id="reference-filters">
+        <div><label for="lane-scope">Phạm vi tuyến</label><select id="lane-scope">
+          <option value="0">Đúng hai đầu tuyến</option>
+          <option value="75">Mỗi đầu trong 75 mi</option>
+          <option value="150">Mỗi đầu trong 150 mi</option>
+        </select></div>
+        <div><label for="distance-tolerance">Quãng đường</label><select id="distance-tolerance">
+          <option value="0.20">Trong ±20%</option>
+          <option value="0.10">Trong ±10%</option>
+          <option value="any">Mọi quãng đường</option>
+        </select></div>
+        <div><label for="weight-tolerance">Tải trọng</label><select id="weight-tolerance">
+          <option value="any">Mọi tải trọng</option>
+          <option value="0.20">Trong ±20%</option>
+          <option value="0.35">Trong ±35%</option>
+        </select></div>
+        <div><label for="market-tolerance">Chỉ số thị trường</label><select id="market-tolerance">
+          <option value="any">Mọi mức chỉ số</option>
+          <option value="0.05">Trong ±5%</option>
+          <option value="0.10">Trong ±10%</option>
+        </select></div>
+        <div><label for="week-reference">Mốc so tuần</label><select id="week-reference">
+          <option value="exact">Đúng ngày D−7</option>
+          <option value="rolling">Gộp D−7 đến D−1</option>
+        </select></div>
+        <div><label for="minimum-references">Số mẫu tối thiểu mỗi mốc</label><select id="minimum-references">
+          <option value="3">3 chuyến</option>
+          <option value="5">5 chuyến</option>
+          <option value="10">10 chuyến</option>
+        </select></div>
+      </div>
+      <p class="subtle" id="filter-note">Chỉ so tải trọng có giá trị gốc dương khi bật bộ lọc tải trọng. Chỉ số thị trường dùng snapshot ngày trước của mỗi chuyến.</p>
+    </details>
+    <div class="grid" id="quote">
+      <section class="card" aria-labelledby="quote-title">
+        <div class="card-top"><h2 id="quote-title">Giá đề xuất cho Sales</h2><span class="pill" id="quote-status" role="status"></span></div>
+        <strong class="price" id="draft"></strong>
+        <div class="bar-list" aria-label="Dải giá cân bằng đã hiệu chỉnh">
+          <div class="range-key">P49 · Cận dưới<strong id="p49"></strong></div>
+          <div class="range-key">P50 · Cân bằng<strong id="p50"></strong></div>
+          <div class="range-key">P51 · Cận trên<strong id="p51"></strong></div>
+        </div>
+        <input class="slider" type="range" step="0.01" id="slider" aria-label="Điều chỉnh giá đề xuất bằng thanh trượt">
+        <div class="controls">
+          <div class="field"><label for="amount">Giá đề xuất (USD/chuyến)</label><input type="number" id="amount" min="0.01" step="0.01" inputmode="decimal" aria-describedby="price-error"></div>
+          <button type="button" id="reset">Về giá P50</button>
+        </div>
+        <p id="price-error" class="price-error" role="status" hidden>Nhập giá lớn hơn 0 với tối đa hai chữ số thập phân.</p>
+        <dl class="rules" aria-label="Quy tắc báo giá đang áp dụng">
+          <div><dt><code>filter.condition</code></dt><dd id="condition"></dd></div>
+          <div><dt><code>reference.condition</code></dt><dd id="reference-condition"></dd></div>
+          <div><dt>Luồng Sales</dt><dd id="action"></dd></div>
+        </dl>
+      </section>
+      <section class="card" aria-labelledby="compare-title">
+        <h2 id="compare-title">So với giá đã đăng</h2>
+        <p class="subtle">Nguồn <code>posted_rate</code> trong <code>train_test.csv</code>. Giá mốc bằng trung vị USD/mi nhân quãng đường chuyến đang chọn.</p>
+        <div class="ref-grid" id="references"></div>
+        <p class="subtle">Điểm sát giá tối đa 100%. Markdown dương là giá đề xuất thấp hơn mốc so sánh.</p>
+      </section>
+    </div>
+    <div class="grid" id="monitor">
+      <section class="card" aria-labelledby="monitor-title">
+        <div class="card-top monitor-head">
+          <h2 id="monitor-title">Chất lượng mô hình</h2>
+          <div class="monitor-select"><label for="mode">Kịch bản giám sát</label>
+            <select id="mode">
+              <option value="replay">Dữ liệu replay</option>
+              <option value="outage">Mô phỏng mất nguồn index</option>
+              <option value="bias_demo">Mô phỏng dự báo lệch +10%</option>
+            </select>
+          </div>
+        </div>
+        <div class="metric-grid">
+          <div><small>Điểm tổng hợp 7 ngày</small><strong class="metric" id="score"></strong></div>
+          <div><small>Tuần liền trước</small><strong class="metric" id="prior-score"></strong></div>
+          <div><small>Mục tiêu</small><strong class="metric">&gt; 95%</strong></div>
+        </div>
+        <p class="subtle" id="monitor-scope"></p>
+        <div class="tone" id="alert" role="status"><strong id="alert-title"></strong><p id="alert-detail"></p></div>
+        <table>
+          <caption>Dịch chuyển dữ liệu so với mốc tháng 7–8/2025</caption>
+          <thead><tr><th scope="col">Tín hiệu</th><th scope="col">Mốc</th><th scope="col">7 ngày</th></tr></thead>
+          <tbody id="drift"></tbody>
+        </table>
+      </section>
+      <section class="card" id="trace" aria-labelledby="trace-title">
+        <h2 id="trace-title">Truy ngược dữ liệu và dự báo</h2>
+        <p class="subtle">Lần từ quyết định báo giá về snapshot và dòng dữ liệu nguồn.</p>
+        <ol class="trace" id="lineage"></ol>
+      </section>
+    </div>
+    <section class="card pipeline" id="pipeline" aria-labelledby="pipeline-title">
+      <div class="section-head pipeline-header">
+        <div>
+          <h2 id="pipeline-title">ML Pipeline và Data Quality Gate</h2>
+          <p class="subtle">Luồng replay ghi quyết định lọc, dữ liệu dùng khi dự báo và lý do mở thử nghiệm enrichment.</p>
+        </div>
+        <a href="Spotter_AI_ML_Pipeline.html">Mở sơ đồ luồng ML</a>
+      </div>
+      <div class="pipeline-layout">
+        <div>
+          <h3>Kết quả kiểm tra dữ liệu</h3>
+          <p id="pipeline-totals" class="subtle"></p>
+          <table>
+            <caption>Các quy tắc đã chạy trên dữ liệu replay</caption>
+            <thead><tr><th scope="col">Kiểm tra</th><th scope="col">Xử lý</th><th scope="col">Số dòng</th></tr></thead>
+            <tbody id="pipeline-rules"></tbody>
+          </table>
+        </div>
+        <div>
+          <h3>Khi điểm chất lượng không vượt 95%</h3>
+          <div id="pipeline-branch" class="tone" role="status"><strong id="pipeline-decision"></strong><p id="pipeline-evidence"></p></div>
+          <ol id="pipeline-steps" class="subtle"></ol>
+          <details>
+            <summary>Metadata của chuyến đang chọn</summary>
+            <pre id="pipeline-metadata"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+    <footer class="subtle"><a href="Spotter_AI_V1_Review.md">Phương pháp, giả định và kế hoạch retrain</a></footer>
+  </main>
+  <script src="pricing_dashboard_data.js"></script>
+  <script>
+    "use strict";
+
+    const data = globalThis.SPOTTER_PRICING_REPLAY;
+    const element = id => document.getElementById(id);
+    const put = (id, value) => { element(id).textContent = value; };
+    const amount = element("amount");
+    const slider = element("slider");
+    const moneyFormat = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "USD", currencyDisplay: "code" });
+    const decimal = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
+    const indexFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 5, maximumFractionDigits: 5 });
+    const money = value => moneyFormat.format(value);
+    const pct = value => `${decimal.format(value)}%`;
+    const displayMetric = (value, format) => value === null ? "—" : format(value);
+    const count = value => decimal.format(value);
+    const dateOffset = (date, offset = 0) => {
+      const day = new Date(`${date}T00:00:00Z`);
+      day.setUTCDate(day.getUTCDate() + offset);
+      return day.toISOString().slice(0, 10);
+    };
+    const formatDate = (date, offset = 0) => dateOffset(date, offset).split("-").reverse().join("/");
+    const create = (tag, value, className) => {
+      const node = document.createElement(tag);
+      node.textContent = value;
+      if (className) node.className = className;
+      return node;
+    };
+
+    let quote;
+    let currentPrice;
+    let referenceCondition;
+    let referenceViews;
+    const filterIds = ["lane-scope", "distance-tolerance", "weight-tolerance", "market-tolerance", "week-reference", "minimum-references"];
+
+    function withinTolerance(value, anchor, tolerance) {
+      return tolerance === "any" || (value > 0 && anchor > 0 && Math.abs(value - anchor) <= anchor * Number(tolerance));
+    }
+
+    function sameEndpoint(current, historical, radius) {
+      return current === historical || (data.cityMiles[current]?.[historical] ?? Infinity) <= radius;
+    }
+
+    function collectReference(name, offsets, filters) {
+      const dates = offsets.map(offset => dateOffset(quote.date, offset));
+      const matches = [];
+      let candidates = 0;
+      let excluded = 0;
+      for (const date of dates) {
+        const batch = data.referenceHistory[date];
+        if (!batch) continue;
+        excluded += batch.excluded;
+        for (const row of batch.loads) {
+          if (row.equipment !== quote.equipment ||
+            !sameEndpoint(quote.pickup, row.pickup, filters.radius) ||
+            !sameEndpoint(quote.delivery, row.delivery, filters.radius)) continue;
+          candidates += 1;
+          if (!withinTolerance(row.distance, quote.distance, filters.distance) ||
+            !withinTolerance(row.weight, quote.weightRaw, filters.weight) ||
+            !withinTolerance(batch.market, quote.market, filters.market)) continue;
+          matches.push({ ...row, date, market: batch.market });
+        }
+      }
+
+      const values = matches.map(row => row.postedRate / row.distance).sort((a, b) => a - b);
+      const mid = Math.floor(values.length / 2);
+      const median = values.length ? (values[mid] + values[Math.floor((values.length - 1) / 2)]) / 2 : null;
+      const windowLabel = dates.length === 1 ? formatDate(dates[0]) : `${formatDate(dates[0])}–${formatDate(dates.at(-1))}`;
+      return {
+        name, matches, candidates, excluded, windowLabel,
+        exact: matches.every(row => row.pickup === quote.pickup && row.delivery === quote.delivery),
+        rate: median === null ? null : Number((median * quote.distance).toFixed(2)),
+      };
+    }
+
+    function renderReferenceCard(ref, minimum) {
+      const card = create("article", "", "ref");
+      const top = create("div", "", "card-top");
+      top.append(create("h3", ref.name));
+      card.append(top);
+      const n = ref.matches.length;
+      const sample = `${count(n)}/${count(ref.candidates)} chuyến cùng loại xe và phạm vi tuyến đạt bộ lọc`;
+      const quality = `${ref.windowLabel} · ${sample}. Quality gate loại ${count(ref.excluded)} dòng trong toàn cửa sổ.`;
+      if (!n) {
+        card.append(create("small", `Chưa có giá đủ điều kiện. ${quality}`));
+        return { card };
+      }
+
+      const score = create("span", "", "pill");
+      if (n < minimum) score.dataset.tone = "warn";
+      top.append(score);
+      const change = create("span", "", "replace");
+      card.append(create("strong", money(ref.rate), "ref-price"), change);
+      const support = n < minimum ? `Ít mẫu · cần ${minimum} chuyến` : ref.exact ? "Đủ mẫu cùng tuyến" : "Có tuyến lân cận";
+      card.append(create("small", `${support}. ${quality}`));
+      const details = create("details", "");
+      details.append(create("summary", "Xem các chuyến nguồn"));
+      const list = create("ul", "");
+      for (const row of ref.matches) {
+        const market = row.market === null ? "thiếu index" : `index ${indexFormat.format(row.market)}`;
+        const weight = row.weight === null ? "thiếu tải trọng gốc hợp lệ" : `${count(row.weight)} lb`;
+        list.append(create("li", `${row.id} · ${formatDate(row.date)} · ${row.pickup} → ${row.delivery} · ${money(row.postedRate)} · ${count(row.distance)} mi · ${weight} · ${market}`));
+      }
+      details.append(list);
+      card.append(details);
+      return { card, rate: ref.rate, score, change };
+    }
+
+    function refreshReferences() {
+      const [radius, distance, weight, market, week, minimumText] = filterIds.map(id => element(id).value);
+      const filters = { radius: Number(radius), distance, weight, market };
+      const minimum = Number(minimumText);
+      const weekOffsets = week === "rolling" ? [-7, -6, -5, -4, -3, -2, -1] : [-7];
+      const refs = [
+        collectReference("Ngày trước · D−1", [-1], filters),
+        collectReference(week === "rolling" ? "7 ngày trước · D−7 đến D−1" : "Cùng ngày tuần trước · D−7", weekOffsets, filters),
+      ];
+      const supported = refs.filter(ref => ref.matches.length >= minimum);
+      if (supported.some(ref => ref.exact)) referenceCondition = "reference_ok";
+      else if (supported.length) referenceCondition = "regional_reference";
+      else referenceCondition = refs.some(ref => ref.matches.length) ? "low_sample" : "no_reference";
+
+      referenceViews = refs.map(ref => renderReferenceCard(ref, minimum));
+      element("references").replaceChildren(...referenceViews.map(view => view.card));
+      const fixedEquipment = `Cùng loại xe ${quote.equipment} và cùng chiều tuyến. Các chuyến đối chiếu phải qua bộ lọc chất lượng giá lịch sử.`;
+      put("reference-basis", fixedEquipment);
+      const notes = ["Bộ lọc tải trọng chỉ dùng số gốc dương. Chỉ số thị trường dùng snapshot ngày trước của mỗi chuyến."];
+      if (weight !== "any" && !(quote.weightRaw > 0)) notes.push("Chuyến đang chọn thiếu tải trọng gốc hợp lệ nên không có mốc theo bộ lọc tải trọng.");
+      if (market !== "any" && !(quote.market > 0)) notes.push("Chuyến đang chọn thiếu snapshot index nên không có mốc theo bộ lọc thị trường.");
+      if (week === "rolling") notes.push("Mẫu ngày D−1 cũng nằm trong mốc gộp 7 ngày.");
+      put("filter-note", notes.join(" "));
+      const refIds = [...new Set(refs.flatMap(ref => ref.matches.map(row => row.id)))];
+      const shown = refIds.slice(0, 8).join(" · ");
+      const trail = refIds.length > 8 ? `${shown} · và ${count(refIds.length - 8)} chuyến` : shown;
+      const options = filterIds.map(id => element(id).selectedOptions[0].textContent.trim()).join(" · ");
+      put("trace-labels", `${options}. ${trail || "Chưa có chuyến nguồn đạt bộ lọc."}`);
+    }
+
+    function renderReferences(valid) {
+      for (const ref of referenceViews) {
+        if (!ref.rate) continue;
+        const relative = valid ? 100 * (ref.rate - currentPrice) / ref.rate : null;
+        ref.score.textContent = relative === null ? "Điểm —" : `Sát giá ${pct(Math.max(0, 100 - Math.abs(relative)))}`;
+        const change = relative === null ? "—" : `${relative > 0 ? "+" : ""}${pct(relative)}`;
+        ref.change.textContent = `Markdown ${change}`;
+      }
+    }
+
+    function renderPrice(valid = true) {
+      const [low, , high] = quote.band;
+      let policy = ["balanced", "Trong dải P49–P51", "Cho phép báo giá", "ok"];
+      if (!valid) policy = ["invalid_price", "Giá chưa hợp lệ", "Chặn báo giá", "fail"];
+      else if (currentPrice < low) policy = ["below_p49", "Dưới P49", "Duyệt giảm giá", "warn"];
+      else if (currentPrice > high) policy = ["above_p51", "Trên P51", "Duyệt giá cao", "warn"];
+      const reviewReference = policy[0] === "balanced" && referenceCondition !== "reference_ok";
+      const action = reviewReference ? "Duyệt mốc tham chiếu" : policy[2];
+      put("draft", valid ? money(currentPrice) : "—");
+      put("condition", policy[0]);
+      put("reference-condition", referenceCondition);
+      put("quote-status", policy[1]);
+      put("action", action);
+      element("quote-status").dataset.tone = policy[3];
+      element("price-error").hidden = valid;
+      amount.setAttribute("aria-invalid", String(!valid));
+      slider.setAttribute("aria-valuetext", `${money(Number(slider.value))}. ${policy[1]}.`);
+      renderReferences(valid);
+      put("trace-policy", `policy-pricing-v2-demo · ${policy[0]} · ${referenceCondition} · ${action}`);
+    }
+
+    function syncSlider(value) {
+      const [low, mid, high] = quote.band;
+      const span = Math.max(high - low, mid * 0.008);
+      slider.min = Math.max(0.01, Math.min(low - 4 * span, value)).toFixed(2);
+      slider.max = Math.max(high + 4 * span, value).toFixed(2);
+      slider.value = value.toFixed(2);
+    }
+
+    function setPrice(value) {
+      currentPrice = value;
+      syncSlider(value);
+      amount.value = value.toFixed(2);
+      renderPrice();
+    }
+
+    function renderMonitor() {
+      const mode = element("mode").value;
+      const selected = data.monitor[quote.date];
+      const { recent, prior } = selected.modes[mode];
+      const enough = metric => metric.n >= 200 && metric.n / metric.total >= 0.95;
+      const sourceUnavailable = mode === "outage" || selected.quality.snapshotMissing > 0;
+      put("score", displayMetric(recent.score, pct));
+      put("prior-score", displayMetric(prior.score, pct));
+      const windowLabel = `${formatDate(quote.date, -7)}–${formatDate(quote.date, -1)}`;
+      put("monitor-scope", `${windowLabel} · ${count(recent.n)}/${count(recent.total)} nhãn đạt gate · MAE ${displayMetric(recent.mae, money)} · Bias ${displayMetric(recent.bias, money)}`);
+
+      const changes = [
+        ["Index nguồn bị thiếu", "missing", pct, 2, false, "trace-market"],
+        ["Snapshot index bị thiếu", "snapshotMissing", pct, 2, false, "trace-market"],
+        ["Weight cần sửa/điền", "weightRepair", pct, 1.5, false, "trace-gate"],
+        ["Quãng đường trung vị", "distance", n => `${count(n)} mi`, 0.2, true, "trace-source"],
+        ["Nhãn thiếu hoặc nghi lỗi", "suspect", pct, 2, false, "trace-labels"],
+      ];
+      let drift = false;
+      const rows = changes.map(([name, key, format, threshold, relative, destination]) => {
+        const baseline = data.baseline[key];
+        const current = mode === "outage" && key === "snapshotMissing" ? 100 : selected.quality[key];
+        const delta = relative ? Math.abs(current - baseline) / baseline : current - baseline;
+        const flagged = baseline !== null && current !== null && delta >= threshold;
+        drift ||= flagged;
+        const row = create("tr", "");
+        const label = create("th", "");
+        label.scope = "row";
+        const link = create("a", name);
+        link.href = `#${destination}`;
+        label.append(link);
+        row.append(label, create("td", displayMetric(baseline, format)), create("td", `${displayMetric(current, format)}${flagged ? " · Lệch" : ""}`, flagged ? "warn" : ""));
+        return row;
+      });
+      element("drift").replaceChildren(...rows);
+
+      let alert = ["ok", "Đạt mục tiêu", "Theo dõi điểm tổng hợp 100 × (1 − WAPE) trên nhãn đủ điều kiện."];
+      if (sourceUnavailable) {
+        alert = ["fail", "Ưu tiên khôi phục nguồn index", "Kiểm tra snapshot, khôi phục nguồn và chấm lại trước khi xét enrichment hoặc retrain."];
+      } else if (!enough(recent)) {
+        alert = ["warn", "Chưa đủ nhãn để quyết định", "Cần ít nhất 200 nhãn đạt gate và độ phủ từ 95% trong cửa sổ gần nhất."];
+      } else if (recent.score <= 95 && enough(prior) && prior.score <= 95) {
+        alert = ["fail", "Đề xuất đánh giá enrichment và retrain", "Hai tuần liên tiếp chưa vượt 95%. Chẩn đoán nguyên nhân và chạy challenger ngầm trước khi phát hành."];
+      } else if (recent.score <= 95) {
+        alert = ["warn", "Điểm dưới mục tiêu", "Rà soát lỗi theo nhóm tuyến và chờ đủ bằng chứng từ hai cửa sổ 7 ngày."];
+      } else if (drift) {
+        alert = ["warn", "Có dấu hiệu dịch chuyển dữ liệu", "Điểm vẫn vượt 95%. Truy nguồn tín hiệu bị lệch và tiếp tục theo dõi nhãn."];
+      }
+      if (mode === "bias_demo") alert[2] = `Kịch bản giả lập tăng 10% giá dự báo. ${alert[2]}`;
+      element("alert").dataset.tone = alert[0];
+      put("alert-title", alert[1]);
+      put("alert-detail", alert[2]);
+      renderEnrichment(mode, selected, enough, sourceUnavailable);
+    }
+
+    function renderEnrichment(mode, selected, enough, sourceUnavailable) {
+      const { recent, prior } = selected.modes[mode];
+      const sustainedDrop = enough(recent) && enough(prior) && recent.score <= 95 && prior.score <= 95;
+      let action = "Tiếp tục theo dõi";
+      let tone = "ok";
+      let steps = ["Theo dõi lỗi theo tuyến, loại xe, kỳ hạn và độ phủ nguồn. Giữ lịch theo dõi khi điểm còn trên mục tiêu."];
+
+      if (sourceUnavailable) {
+        action = "Phục hồi nguồn trước";
+        tone = "warn";
+        const restored = selected.modes.replay.recent.score;
+        const replayResult = mode === "outage" && restored !== null && recent.score !== null ? ` Trong replay giả lập, khôi phục snapshot đưa điểm từ ${pct(recent.score)} lên ${pct(restored)}.` : "";
+        steps = [
+          "Lần về snapshot và độ trễ của nguồn. Dùng fallback đã kiểm định hoặc chuyển chuyến sang duyệt.",
+          `Khôi phục nguồn và phát lại cùng cohort trước khi xem xét retrain.${replayResult}`,
+        ];
+      } else if (sustainedDrop) {
+        action = "Mở chẩn đoán và thử enrichment";
+        tone = "fail";
+        steps = [
+          "Kiểm tra nhãn, phiên bản hiệu chỉnh và residual theo tuyến, equipment, kỳ hạn. Tách lỗi pipeline ra trước.",
+          "Nếu còn sai lệch có hệ thống, chọn nguồn theo nguyên nhân. Ví dụ, cung/cầu theo vùng cho sai số lúc thiếu xe, hoặc tọa độ và dữ liệu đường bộ cho tuyến mới.",
+          "Đưa nguồn qua gate, kiểm tra thời điểm có dữ liệu và backtest trên cùng cohort. Chạy challenger ngầm trước khi phát hành.",
+        ];
+      } else if (!enough(recent) || recent.score <= 95) {
+        action = enough(recent) ? "Điều tra và chờ cửa sổ thứ hai" : "Chờ đủ nhãn";
+        tone = "warn";
+        steps = ["Mỗi cửa sổ cần ít nhất 200 nhãn hợp lệ và độ phủ từ 95%. Hai cửa sổ 7 ngày liên tiếp phải cùng chạm hoặc xuống dưới 95% để mở đánh giá enrichment."];
+      }
+      const prefix = mode === "replay" ? "Replay" : "Kịch bản giả lập";
+      element("pipeline-branch").dataset.tone = tone;
+      put("pipeline-decision", action);
+      put("pipeline-evidence", `${prefix} · ${displayMetric(recent.score, pct)} tuần gần nhất · ${displayMetric(prior.score, pct)} tuần liền trước.`);
+      element("pipeline-steps").replaceChildren(...steps.map(step => create("li", step)));
+    }
+
+    function renderGate() {
+      const { gate, fallbackRows } = data.pipeline;
+      put("pipeline-totals", `${count(gate.received)} dòng đầu vào · ${count(gate.inputQuarantined)} cách ly · ${count(gate.labelAccepted)} nhãn qua gate · ${count(gate.trainAfterLabelGate)}/${count(gate.trainInput)} dòng train sau RPM và MAD.`);
+      const rules = [
+        ["Định danh thiếu", "INPUT_IDENTITY_MISSING", "Cách ly dòng"],
+        ["load_id trùng", "INPUT_LOAD_ID_DUPLICATE", "Cách ly dòng"],
+        ["Ngày không hợp lệ", "INPUT_DATE_INVALID", "Cách ly dòng"],
+        ["Quãng đường lỗi", "INPUT_DISTANCE_INVALID", "Cách ly dòng"],
+        ["Loại xe lạ", "INPUT_EQUIPMENT_UNKNOWN", "Cách ly dòng"],
+        ["Tọa độ thiếu hoặc lỗi", "INPUT_COORDINATES_INVALID", "Cách ly dòng"],
+        ["Giá thiếu hoặc sai", "LABEL_RATE_INVALID", "Loại nhãn lỗi"],
+        ["Giá/mile nghi lỗi", "LABEL_RPM_SUSPECT", "Cách ly nhãn RPM"],
+        ["Weight âm", "WEIGHT_SIGN_REPAIR", "Sửa dấu theo nguồn"],
+        ["Weight thiếu hoặc lỗi", "WEIGHT_TRAIN_MEDIAN", "Điền trung vị train"],
+        ["Index nguồn thiếu", "INDEX_SOURCE_MISSING", "Tra snapshot D−1"],
+        ["quote_signal", "FEATURE_QUOTE_SIGNAL_BLOCKED", "Loại feature"],
+      ];
+      const rows = rules.map(([label, code, action]) => {
+        const row = create("tr", "");
+        const header = create("th", label);
+        header.scope = "row";
+        header.title = code;
+        row.append(header, create("td", action), create("td", count(gate.rules[code])));
+        return row;
+      });
+      const fallback = create("tr", "");
+      const label = create("th", "Snapshot thiếu index");
+      label.scope = "row";
+      fallback.append(label, create("td", "Fallback khi dự báo"), create("td", count(fallbackRows)));
+      element("pipeline-rules").replaceChildren(...rows, fallback);
+    }
+
+    function renderPipelineMetadata() {
+      const { source, sha256, availability, features, gate } = data.pipeline;
+      const decisions = ["INPUT_ACCEPTED", "FEATURE_QUOTE_SIGNAL_BLOCKED"];
+      if (quote.weightAction === "abs") decisions.push("WEIGHT_SIGN_REPAIR");
+      if (quote.weightAction === "median") decisions.push("WEIGHT_TRAIN_MEDIAN");
+      decisions.push(quote.market === null ? "MARKET_INDEX_FORECAST" : "MARKET_INDEX_SNAPSHOT_D1");
+      put("pipeline-metadata", JSON.stringify({
+        load_id: quote.id, as_of_date: quote.date, source, data_sha256: sha256,
+        source_event_date: quote.marketDate, source_available_at: null, availability,
+        snapshot_version: `${data.dataVersion}/market-index/${quote.marketDate}`,
+        schema_version: gate.schemaVersion, gate_version: gate.gateVersion,
+        features_version: features, model_version: data.modelVersion,
+        train_cutoff: data.trainEnd, calibration_cutoff: data.calibrationEnd,
+        market_index: quote.market, weight_raw_lb: quote.weightRaw, weight_used_lb: quote.weightUsed,
+        decisions,
+      }, null, 2));
+    }
+
+    function renderTrace() {
+      const weight = { median: "điền trung vị train", abs: "sửa đảo dấu", observed: "giữ nguyên" };
+      const weightRaw = quote.weightRaw === null ? "thiếu giá trị" : `${count(quote.weightRaw)} lb`;
+      const market = quote.market === null ? "thiếu index" : `index ${indexFormat.format(quote.market)}`;
+      const stages = [
+        ["Chính sách báo giá", "", "trace-policy"],
+        ["Model và hiệu chỉnh", `${data.modelVersion} · train đến ${formatDate(data.trainEnd)}. Hiệu chỉnh theo ${quote.equipment} đến ${formatDate(data.calibrationEnd)} trên ${count(quote.calibrationN)} mẫu.`],
+        ["Snapshot thị trường", `market-index/${quote.marketDate} · ${market} · ${count(quote.marketN)} giá trị nguồn · as_of theo ngày ${formatDate(quote.date)}.`, "trace-market"],
+        ["Data Quality Gate", `Weight ${weight[quote.weightAction]} · ${weightRaw} → ${count(quote.weightUsed)} lb. Đối chiếu dùng nhãn đạt gate RPM của v1.`, "trace-gate"],
+        ["Dòng dữ liệu gốc", `train_test.csv · SHA-256 ${data.dataVersion} · ${quote.id}`, "trace-source"],
+        ["Nhãn giá lịch sử", "", "trace-labels"],
+      ];
+      element("lineage").replaceChildren(...stages.map(([title, value, id]) => {
+        const item = create("li", "");
+        const detail = create("span", value);
+        if (id) detail.id = id;
+        item.append(create("strong", title), detail);
+        return item;
+      }));
+    }
+
+    function loadQuote() {
+      quote = data.quotes[Number(element("load").value)];
+      put("load-meta", `${quote.id} · ${quote.equipment} · ${count(quote.distance)} mi · ${formatDate(quote.date)}`);
+      ["p49", "p50", "p51"].forEach((id, index) => put(id, money(quote.band[index])));
+      renderTrace();
+      refreshReferences();
+      setPrice(quote.band[1]);
+      renderMonitor();
+      renderPipelineMetadata();
+    }
+
+    if (data?.referenceHistory && data.cityMiles && data.pipeline) {
+      renderGate();
+      element("load").replaceChildren(...data.quotes.map((item, index) => {
+        const option = create("option", `${formatDate(item.date)} · ${item.pickup} → ${item.delivery} · ${item.equipment} · ${item.id}`);
+        option.value = index;
+        return option;
+      }));
+      element("load").addEventListener("change", loadQuote);
+      element("mode").addEventListener("change", renderMonitor);
+      element("reference-filters").addEventListener("change", () => {
+        refreshReferences();
+        renderPrice(Boolean(amount.value) && amount.validity.valid);
+      });
+      element("reset").addEventListener("click", () => setPrice(quote.band[1]));
+      slider.addEventListener("input", () => {
+        currentPrice = slider.valueAsNumber;
+        amount.value = currentPrice.toFixed(2);
+        renderPrice();
+      });
+      amount.addEventListener("input", () => {
+        if (!amount.value || !amount.validity.valid) {
+          renderPrice(false);
+          return;
+        }
+        currentPrice = amount.valueAsNumber;
+        syncSlider(currentPrice);
+        renderPrice();
+      });
+      amount.addEventListener("change", () => {
+        if (amount.value && amount.validity.valid) setPrice(amount.valueAsNumber);
+      });
+      loadQuote();
+    } else {
+      element("data-error").hidden = false;
+      ["load", "mode", "reset", "slider", "amount", ...filterIds].forEach(id => { element(id).disabled = true; });
+    }
+  </script>
+</body>
+</html>
