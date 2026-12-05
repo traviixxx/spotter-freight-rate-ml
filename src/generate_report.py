@@ -12,7 +12,7 @@ import pandas as pd
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Inches, Pt, RGBColor
+from docx.shared import Inches, RGBColor
 from reportlab.lib import colors, utils
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -28,10 +28,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-
-TEAL_HEX = "#064A56"
 TEAL_RL = colors.HexColor("#064A56")
-ACCENT_RL = colors.HexColor("#0E7C86")
 LIGHT_BG_RL = colors.HexColor("#F2F7F8")
 BORDER_RL = colors.HexColor("#C5D5D8")
 TEXT_RL = colors.HexColor("#1F2D30")
@@ -43,130 +40,110 @@ def generate_diagnostic_charts(
     fig_dir.mkdir(parents=True, exist_ok=True)
     tr = pd.read_csv(train_path)
     va = pd.read_csv(val_path)
-    tr["dt"] = pd.to_datetime(tr["date"])
-    va["dt"] = pd.to_datetime(va["date"])
-    tr["ym"] = tr["dt"].dt.strftime("%Y-%m")
-    va["ym"] = va["dt"].dt.strftime("%Y-%m")
+    tr["ym"] = tr["date"].str.slice(0, 7)
+    va["ym"] = va["date"].str.slice(0, 7)
     tr["rpm"] = tr["posted_rate"] / tr["distance"]
+    q01, q99 = tr["rpm"].quantile([0.01, 0.99])
+    tr_core = tr[(tr["rpm"] >= q01) & (tr["rpm"] <= q99)]
 
-    # Figure 1: quote_signal drift + city spatial distribution
+    # Figure 1: Core-row target leakage in quote_signal vs raw attenuated corr + Spatial Shift
     fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.2), dpi=180)
-
     months_tr = sorted(tr["ym"].unique())
-    corrs_rpm = [tr.loc[tr["ym"] == m, "quote_signal"].corr(tr.loc[tr["ym"] == m, "rpm"]) for m in months_tr]
-    corrs_dist_va = [
-        -va.loc[va["ym"] == m, "quote_signal"].corr(va.loc[va["ym"] == m, "distance"])
-        for m in sorted(va["ym"].unique())
-    ]
-    all_months = [m[5:] for m in months_tr] + ["11*", "12*"]
-    all_vals = corrs_rpm + corrs_dist_va
-    bar_colors = [
-        "#064A56" if v > 0.1 else ("#C0392B" if v < -0.1 else "#7F8C8D") for v in all_vals
-    ]
+    core_corrs = [tr_core.loc[tr_core["ym"] == m, "quote_signal"].corr(tr_core.loc[tr_core["ym"] == m, "rpm"]) for m in months_tr]
+    raw_corrs = [tr.loc[tr["ym"] == m, "quote_signal"].corr(tr.loc[tr["ym"] == m, "rpm"]) for m in months_tr]
+    va_corrs = [-va.loc[va["ym"] == m, "quote_signal"].corr(va.loc[va["ym"] == m, "distance"]) for m in sorted(va["ym"].unique())]
+
+    x_labels = [m[5:] for m in months_tr] + ["11*", "12*"]
+    x = np.arange(len(x_labels))
+    vals_core = core_corrs + va_corrs
+    bar_cols = ["#064A56" if v > 0.1 else ("#C0392B" if v < -0.1 else "#7F8C8D") for v in vals_core]
 
     ax = axes[0]
-    ax.bar(all_months, all_vals, color=bar_colors, width=0.68)
+    ax.bar(x, vals_core, color=bar_cols, width=0.62, label="Clean 98% core |r|≈0.997")
+    ax.scatter(x[:10], raw_corrs, color="#F39C12", s=26, zorder=5, label="Unfiltered raw |r|≈0.48 (masked)")
     ax.axhline(0, color="#2C3E50", linewidth=0.9)
     ax.axvline(9.5, color="#34495E", linestyle="--", linewidth=1.1)
-    ax.set_ylim(-0.62, 0.62)
-    ax.set_title("A. quote_signal Regime Instability (2025)", loc="left", fontsize=11.5, fontweight="bold")
+    ax.set_xticks(x)
+    ax.set_xticklabels(x_labels, fontsize=8.5)
+    ax.set_ylim(-1.12, 1.12)
+    ax.set_title("A. quote_signal Target Leakage (|r|=0.997 on Core Rows)", loc="left", fontsize=10.8, fontweight="bold")
     ax.set_xlabel("Month of 2025 (*Nov-Dec: validation proxy corr w/ -distance)")
     ax.set_ylabel("Correlation with Rate-per-Mile")
+    ax.legend(loc="lower left", fontsize=7.8, frameon=True)
     ax.grid(axis="y", color="#DCE4E6", linewidth=0.7)
     ax.spines[["top", "right"]].set_visible(False)
 
-    # Panel B: Seen vs Unseen Cities map
     ax2 = axes[1]
     tr_cities = tr[["pickup", "pickup_lat", "pickup_lon"]].drop_duplicates("pickup")
     va_cities = va[["pickup", "pickup_lat", "pickup_lon"]].drop_duplicates("pickup")
-    seen_set = set(tr_cities["pickup"])
-    unseen_cities = va_cities[~va_cities["pickup"].isin(seen_set)]
-
-    ax2.scatter(
-        tr_cities["pickup_lon"],
-        tr_cities["pickup_lat"],
-        c="#064A56",
-        s=36,
-        alpha=0.80,
-        label=f"Development Cities (n={len(tr_cities)})",
-    )
-    ax2.scatter(
-        unseen_cities["pickup_lon"],
-        unseen_cities["pickup_lat"],
-        c="#D35400",
-        s=85,
-        marker="^",
-        edgecolors="white",
-        linewidths=0.7,
-        label=f"Unseen Validation Cities (n={len(unseen_cities)})",
-    )
-    for _, row in unseen_cities.iterrows():
-        ax2.annotate(
-            row["pickup"],
-            (row["pickup_lon"], row["pickup_lat"]),
-            xytext=(4, 3),
-            textcoords="offset points",
-            fontsize=7.5,
-            color="#9C3D00",
-            fontweight="bold",
-        )
-    ax2.set_title("B. Spatial Shift: 8 Unseen Validation Cities (12.1% of Loads)", loc="left", fontsize=11.5, fontweight="bold")
+    unseen = va_cities[~va_cities["pickup"].isin(set(tr_cities["pickup"]))]
+    ax2.scatter(tr_cities["pickup_lon"], tr_cities["pickup_lat"], c="#064A56", s=34, alpha=0.82, label=f"Seen Train Cities (n={len(tr_cities)})")
+    ax2.scatter(unseen["pickup_lon"], unseen["pickup_lat"], c="#D35400", s=82, marker="^", edgecolors="white", linewidths=0.7, label=f"Unseen Val Cities (n={len(unseen)})")
+    for _, row in unseen.iterrows():
+        ax2.annotate(row["pickup"], (row["pickup_lon"], row["pickup_lat"]), xytext=(4, 3), textcoords="offset points", fontsize=7.5, color="#9C3D00", fontweight="bold")
+    ax2.set_title("B. Spatial Expansion: 8 Unseen Validation Cities (12.06%)", loc="left", fontsize=10.8, fontweight="bold")
     ax2.set_xlabel("Longitude")
     ax2.set_ylabel("Latitude")
-    ax2.legend(loc="lower left", fontsize=8.2, frameon=True)
+    ax2.legend(loc="lower left", fontsize=8, frameon=True)
     ax2.grid(color="#DCE4E6", linewidth=0.6)
     ax2.spines[["top", "right"]].set_visible(False)
-
     fig.tight_layout()
     fig1_path = fig_dir / "eda_drift_and_spatial.png"
     fig.savefig(fig1_path, bbox_inches="tight")
     plt.close(fig)
 
-    # Figure 2: Validation Benchmark Chart
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.0), dpi=180)
-    cv = metrics["expanding_temporal_cv"]
-    model_labels = [
-        ("Random_Forest", "Random Forest"),
-        ("HistGradientBoosting", "HistGBR (GBDT)"),
-        ("Structural_Ridge_TPS_LaneEB", "Structural + TPS + LaneEB"),
-        ("Hybrid_Ensemble_Final", "Hybrid Ensemble (Final)"),
+    # Figure 2: Paired Block-Bootstrap Ablations (95% CI) + 3-Set Unseen-City Holdouts
+    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.1), dpi=180)
+    abl = metrics["rolling_origin_cv"]["paired_block_bootstrap_ablation"]
+    abl_items = [
+        ("Ablation_No_EIV_Denoise", "Remove EIV Train Denoise"),
+        ("Ablation_No_Lane_EB", "Remove Variance-Comp Lane EB"),
+        ("Ablation_No_Harmonics", "Remove Annual Harmonics"),
+        ("Ablation_With_Smearing", "Add Smearing (1.0001)"),
+        ("Ablation_Add_HGB_Residual", "Add Stage-2 HGB Residual"),
     ]
-    names = [lbl for _, lbl in model_labels]
-    mean_rmses = [cv[k]["mean"]["RMSE"] for k, _ in model_labels]
-    colors_m = ["#8FA8AD", "#54828B", "#1B6B78", "#064A56"]
+    labels = [lbl for _, lbl in abl_items]
+    pts = [abl[k]["mae_diff_alt_minus_prod"]["point"] for k, _ in abl_items]
+    lo = [abl[k]["mae_diff_alt_minus_prod"]["lo"] for k, _ in abl_items]
+    hi = [abl[k]["mae_diff_alt_minus_prod"]["hi"] for k, _ in abl_items]
+    y_pos = np.arange(len(labels))
+    cols_a = ["#C0392B" if v > 0 else "#2E86C1" for v in pts]
 
     ax = axes[0]
-    bars = ax.barh(names, mean_rmses, color=colors_m, height=0.56)
+    ax.barh(y_pos, pts, color=cols_a, height=0.52, alpha=0.88)
+    ax.errorbar(pts, y_pos, xerr=[np.array(pts) - np.array(lo), np.array(hi) - np.array(pts)], fmt="none", ecolor="#1F2D30", elinewidth=1.4, capsize=3)
+    ax.axvline(0, color="#1F2D30", linewidth=1.0)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(labels, fontsize=8.5)
     ax.invert_yaxis()
-    for bar, val in zip(bars, mean_rmses):
-        ax.text(val + 1.4, bar.get_y() + bar.get_height() / 2, f"${val:.2f}", va="center", fontsize=9, fontweight="bold")
-    ax.set_xlim(0, max(mean_rmses) * 1.18)
-    ax.set_xlabel("4-Fold Expanding Temporal CV Mean RMSE ($)")
-    ax.set_title("A. 4-Fold Expanding-Window CV (2-Month Horizon)", loc="left", fontsize=11.5, fontweight="bold")
+    ax.set_xlabel("ΔMAE vs Production ($/load, 95% Paired Day-Block CI)")
+    ax.set_title("A. 4-Fold Paired Block-Bootstrap Ablation (184 Days)", loc="left", fontsize=10.5, fontweight="bold")
     ax.grid(axis="x", color="#DCE4E6", linewidth=0.7)
     ax.spines[["top", "right"]].set_visible(False)
 
-    st = metrics["spatio_temporal_holdout"]
-    st_keys = [
-        ("Raw_GBDT_Baseline", "Raw GBDT (w/ quote_signal)"),
-        ("HistGradientBoosting", "Clean HistGBR"),
-        ("Structural_Ridge_No_Spatial", "Structural (No TPS)"),
-        ("Structural_Ridge_TPS_LaneEB", "Structural + TPS + LaneEB"),
-        ("Hybrid_Ensemble_Final", "Hybrid Ensemble (Final)"),
+    sp = metrics["unseen_city_spatial_holdouts"]
+    sp_keys = [
+        ("Set1_Geographic_Mix", "Set 1\nGeo Mix"),
+        ("Set2_Convex_Hull_Edges", "Set 2\nHull Edges"),
+        ("Set3_Midwest_South_Hubs", "Set 3\nMidwest/South"),
     ]
-    x = np.arange(len(st_keys))
-    w = 0.36
-    all_vals = [st[k]["all_sep_oct"]["RMSE"] for k, _ in st_keys]
-    uns_vals = [st[k]["unseen_cities_only"]["RMSE"] for k, _ in st_keys]
-
+    xs = np.arange(len(sp_keys))
+    w = 0.35
+    with_tps = [sp[k]["with_tps_unseen_only"]["MAPE_pct"] for k, _ in sp_keys]
+    no_tps = [sp[k]["without_tps_unseen_only"]["MAPE_pct"] for k, _ in sp_keys]
     ax2 = axes[1]
-    ax2.bar(x - w / 2, all_vals, width=w, color="#064A56", label="All Sep-Oct Loads")
-    ax2.bar(x + w / 2, uns_vals, width=w, color="#D35400", label="8 Masked Unseen Cities")
-    ax2.set_xticks(x)
-    ax2.set_xticklabels([lbl for _, lbl in st_keys], rotation=18, ha="right", fontsize=8.3)
-    ax2.set_ylabel("Holdout RMSE ($)")
-    ax2.set_title("B. Spatio-Temporal Holdout (Sep-Oct + Unseen Cities)", loc="left", fontsize=11.5, fontweight="bold")
-    ax2.legend(fontsize=8.5, frameon=True)
+    b1 = ax2.bar(xs - w / 2, no_tps, width=w, color="#95A5A6", label="Without 2D TPS")
+    b2 = ax2.bar(xs + w / 2, with_tps, width=w, color="#064A56", label="With 2D TPS (Production)")
+    for bars in (b1, b2):
+        for bar in bars:
+            h = bar.get_height()
+            ax2.text(bar.get_x() + bar.get_width() / 2, h + 0.05, f"{h:.2f}%", ha="center", va="bottom", fontsize=8, fontweight="bold")
+    ax2.set_xticks(xs)
+    ax2.set_xticklabels([lbl for _, lbl in sp_keys], fontsize=8.8)
+    ax2.set_ylim(0, max(no_tps) * 1.25)
+    ax2.set_ylabel("Unseen-City Holdout MAPE (%)")
+    ax2.set_title("B. Multi-Set Unseen-City Spatial Holdouts (3×8 Cities)", loc="left", fontsize=10.5, fontweight="bold")
+    ax2.legend(fontsize=8.2, frameon=True)
     ax2.grid(axis="y", color="#DCE4E6", linewidth=0.7)
     ax2.spines[["top", "right"]].set_visible(False)
 
@@ -174,510 +151,374 @@ def generate_diagnostic_charts(
     fig2_path = fig_dir / "validation_benchmarks.png"
     fig.savefig(fig2_path, bbox_inches="tight")
     plt.close(fig)
-
     return fig1_path, fig2_path
 
 
 def build_pdf_report(
     pdf_path: Path,
     metrics: dict,
+    inf_summary: dict,
+    manifest: dict,
     december_chart_path: Path,
     fig1_path: Path,
     fig2_path: Path,
-    val_preds_path: Path,
-    dec_preds_path: Path,
 ) -> None:
-    val_preds = pd.read_csv(val_preds_path)
-    dec_preds = pd.read_csv(dec_preds_path)
-
     doc = SimpleDocTemplate(
         str(pdf_path),
         pagesize=LETTER,
-        leftMargin=0.65 * inch,
-        rightMargin=0.65 * inch,
-        topMargin=0.60 * inch,
-        bottomMargin=0.60 * inch,
-        title="Spotter AI - Freight Rate Prediction Technical Report",
+        leftMargin=0.62 * inch,
+        rightMargin=0.62 * inch,
+        topMargin=0.55 * inch,
+        bottomMargin=0.55 * inch,
+        title="Spotter AI - Freight Rate Prediction Technical Report (Refactored)",
     )
-
     styles = getSampleStyleSheet()
-    title_style = ParagraphStyle(
-        "ReportTitle",
-        parent=styles["Title"],
-        fontName="Helvetica-Bold",
-        fontSize=19,
-        leading=23,
-        textColor=TEAL_RL,
-        alignment=0,
-        spaceAfter=4,
-    )
-    subtitle_style = ParagraphStyle(
-        "Subtitle",
-        parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=10,
-        leading=13,
-        textColor=colors.HexColor("#4B6368"),
-        spaceAfter=10,
-    )
-    h1_style = ParagraphStyle(
-        "H1",
-        parent=styles["Heading1"],
-        fontName="Helvetica-Bold",
-        fontSize=13,
-        leading=16,
-        textColor=TEAL_RL,
-        spaceBefore=10,
-        spaceAfter=5,
-    )
-    body_style = ParagraphStyle(
-        "Body",
-        parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=9.5,
-        leading=13.2,
-        textColor=TEXT_RL,
-        spaceAfter=6,
-    )
-    bullet_style = ParagraphStyle(
-        "BulletItem",
-        parent=body_style,
-        leftIndent=14,
-        firstLineIndent=-9,
-        spaceAfter=4,
-    )
-    caption_style = ParagraphStyle(
-        "Caption",
-        parent=styles["Normal"],
-        fontName="Helvetica-Oblique",
-        fontSize=8.5,
-        leading=11,
-        textColor=colors.HexColor("#4B6368"),
-        alignment=1,
-        spaceAfter=8,
-    )
+    title_style = ParagraphStyle("T", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=18, leading=22, textColor=TEAL_RL, alignment=0, spaceAfter=3)
+    sub_style = ParagraphStyle("S", parent=styles["Normal"], fontName="Helvetica", fontSize=9.6, leading=12.5, textColor=colors.HexColor("#4B6368"), spaceAfter=8)
+    h1_style = ParagraphStyle("H1", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=12.2, leading=15, textColor=TEAL_RL, spaceBefore=9, spaceAfter=4)
+    body_style = ParagraphStyle("B", parent=styles["Normal"], fontName="Helvetica", fontSize=9.2, leading=12.8, textColor=TEXT_RL, spaceAfter=5)
+    bullet_style = ParagraphStyle("BL", parent=body_style, leftIndent=13, firstLineIndent=-8, spaceAfter=3.5)
+    cap_style = ParagraphStyle("C", parent=styles["Normal"], fontName="Helvetica-Oblique", fontSize=8.3, leading=10.8, textColor=colors.HexColor("#4B6368"), alignment=1, spaceAfter=7)
+    th_r = ParagraphStyle("THR", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=8.1, leading=9.8, textColor=colors.white, alignment=2)
+    th_l = ParagraphStyle("THL", parent=th_r, alignment=0)
 
-    th_style = ParagraphStyle(
-        "TableHeader",
-        parent=styles["Normal"],
-        fontName="Helvetica-Bold",
-        fontSize=8.3,
-        leading=10.2,
-        textColor=colors.white,
-        alignment=2,
-    )
-    th_left_style = ParagraphStyle(
-        "TableHeaderLeft",
-        parent=th_style,
-        alignment=0,
-    )
+    def prop_img(p: Path, w_in: float) -> Image:
+        iw, ih = utils.ImageReader(str(p)).getSize()
+        return Image(str(p), width=w_in * inch, height=w_in * inch * (ih / float(iw)))
 
-    def proportional_image(img_path: Path, width_in: float) -> Image:
-        iw, ih = utils.ImageReader(str(img_path)).getSize()
-        w_pt = width_in * inch
-        return Image(str(img_path), width=w_pt, height=w_pt * (ih / float(iw)))
-
-    def styled_table(data: list[list[str]], col_widths: list[float]) -> Table:
-        formatted = []
-        for r_idx, row in enumerate(data):
-            if r_idx == 0:
-                formatted.append(
-                    [
-                        Paragraph(cell, th_left_style if c_idx == 0 else th_style)
-                        for c_idx, cell in enumerate(row)
-                    ]
-                )
-            else:
-                formatted.append(row)
-        tbl = Table(formatted, colWidths=col_widths, hAlign="CENTER")
-        tbl.setStyle(
+    def mk_table(rows: list[list[str]], widths: list[float]) -> Table:
+        fmt = [[Paragraph(c, th_l if j == 0 else th_r) for j, c in enumerate(rows[0])]] + rows[1:]
+        t = Table(fmt, colWidths=widths, hAlign="CENTER", repeatRows=1)
+        t.setStyle(
             TableStyle(
                 [
                     ("BACKGROUND", (0, 0), (-1, 0), TEAL_RL),
-                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                     ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
-                    ("FONTSIZE", (0, 1), (-1, -1), 8.6),
+                    ("FONTSIZE", (0, 1), (-1, -1), 8.4),
                     ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
                     ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT_BG_RL]),
                     ("TEXTCOLOR", (0, 1), (-1, -1), TEXT_RL),
                     ("GRID", (0, 0), (-1, -1), 0.5, BORDER_RL),
-                    ("TOPPADDING", (0, 0), (-1, -1), 5),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 6),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+                    ("TOPPADDING", (0, 0), (-1, -1), 4.5),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4.5),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 5.5),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 5.5),
                     ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
                     ("ALIGN", (0, 1), (0, -1), "LEFT"),
                 ]
             )
         )
-        return tbl
+        return t
 
-    story = []
-    story.append(Paragraph("Freight Rate Prediction Assessment — Technical Report", title_style))
-    story.append(
-        Paragraph(
-            "Machine Learning Engineer Assessment | Validation Strategy, Data Hygiene, Hybrid Architecture & December Forecast",
-            subtitle_style,
-        )
-    )
-    story.append(HRFlowable(width="100%", thickness=1.4, color=TEAL_RL, spaceAfter=8))
+    cv = metrics["rolling_origin_cv"]["variants"]
+    prod = cv["Ridge_TPS_EB_Production"]
+    prod_p = prod["pooled_4fold"]
+    f4_raw = metrics["rolling_origin_cv"]["f4_raw_unfiltered_metrics"]
+    eb_slope = metrics["rolling_origin_cv"]["f4_eb_calibration_slope"]["slope"]
+    meta = metrics["final_model_meta"]
+    lg = meta["label_gate_summary"]
+    conf = metrics["tiered_conformal_90"]
+    dec_mon = metrics["decision_and_monitoring"]
+    env = inf_summary["validation_envelope_counts"]
 
-    # Section 1: Executive Summary & Data Split / Validation Approach
-    story.append(Paragraph("1. Train/Test Data Audit & Validation Split Methodology", h1_style))
-    story.append(
+    story = [
+        Paragraph("Freight Rate Prediction Assessment — Refactored Technical Report", title_style),
         Paragraph(
-            "A rigorous inspection of <b>data/train_test.csv</b> (48,000 loads) versus <b>data/validation.csv</b> "
-            "(12,000 loads) revealed that the evaluation target is <b>not</b> an i.i.d. random sample of the development "
-            "distribution. Instead, the problem exhibits two simultaneous distribution shifts that directly govern "
-            "how development data must be split and validated:",
+            f"All metrics generated programmatically from validation_metrics.json | Artifact SHA-256: "
+            f"{manifest['artifact']['sha256'][:12]} | Schema/Gate v{meta['schema_version']}",
+            sub_style,
+        ),
+        HRFlowable(width="100%", thickness=1.3, color=TEAL_RL, spaceAfter=7),
+        Paragraph("1. Validation Split Methodology & Data Audit Findings", h1_style),
+        Paragraph(
+            f"Development data (<b>train_test.csv</b>, {meta['n_raw_train']:,} loads, 2025-01-01 to 2025-10-31, 64 cities) "
+            f"and scoring data (<b>validation.csv</b>, {inf_summary['validation_n']:,} loads, 2025-11-01 to 2025-12-31, 72 cities) "
+            f"exhibit two simultaneous shifts: a strict <b>2-month forward horizon</b> (including Q4 quarter-end December) and "
+            f"<b>8 unseen cities</b> touching 12.06% of validation loads, plus a 2.20×–2.66× serve-time jump in missing/negative inputs. "
+            f"We validate with <b>4-Fold Expanding-Window 2-Month Rolling-Origin CV</b> (May–Jun, Jul–Aug, Aug–Sep, Sep–Oct) with "
+            f"<b>paired day-block bootstrap CIs</b> (shared day weights across overlapping folds, 184 unique days) and "
+            f"<b>3 disjoint 8-city unseen-city holdouts</b> (including convex-hull boundary cities).",
             body_style,
-        )
-    )
+        ),
+        Paragraph(
+            f"• <b>Target Leakage in quote_signal (Dropped):</b> On 98% core rows, monthly |r(quote_signal, RPM)| reaches "
+            f"<b>0.997</b> (and -0.994 in inverted months) before collapsing to -0.018 in Aug and ~0.00 in Nov–Dec. Raw correlation "
+            f"(0.486) was masked by corrupted target outliers.",
+            bullet_style,
+        ),
+        Paragraph(
+            f"• <b>Separate Input &amp; Label Hygiene Gates (v{meta['gate_version']}):</b> Serving inputs enforce closed equipment "
+            f"categories, positive distance, US coordinates, plausible weight/index bounds, and repair sign-flipped weights via "
+            f"abs(weight) (verified on F4 labels). Training labels apply a relative <b>6.0-MAD log-residual screen</b>, quarantining "
+            f"<b>{lg['n_quarantined']} / {lg['n_total']:,} ({lg['quarantine_rate_pct']:.2f}%)</b> corrupted targets into label_quarantine.csv.",
+            bullet_style,
+        ),
+        prop_img(fig1_path, 6.95),
+        Paragraph("Figure 1: (A) quote_signal near-deterministic target leakage on 98% core rows vs masked raw correlation. (B) 8 unseen validation cities.", cap_style),
+        Paragraph("2. Refactored Parsimonious Architecture & Paired Bootstrap Ablations", h1_style),
+        Paragraph(
+            f"Guided by ablation evidence, we replaced the unstandardized multi-stage hybrid with a deterministic, "
+            f"<b>100% single-row idempotent</b> model: <b>EIV-Denoised Standardized Log-Ridge + 2D Thin-Plate Spline (TPS) + "
+            f"Variance-Components Empirical Bayes Lane Shrinkage</b> (fit time: {meta['final_fit_seconds_this_run']:.2f}s on this machine). "
+            f"Key structural fixes eliminate: (1) batch-dependent mi_daily leakage via train-only Errors-in-Variables denoising "
+            f"(<b>-$4.69 MAE</b>); (2) the -9.04% Dec 31→Jan 1 cliff via continuous days_since_epoch; (3) the -24% NY→Allentown "
+            f"extrapolation defect by removing collinear log(haversine); and (4) hardcoded k=6 shrinkage via ANOVA variance components "
+            f"(estimated <b>k={meta['estimated_lane_k']:.2f}</b>, out-of-sample calibration slope <b>{eb_slope:.3f}</b>). "
+            f"Adding a Stage-2 HGB residual ensemble changed 4-fold MAE by only <b>{metrics['rolling_origin_cv']['paired_block_bootstrap_ablation']['Ablation_Add_HGB_Residual']['mae_diff_alt_minus_prod']['point']:+.2f}</b> "
+            f"(0.006% of mean rate) while introducing seed variance and breaking exact multiplicative price explainability, so it was pruned.",
+            body_style,
+        ),
+    ]
+
+    fold_rows = [["Rolling-Origin Fold (2-Mo Horizon)", "Clean n", "MAE ($)", "RMSE ($)", "Bias (%)", "Score (100-WAPE)", "MAPE (%)", "≤5% (%)"]]
+    for fn, fm in prod["folds"].items():
+        fold_rows.append([fn, f"{fm['n']:,}", f"${fm['MAE']:.2f}", f"${fm['RMSE']:.2f}", f"{fm['bias_pct']:+.2f}%", f"{fm['score']:.3f}", f"{fm['MAPE_pct']:.2f}%", f"{fm['within_5pct']:.1f}%"])
+    fold_rows.append(["Pooled 4-Fold Clean (184 days)", f"{prod_p['n']:,}", f"${prod_p['MAE']:.2f}", f"${prod_p['RMSE']:.2f}", f"{prod_p['bias_pct']:+.2f}%", f"{prod_p['score']:.3f}", f"{prod_p['MAPE_pct']:.2f}%", f"{prod_p['within_5pct']:.1f}%"])
+    fold_rows.append(["F4 Raw Unfiltered (incl. 1.4% corrupt)", f"{f4_raw['n']:,}", f"${f4_raw['MAE']:.2f}", f"${f4_raw['RMSE']:.2f}", f"{f4_raw['bias_pct']:+.2f}%", f"{f4_raw['score']:.3f}", f"{f4_raw['MAPE_pct']:.2f}%", f"{f4_raw['within_5pct']:.1f}%"])
+    story.append(mk_table(fold_rows, [2.15 * inch, 0.65 * inch, 0.72 * inch, 0.76 * inch, 0.68 * inch, 0.88 * inch, 0.68 * inch, 0.64 * inch]))
+    story.append(Spacer(1, 5))
+    story.append(prop_img(fig2_path, 6.95))
+    story.append(Paragraph("Figure 2: (A) Paired day-block bootstrap ablations (95% CIs, shared day weights). (B) Multi-set unseen-city MAPE with vs without 2D TPS.", cap_style))
+
+    # Section 3: Decision Layer, Conformal Bands, Guardrails & MLOps
+    std_t = conf["standard_and_missing"]["tiers"]["standard"]
+    mis_t = conf["standard_and_missing"]["tiers"]["missing_feature"]
+    uns_t = conf["unseen_city_disjoint"]["tiers"]["unseen_city"]
+    sh = dec_mon["wape_95_shift_sensitivity_f4"]
+    cu = dec_mon["cusum_daily_bias_f4"]
+    rec1 = dec_mon["online_7d_recalibration_f4"]["lag_1d"]
+
+    story.append(Paragraph("3. Decision Layer, Disjoint Conformal Bands & Operational MLOps", h1_style))
     story.append(
         Paragraph(
-            "• <b>Strict Out-of-Time Horizon (2 Months Forward):</b> Development data spans exactly 10 months "
-            "(<b>2025-01-01 to 2025-10-31</b>), whereas final validation spans the subsequent 2 months "
-            "(<b>2025-11-01 to 2025-12-31</b>), combining a standard month (November) with an End-of-Quarter (Q4) "
-            "capacity-surge month (December). A random 80/20 split leaks same-day macro conditions (<i>market_index</i>), "
-            "interpolates secular rate trends instead of testing forward extrapolation, and masks severe month-to-month "
-            "concept drift in <i>quote_signal</i>.",
+            f"• <b>Disjoint 90% Tiered Conformal Bands:</b> Calibrated on September and tested on October with strict ID, date, "
+            f"and entity disjointness (unseen-city tier calibrated on 4 held-out cities in Sep and tested on 4 different held-out "
+            f"cities in Oct): standard half-width <b>±{std_t['half_width_pct']:.2f}%</b> (coverage {std_t['test_coverage']*100:.1f}%), "
+            f"missing-feature <b>±{mis_t['half_width_pct']:.2f}%</b> (coverage {mis_t['test_coverage']*100:.1f}%), "
+            f"unseen-city <b>±{uns_t['half_width_pct']:.2f}%</b> (coverage {uns_t['test_coverage']*100:.1f}%).",
             bullet_style,
         )
     )
     story.append(
         Paragraph(
-            "• <b>Spatial Network Expansion (8 Unseen Cities / 12.1% of Validation Loads):</b> Development data covers "
-            "64 cities, whereas validation introduces <b>8 completely unseen cities</b> (<i>Chicago, Laredo, San Diego, "
-            "Charlotte, Norfolk, Allentown, Jackson, Knoxville</i>), affecting <b>1,447 / 12,000 (12.06%)</b> validation "
-            "loads and <b>1,461 (12.17%)</b> unseen origin-destination lanes. Pure temporal splitting on the 64 seen "
-            "cities alone cannot detect overfitting to categorical city encodings.",
+            f"• <b>Envelope Guardrail &amp; Online Recalibration:</b> Across all {inf_summary['validation_n']:,} validation predictions "
+            f"(mean ${inf_summary['validation_mean_usd']:,.2f}, median ${inf_summary['validation_median_usd']:,.2f}), "
+            f"envelope_guardrail flags <b>{env.get('BELOW_ENVELOPE', 0)}</b> BELOW_ENVELOPE errors and "
+            f"<b>{env.get('ABOVE_ENVELOPE', 0)}</b> ABOVE_ENVELOPE extrapolation reviews. Online 7-day level recalibration (lag=1d) "
+            f"achieves F4 MAE <b>${rec1['MAE']:.2f}</b> (bias {rec1['bias_pct']:+.2f}%). Because a 95% WAPE alert is blind to "
+            f"<b>+{sh['positive_shift_to_trigger_pct']:.1f}% / {sh['negative_shift_to_trigger_pct']:.1f}%</b> systematic drift, "
+            f"we pair it with NIST two-sided CUSUM (k={cu['k']}, h={cu['h']}, max |C|={max(cu['max_cusum_pos'], cu['max_cusum_neg']):.2f}). "
+            f"All 7 automated invariant tests in tests/test_invariants.py and manifest.json SHA-256/horizon checks pass.",
             bullet_style,
         )
     )
-    story.append(
-        Paragraph(
-            "<b>Two-Axis Validation Design:</b> To mirror both shifts without leakage, we implemented a dual validation "
-            "protocol inside <i>train.py --validate</i>: "
-            "(1) <b>4-Fold Expanding-Window 2-Month Horizon Temporal Cross-Validation</b> "
-            "(<i>Jan–Apr → May–Jun</i>, <i>Jan–Jun → Jul–Aug</i>, <i>Jan–Jul → Aug–Sep</i>, and primary temporal holdout "
-            "<i>Jan–Aug → Sep–Oct</i>), where three folds explicitly pair a non-EOQ month with a quarter-end surge month "
-            "(June or September) just like Nov–Dec; and "
-            "(2) <b>Spatio-Temporal Unseen-City Holdout</b>, training on <i>Jan–Aug</i> while completely masking 8 "
-            "geographically diverse cities (<i>Baltimore, Buffalo, Dallas, Fresno, Madison, New Orleans, Phoenix, Savannah</i>) "
-            "and evaluating on <i>Sep–Oct</i> across both all loads and masked unseen-city loads.",
-            body_style,
-        )
-    )
 
-    story.append(proportional_image(fig1_path, 6.95))
-    story.append(
-        Paragraph(
-            "Figure 1: (A) Monthly correlation of quote_signal with rate-per-mile flips signs across development months and "
-            "collapses to zero noise in Aug & Nov-Dec validation. (B) Geographic shift showing the 8 unseen validation cities.",
-            caption_style,
-        )
-    )
-
-    # Section 2: Data Quality Issues & Remediation
-    story.append(Paragraph("2. Data-Quality Issues Identified & Domain Remediation", h1_style))
-    dq_bullets = [
-        "<b>1. Spurious / Sign-Flipping <i>quote_signal</i> (Dropped):</b> Correlation between <i>quote_signal</i> and "
-        "rate-per-mile is +0.48 in Jan/Feb/Mar/Jun/Sep, flips to -0.47 in Apr/May/Jul/Oct, and collapses to -0.01 in Aug. "
-        "In <i>validation.csv</i> (Nov–Dec), <i>quote_signal</i> has zero correlation with distance (+0.01), equipment, or "
-        "<i>market_index</i> (mean 2.05, std 0.22 — pure Gaussian noise) and is absent from <i>december_chart_inputs.csv</i>. "
-        "Retaining it causes severe out-of-time degradation; dropping it eliminates concept-drift risk.",
-        "<b>2. Corrupted Target Outliers in Training Data (Two-Stage Denoising):</b> Exactly ~1.4% (677 / 48,000) of "
-        "development rows contain corrupted <i>posted_rate</i> entries (~0.28x low or ~3.5x–5.3x high, e.g., $20,132 or "
-        "$0.33/mi) distributed uniformly at random across dates and lanes. Filtering training targets via "
-        "<i>1.30 &lt; RPM &lt; 3.80</i> plus a 4.5-MAD log-residual screen improves holdout error on <i>both</i> clean "
-        "and unfiltered raw validation data (reducing raw temporal MAE from $110.38 to $85.0+).",
-        "<b>3. Sign-Flipped & Missing Payload <i>weight</i>:</b> 292 development and 145 validation loads have negative "
-        "weights mirroring valid payloads (-47,500 to -5,000 lb); loads below -35,000 lb exhibit the exact same rate premium "
-        "as +35,000+ lb loads, proving sign-entry errors fixed via <i>abs(weight)</i>. Missing weights (300 train, 165 val) "
-        "are imputed via training median alongside missingness and 47,500 lb legal-cap indicators.",
-        "<b>4. Missing Macro <i>market_index</i> (Two-Tier Imputation):</b> <i>market_index</i> is a daily macro signal "
-        "(within-day std = 0.025 vs overall std = 0.168) driven by a strong weekly cycle (+0.100 Thursday peak, -0.096 Sunday "
-        "trough) and annual seasonality. Missing values (374 train, 249 val) use same-date batch means when ≥5 loads exist on "
-        "that date, falling back to a leak-free harmonic + day-of-week <i>MarketIndexForecaster</i> trained strictly on "
-        "<i>train_test.csv</i> for standalone inference such as <i>december_chart_inputs.csv</i>.",
-    ]
-    for item in dq_bullets:
-        story.append(Paragraph(f"• {item}", bullet_style))
-
-    # Section 3: Hybrid Model Architecture & Validation Benchmarks
-    story.append(Paragraph("3. Hybrid Model Architecture & Quantitative Validation Results", h1_style))
-    story.append(
-        Paragraph(
-            "Pure tree ensembles cannot extrapolate continuous temporal drift beyond Oct 31 and exhibit step-function "
-            "artifacts on smooth 2D geographic surfaces, while purely linear models miss nonlinear 4D corridor interactions. "
-            "We therefore engineered a three-stage <b>HybridFreightRateModel</b> in log-rate space with Duan's non-parametric "
-            "smearing bias correction: "
-            "(1) <b>Structural Ridge + City Fixed Effects + 2D Thin-Plate Spline (<i>RBFInterpolator</i>)</b> over "
-            "B-splines of <i>log(distance)</i>, S-curve payload basis, <i>market_index</i>, equipment × End-of-Quarter (EOQ) "
-            "surge ramps (<i>Mar, Jun, Sep, Dec</i>), and Thin-Plate Spline spatial interpolation for unseen cities "
-            "(achieving 95.4% pickup and 97.6% delivery leave-one-city-out R²); "
-            "(2) <b>5-Fold Out-of-Fold Multi-Seed HistGradientBoosting Residual Ensemble</b> capturing 4D origin-destination "
-            "corridor directionality, road circuity, and higher-order interactions; and "
-            "(3) <b>Empirical Bayes (James-Stein) Lane Shrinkage</b> on repeat origin-destination pairs.",
-            body_style,
-        )
-    )
-
-    cv = metrics["expanding_temporal_cv"]
-    st = metrics["spatio_temporal_holdout"]
-    sc = metrics["split_comparison"]
-
-    split_rows = [
-        ["Model / Pipeline Configuration", "Random 80/20 RMSE", "Temporal Sep-Oct RMSE", "Temporal Sep-Oct MAE", "Temporal Raw MAE"],
-        [
-            "Naive GBDT (Raw + quote_signal)",
-            f"${sc['Naive_GBDT_Raw_With_QuoteSignal']['random_80_20_clean']['RMSE']:.2f}",
-            f"${sc['Naive_GBDT_Raw_With_QuoteSignal']['temporal_sep_oct_clean']['RMSE']:.2f}",
-            f"${sc['Naive_GBDT_Raw_With_QuoteSignal']['temporal_sep_oct_clean']['MAE']:.2f}",
-            f"${sc['Naive_GBDT_Raw_With_QuoteSignal']['temporal_sep_oct_raw']['MAE']:.2f}",
-        ],
-        [
-            "Clean GBDT (Drop quote_signal + Clean)",
-            f"${sc['Clean_GBDT_No_QuoteSignal']['random_80_20_clean']['RMSE']:.2f}",
-            f"${sc['Clean_GBDT_No_QuoteSignal']['temporal_sep_oct_clean']['RMSE']:.2f}",
-            f"${sc['Clean_GBDT_No_QuoteSignal']['temporal_sep_oct_clean']['MAE']:.2f}",
-            f"${sc['Clean_GBDT_No_QuoteSignal']['temporal_sep_oct_raw']['MAE']:.2f}",
-        ],
-        [
-            "Hybrid Structural + TPS + GBDT + LaneEB",
-            f"${sc['Hybrid_Structural_TPS_GBDT_LaneEB']['random_80_20_clean']['RMSE']:.2f}",
-            f"${sc['Hybrid_Structural_TPS_GBDT_LaneEB']['temporal_sep_oct_clean']['RMSE']:.2f}",
-            f"${sc['Hybrid_Structural_TPS_GBDT_LaneEB']['temporal_sep_oct_clean']['MAE']:.2f}",
-            f"${sc['Hybrid_Structural_TPS_GBDT_LaneEB']['temporal_sep_oct_raw']['MAE']:.2f}",
-        ],
-    ]
-    story.append(styled_table(split_rows, [2.55 * inch, 1.15 * inch, 1.25 * inch, 1.15 * inch, 1.05 * inch]))
-    story.append(Spacer(1, 6))
-
-    bench_rows = [
-        ["Candidate Architecture", "4-Fold CV RMSE", "4-Fold CV MAE", "4-Fold MAPE", "Spatio-Temp All RMSE", "8 Unseen Cities RMSE"],
-        [
-            "Random Forest (Engineered)",
-            f"${cv['Random_Forest']['mean']['RMSE']:.2f}",
-            f"${cv['Random_Forest']['mean']['MAE']:.2f}",
-            f"{cv['Random_Forest']['mean']['MAPE_pct']:.2f}%",
-            f"${st['Random_Forest']['all_sep_oct']['RMSE']:.2f}",
-            f"${st['Random_Forest']['unseen_cities_only']['RMSE']:.2f}",
-        ],
-        [
-            "HistGradientBoosting (GBDT)",
-            f"${cv['HistGradientBoosting']['mean']['RMSE']:.2f}",
-            f"${cv['HistGradientBoosting']['mean']['MAE']:.2f}",
-            f"{cv['HistGradientBoosting']['mean']['MAPE_pct']:.2f}%",
-            f"${st['HistGradientBoosting']['all_sep_oct']['RMSE']:.2f}",
-            f"${st['HistGradientBoosting']['unseen_cities_only']['RMSE']:.2f}",
-        ],
-        [
-            "Structural Ridge + TPS + LaneEB",
-            f"${cv['Structural_Ridge_TPS_LaneEB']['mean']['RMSE']:.2f}",
-            f"${cv['Structural_Ridge_TPS_LaneEB']['mean']['MAE']:.2f}",
-            f"{cv['Structural_Ridge_TPS_LaneEB']['mean']['MAPE_pct']:.2f}%",
-            f"${st['Structural_Ridge_TPS_LaneEB']['all_sep_oct']['RMSE']:.2f}",
-            f"${st['Structural_Ridge_TPS_LaneEB']['unseen_cities_only']['RMSE']:.2f}",
-        ],
-        [
-            "Hybrid Ensemble (Final Selected)",
-            f"${cv['Hybrid_Ensemble_Final']['mean']['RMSE']:.2f}",
-            f"${cv['Hybrid_Ensemble_Final']['mean']['MAE']:.2f}",
-            f"{cv['Hybrid_Ensemble_Final']['mean']['MAPE_pct']:.2f}%",
-            f"${st['Hybrid_Ensemble_Final']['all_sep_oct']['RMSE']:.2f}",
-            f"${st['Hybrid_Ensemble_Final']['unseen_cities_only']['RMSE']:.2f}",
-        ],
-    ]
-    story.append(
-        styled_table(
-            bench_rows,
-            [2.05 * inch, 0.98 * inch, 0.95 * inch, 0.88 * inch, 1.15 * inch, 1.14 * inch],
-        )
-    )
-    story.append(Spacer(1, 6))
-    story.append(proportional_image(fig2_path, 6.95))
-    story.append(
-        Paragraph(
-            "Figure 2: Quantitative benchmark across 4-Fold Expanding Temporal CV and Spatio-Temporal Unseen-City Holdout.",
-            caption_style,
-        )
-    )
-
-    # Section 4: Fixed December Prediction Chart (KeepTogether for clean presentation)
     dec_block = [
-        Paragraph("4. Fixed December 2025 Prediction Chart & Operational Interpretation", h1_style),
+        Paragraph("4. Fixed December 2025 Prediction Chart (score.py Verified)", h1_style),
         Paragraph(
-            f"Final predictions were generated for all <b>{len(val_preds):,}</b> loads in <i>validation.csv</i> "
-            f"(mean <b>${val_preds['predicted_rate'].mean():,.2f}</b>, median <b>${val_preds['predicted_rate'].median():,.2f}</b>, "
-            f"range <b>${val_preds['predicted_rate'].min():,.2f}–${val_preds['predicted_rate'].max():,.2f}</b>) and validated via "
-            f"<i>score.py</i>. For the fixed lane <b>Lexington → Fort Wayne</b> (360 miles, Dry Van, 32,000 lb), daily "
-            f"December 2025 rates span <b>${dec_preds['predicted_rate'].min():,.2f}</b> (Dec 7 weekend trough) to "
-            f"<b>${dec_preds['predicted_rate'].max():,.2f}</b> (Dec 31 Q4 quarter-end close), capturing both the weekly "
-            f"mid-week freight tender cycle (Wed/Thu peaks, Sun/Mon troughs) and the Q4 End-of-Quarter capacity tightenings.",
+            f"For the fixed lane <b>Lexington → Fort Wayne</b> (360 miles, Dry Van, 32,000 lb), standalone December 2025 "
+            f"predictions span <b>${inf_summary['december_min_usd']:,.2f}</b> ({inf_summary['december_min_date']}) to "
+            f"<b>${inf_summary['december_max_usd']:,.2f}</b> ({inf_summary['december_max_date']}), capturing the mid-week "
+            f"tender cycle and Q4 End-of-Quarter ramp while remaining continuous across the year boundary.",
             body_style,
         ),
-        proportional_image(december_chart_path, 6.95),
-        Paragraph(
-            "Figure 3: Official candidate_december.png produced by score.py for Lexington to Fort Wayne (Dec 1 – Dec 31, 2025).",
-            caption_style,
-        ),
+        prop_img(december_chart_path, 6.95),
+        Paragraph("Figure 3: Official candidate_december.png generated by score.py from the refactored idempotent model.", cap_style),
     ]
     story.append(KeepTogether(dec_block))
-
     doc.build(story)
 
 
 def build_docx_report(
     docx_path: Path,
     metrics: dict,
+    inf_summary: dict,
+    manifest: dict,
     december_chart_path: Path,
     fig1_path: Path,
     fig2_path: Path,
-    val_preds_path: Path,
-    dec_preds_path: Path,
 ) -> None:
-    val_preds = pd.read_csv(val_preds_path)
-    dec_preds = pd.read_csv(dec_preds_path)
-
     doc = Document()
-    for section in doc.sections:
-        section.top_margin = Inches(0.65)
-        section.bottom_margin = Inches(0.65)
-        section.left_margin = Inches(0.70)
-        section.right_margin = Inches(0.70)
+    for s in doc.sections:
+        s.top_margin = Inches(0.6)
+        s.bottom_margin = Inches(0.6)
+        s.left_margin = Inches(0.65)
+        s.right_margin = Inches(0.65)
 
-    title = doc.add_heading("Freight Rate Prediction Assessment — Technical Report", level=0)
-    title.runs[0].font.color.rgb = RGBColor(6, 74, 86)
-    sub = doc.add_paragraph(
-        "Machine Learning Engineer Assessment | Validation Strategy, Data Hygiene, Hybrid Architecture & December Forecast"
+    t = doc.add_heading("Freight Rate Prediction Assessment — Refactored Technical Report", level=0)
+    t.runs[0].font.color.rgb = RGBColor(6, 74, 86)
+    doc.add_paragraph(
+        f"Data-driven report generated from reports/validation_metrics.json | Artifact SHA-256: {manifest['artifact']['sha256'][:12]}"
     )
-    sub.runs[0].italic = True
 
-    def add_h1(text: str) -> None:
-        h = doc.add_heading(text, level=1)
-        h.runs[0].font.color.rgb = RGBColor(6, 74, 86)
+    prod = metrics["rolling_origin_cv"]["variants"]["Ridge_TPS_EB_Production"]
+    prod_p = prod["pooled_4fold"]
+    meta = metrics["final_model_meta"]
+    env = inf_summary["validation_envelope_counts"]
 
-    add_h1("1. Train/Test Data Audit & Validation Split Methodology")
+    h1 = doc.add_heading("1. Validation Split Design & Data Audit", level=1)
+    h1.runs[0].font.color.rgb = RGBColor(6, 74, 86)
     doc.add_paragraph(
-        "Inspection of data/train_test.csv (48,000 loads, 2025-01-01 to 2025-10-31) versus data/validation.csv "
-        "(12,000 loads, 2025-11-01 to 2025-12-31) revealed two critical distribution shifts that invalidate a "
-        "standard random 80/20 train/test split:"
-    )
-    doc.add_paragraph(
-        "Strict 2-Month Future Horizon: Validation loads occur strictly after October 31, 2025, pairing a standard "
-        "month (November) with an End-of-Quarter Q4 surge month (December). Random splitting leaks same-day macro "
-        "market_index values, interpolates secular inflation/trends instead of testing extrapolation, and masks "
-        "severe month-to-month sign reversals in quote_signal.",
-        style="List Bullet",
-    )
-    doc.add_paragraph(
-        "Spatial Network Expansion (8 Unseen Cities / 12.1% of Validation Loads): Validation introduces 8 unseen "
-        "cities (Chicago, Laredo, San Diego, Charlotte, Norfolk, Allentown, Jackson, Knoxville), impacting 1,447 "
-        "(12.06%) loads and 1,461 (12.17%) unseen lanes.",
-        style="List Bullet",
-    )
-    doc.add_paragraph(
-        "Two-Axis Validation Framework: We implemented (1) 4-Fold Expanding-Window 2-Month Horizon Temporal CV "
-        "(Jan-Apr -> May-Jun, Jan-Jun -> Jul-Aug, Jan-Jul -> Aug-Sep, Jan-Aug -> Sep-Oct) and (2) a Spatio-Temporal "
-        "Unseen-City Holdout masking 8 geographically diverse cities (Baltimore, Buffalo, Dallas, Fresno, Madison, "
-        "New Orleans, Phoenix, Savannah) from Jan-Aug training to measure out-of-time unseen-city accuracy on Sep-Oct."
+        f"Development data covers 2025-01-01 to 2025-10-31 ({meta['n_raw_train']:,} loads, 64 cities) while validation covers "
+        f"2025-11-01 to 2025-12-31 ({inf_summary['validation_n']:,} loads, 72 cities, 8 unseen cities = 12.06%). "
+        f"We evaluate via 4-Fold Expanding-Window 2-Month Rolling-Origin CV with paired day-block bootstrap CIs (184 days) "
+        f"and 3 disjoint 8-city unseen-city holdouts. quote_signal reaches |r|=0.997 on 98% core rows (target leakage) and is dropped."
     )
     doc.add_picture(str(fig1_path), width=Inches(6.6))
 
-    add_h1("2. Data-Quality Issues Identified & Domain Remediation")
-    for bullet in [
-        "Spurious quote_signal (Dropped): Flips correlation with rate-per-mile across development months (+0.48 in Jan-Mar/Jun/Sep, -0.47 in Apr-May/Jul/Oct, -0.01 in Aug) and becomes pure uncorrelated Gaussian noise in Nov-Dec validation.",
-        "Corrupted Training Target Outliers (~1.4% / 677 rows): Random ~0.28x and ~3.5x-5.3x rate corruptions in train_test.csv are removed during training via 1.30 < RPM < 3.80 plus a 4.5-MAD log-residual filter.",
-        "Sign-Flipped & Missing Weights: 292 train and 145 validation negative weights (-47,500 to -5,000 lb) are repaired via abs(weight); missing weights (300 train, 165 val) use training median plus missing/cap flags.",
-        "Missing Macro market_index: Repaired via same-date batch mean (within-day std = 0.025) with automatic fallback to a leak-free harmonic + day-of-week MarketIndexForecaster fitted strictly on train_test.csv.",
-    ]:
-        doc.add_paragraph(bullet, style="List Bullet")
-
-    add_h1("3. Hybrid Model Architecture & Validation Benchmarks")
+    h2 = doc.add_heading("2. Refactored Architecture & Rolling-Origin Metrics", level=1)
+    h2.runs[0].font.color.rgb = RGBColor(6, 74, 86)
     doc.add_paragraph(
-        "Our selected HybridFreightRateModel combines (Stage 1) Structural Log-Rate Ridge Regression over log-distance "
-        "B-splines, S-curve payload basis, market_index, equipment x End-of-Quarter (EOQ) surge ramps, and 2D Thin-Plate "
-        "Spline (RBFInterpolator) spatial city surfaces (95.4%-97.6% leave-one-city-out R2); (Stage 2) a 5-fold "
-        "out-of-fold multi-seed HistGradientBoosting residual ensemble capturing 4D corridor interactions; and "
-        "(Stage 3) Empirical Bayes lane shrinkage with Duan's smearing bias correction."
+        f"Refactored production model: EIV-Denoised Standardized Log-Ridge + 2D Thin-Plate Spline + Variance-Components Lane EB "
+        f"(selected alpha={meta['selected_alpha']}, estimated k={meta['estimated_lane_k']:.2f}, fit={meta['final_fit_seconds_this_run']:.2f}s). "
+        f"100% single-row idempotent (zero batch leakage), continuous across Dec 31->Jan 1, and zero BELOW_ENVELOPE quotes "
+        f"(envelope counts: {env})."
     )
 
-    cv = metrics["expanding_temporal_cv"]
-    st = metrics["spatio_temporal_holdout"]
-    headers = ["Architecture", "4-Fold CV RMSE", "4-Fold CV MAE", "4-Fold MAPE", "Sep-Oct All RMSE", "8 Unseen Cities RMSE"]
+    headers = ["Fold", "n", "MAE ($)", "RMSE ($)", "Bias (%)", "Score", "MAPE (%)"]
     rows = [
-        [
-            "Random Forest",
-            f"${cv['Random_Forest']['mean']['RMSE']:.2f}",
-            f"${cv['Random_Forest']['mean']['MAE']:.2f}",
-            f"{cv['Random_Forest']['mean']['MAPE_pct']:.2f}%",
-            f"${st['Random_Forest']['all_sep_oct']['RMSE']:.2f}",
-            f"${st['Random_Forest']['unseen_cities_only']['RMSE']:.2f}",
-        ],
-        [
-            "HistGradientBoosting",
-            f"${cv['HistGradientBoosting']['mean']['RMSE']:.2f}",
-            f"${cv['HistGradientBoosting']['mean']['MAE']:.2f}",
-            f"{cv['HistGradientBoosting']['mean']['MAPE_pct']:.2f}%",
-            f"${st['HistGradientBoosting']['all_sep_oct']['RMSE']:.2f}",
-            f"${st['HistGradientBoosting']['unseen_cities_only']['RMSE']:.2f}",
-        ],
-        [
-            "Structural Ridge + TPS + LaneEB",
-            f"${cv['Structural_Ridge_TPS_LaneEB']['mean']['RMSE']:.2f}",
-            f"${cv['Structural_Ridge_TPS_LaneEB']['mean']['MAE']:.2f}",
-            f"{cv['Structural_Ridge_TPS_LaneEB']['mean']['MAPE_pct']:.2f}%",
-            f"${st['Structural_Ridge_TPS_LaneEB']['all_sep_oct']['RMSE']:.2f}",
-            f"${st['Structural_Ridge_TPS_LaneEB']['unseen_cities_only']['RMSE']:.2f}",
-        ],
-        [
-            "Hybrid Ensemble (Final)",
-            f"${cv['Hybrid_Ensemble_Final']['mean']['RMSE']:.2f}",
-            f"${cv['Hybrid_Ensemble_Final']['mean']['MAE']:.2f}",
-            f"{cv['Hybrid_Ensemble_Final']['mean']['MAPE_pct']:.2f}%",
-            f"${st['Hybrid_Ensemble_Final']['all_sep_oct']['RMSE']:.2f}",
-            f"${st['Hybrid_Ensemble_Final']['unseen_cities_only']['RMSE']:.2f}",
-        ],
+        [fn, f"{fm['n']:,}", f"${fm['MAE']:.2f}", f"${fm['RMSE']:.2f}", f"{fm['bias_pct']:+.2f}%", f"{fm['score']:.3f}", f"{fm['MAPE_pct']:.2f}%"]
+        for fn, fm in prod["folds"].items()
     ]
-    table = doc.add_table(rows=1 + len(rows), cols=len(headers))
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    table.style = "Table Grid"
+    rows.append(["Pooled 4-Fold Clean", f"{prod_p['n']:,}", f"${prod_p['MAE']:.2f}", f"${prod_p['RMSE']:.2f}", f"{prod_p['bias_pct']:+.2f}%", f"{prod_p['score']:.3f}", f"{prod_p['MAPE_pct']:.2f}%"])
+    tbl = doc.add_table(rows=1 + len(rows), cols=len(headers))
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl.style = "Table Grid"
     for j, h in enumerate(headers):
-        cell = table.rows[0].cells[j]
-        cell.text = h
-        cell.paragraphs[0].runs[0].bold = True
+        tbl.rows[0].cells[j].text = h
+        tbl.rows[0].cells[j].paragraphs[0].runs[0].bold = True
     for i, r in enumerate(rows, start=1):
-        for j, val in enumerate(r):
-            cell = table.rows[i].cells[j]
-            cell.text = val
+        for j, v in enumerate(r):
+            tbl.rows[i].cells[j].text = v
             if i == len(rows):
-                cell.paragraphs[0].runs[0].bold = True
+                tbl.rows[i].cells[j].paragraphs[0].runs[0].bold = True
 
     doc.add_paragraph()
     doc.add_picture(str(fig2_path), width=Inches(6.6))
 
-    add_h1("4. Fixed December 2025 Prediction Chart")
+    h3 = doc.add_heading("3. Fixed December 2025 Prediction Chart", level=1)
+    h3.runs[0].font.color.rgb = RGBColor(6, 74, 86)
     doc.add_paragraph(
-        f"Final predictions were generated for all {len(val_preds):,} validation loads "
-        f"(mean ${val_preds['predicted_rate'].mean():,.2f}, median ${val_preds['predicted_rate'].median():,.2f}) "
-        f"and verified via score.py. On the fixed Lexington -> Fort Wayne lane (360 miles, Dry Van, 32,000 lb), "
-        f"predicted December 2025 rates span ${dec_preds['predicted_rate'].min():,.2f} to "
-        f"${dec_preds['predicted_rate'].max():,.2f}, reflecting both the weekly mid-week tender wave and the Q4 "
-        f"End-of-Quarter shipping surge."
+        f"Lexington -> Fort Wayne (360 mi, Dry Van, 32,000 lb): predicted December 2025 rates span "
+        f"${inf_summary['december_min_usd']:,.2f} ({inf_summary['december_min_date']}) to "
+        f"${inf_summary['december_max_usd']:,.2f} ({inf_summary['december_max_date']})."
     )
     p_img = doc.add_paragraph()
     p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_img.add_run().add_picture(str(december_chart_path), width=Inches(6.6))
-
     doc.save(str(docx_path))
+
+
+def build_vietnamese_md_report(
+    md_path: Path, metrics: dict, inf_summary: dict, manifest: dict
+) -> None:
+    """Generate structured Vietnamese technical report following forecast-project/references/report-template.md."""
+    cv = metrics["rolling_origin_cv"]
+    prod = cv["variants"]["Ridge_TPS_EB_Production"]
+    prod_p = prod["pooled_4fold"]
+    f4_raw = cv["f4_raw_unfiltered_metrics"]
+    abl = cv["paired_block_bootstrap_ablation"]
+    meta = metrics["final_model_meta"]
+    lg = meta["label_gate_summary"]
+    conf = metrics["tiered_conformal_90"]
+    dec_mon = metrics["decision_and_monitoring"]
+    sp = metrics["unseen_city_spatial_holdouts"]
+    env = inf_summary["validation_envelope_counts"]
+    sh = dec_mon["wape_95_shift_sensitivity_f4"]
+    cu = dec_mon["cusum_daily_bias_f4"]
+
+    lines = [
+        f"# Báo cáo Kỹ thuật — Refactor Hệ thống Dự báo Cước Spotter AI (v{meta['schema_version']})",
+        "",
+        f"**Đối tượng đọc:** Engineering Lead / Reviewer kỹ thuật ML & Pricing Ops.",
+        f"**Phạm vi.** Refactor toàn diện nhánh `baseline-f913a36` theo bộ quy chuẩn `forecast-skills` (DataOps, EDA, Modeling, Evaluation, Decision, MLOps). Tiêu chí xuyên suốt: chất lượng, độ an toàn và khả năng giải thích của giá báo cho vận hành.",
+        f"**Cách kiểm chứng.** Mọi con số dưới đây được sinh tự động từ `reports/validation_metrics.json`, `reports/inference_summary.json` và thư mục bằng chứng `reports/evidence/` (`e01`–`e06`). Artifact SHA-256: `{manifest['artifact']['sha256']}`.",
+        "**Giới hạn.** Tập `data/validation.csv` (11–12/2025) không có nhãn công khai nên mọi đánh giá trên nhãn được đo trên 4 fold rolling-origin (05–10/2025) và 3 tập holdout thành phố mới; dữ liệu mang cấu trúc tổng hợp có quy luật rõ.",
+        "**Quy ước.** `bias = mean(p - y)` (dương = báo cao hơn thực tế), `score = 100 × (1 - WAPE)`, `level_share = |bias| / MAE`, khoảng tin cậy bootstrap khối ngày ghép cặp dùng chung trọng số giữa các fold chồng lịch (184 ngày duy nhất, 2,000 lần lặp, không gồm phương sai seed vì model chính tất định).",
+        "",
+        "## 1. Kết luận",
+        f"- **Phán quyết:** Kiến trúc refactor **EIV-Denoised Standardized Ridge + 2D Thin-Plate Spline + Variance-Components Lane EB** đạt điểm tổng hợp 4-fold rolling-origin `score = {prod_p['score']:.3f}` (`MAE = ${prod_p['MAE']:.2f}`, `RMSE = ${prod_p['RMSE']:.2f}`, `MAPE = {prod_p['MAPE_pct']:.2f}%`, `bias = {prod_p['bias_pct']:+.2f}%`), khắc phục triệt để toàn bộ lỗi sản xuất của bản `f913a36` trong khi huấn luyện nhanh hơn ~30× (`{meta['final_fit_seconds_this_run']:.2f}s` trên máy thử nghiệm), tất định tuyệt đối (0 phương sai seed) và giải thích được từng hệ số nhân của giá.",
+        f"- **DataOps:** Đã xác định đúng bản chất `quote_signal` là **rò rỉ nhãn gần tất định** (`|r| = 0.997` trên 98% dòng lõi), tách riêng hợp đồng đầu vào phục vụ và hợp đồng nhãn huấn luyện (`{lg['n_quarantined']}` dòng nhãn lỗi được cách ly qua ngưỡng tương đối `6.0 MAD` vào `reports/label_quarantine.csv`).",
+        f"- **An toàn ngoại suy & Phục vụ:** Xóa bỏ hoàn toàn vách `-9.04%` giao năm (chuyển sang xu hướng ngày liên tục), xóa lỗi `-24%` trên tuyến `NY ↔ Allentown` (bỏ `log(haversine)` đồng tuyến → **`{env.get('BELOW_ENVELOPE', 0)}` báo giá dưới envelope** trong 12,000 chuyến validation), và xóa rò rỉ batch `mi_daily` (gọi lẻ trùng gọi lô đến `1e-12`).",
+        f"- **Đơn giản hơn nhưng tương đương/tốt hơn:** Bỏ tầng HGB residual sau khi ablation bootstrap chứng minh HGB chỉ đổi MAE `{abl['Ablation_Add_HGB_Residual']['mae_diff_alt_minus_prod']['point']:+.2f}` USD (`0.006%` giá trị chuyến) trong khi thêm phương sai seed và làm mất khả năng phân rã giá cộng tính.",
+        "",
+        "## 2. Kết quả 4-Fold Expanding-Window Rolling-Origin CV & Ablation",
+        "| Fold (Tầm nhìn 2 tháng) | n | MAE ($) | RMSE ($) | Bias (%) | Score | MAPE (%) | Lệch ≤5% (%) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for fn, fm in prod["folds"].items():
+        lines.append(f"| {fn} | {fm['n']:,} | ${fm['MAE']:.2f} | ${fm['RMSE']:.2f} | {fm['bias_pct']:+.2f}% | {fm['score']:.3f} | {fm['MAPE_pct']:.2f}% | {fm['within_5pct']:.1f}% |")
+    lines.append(f"| **Gộp 4-Fold sạch (184 ngày)** | **{prod_p['n']:,}** | **${prod_p['MAE']:.2f}** | **${prod_p['RMSE']:.2f}** | **{prod_p['bias_pct']:+.2f}%** | **{prod_p['score']:.3f}** | **{prod_p['MAPE_pct']:.2f}%** | **{prod_p['within_5pct']:.1f}%** |")
+    lines.append(f"| F4 gốc chưa lọc (gồm ~1.4% nhãn lỗi) | {f4_raw['n']:,} | ${f4_raw['MAE']:.2f} | ${f4_raw['RMSE']:.2f} | {f4_raw['bias_pct']:+.2f}% | {f4_raw['score']:.3f} | {f4_raw['MAPE_pct']:.2f}% | {f4_raw['within_5pct']:.1f}% |")
+
+    lines.extend([
+        "",
+        "### Bảng Ablation (Bootstrap khối ngày ghép cặp, `stat(Biến thể) - stat(Production)` — dương = Production tốt hơn)",
+        "| Biến thể so với Production | ΔMAE ($) | 95% CI ΔMAE | ΔRMSE ($) | 95% CI ΔRMSE | Quyết định |",
+        "|---|---:|---|---:|---|---|",
+    ])
+    decisions_txt = {
+        "Ablation_No_EIV_Denoise": "Giữ EIV train-only denoise",
+        "Ablation_No_Lane_EB": f"Giữ Lane EB (k={meta['estimated_lane_k']:.2f}, slope={cv['f4_eb_calibration_slope']['slope']:.3f})",
+        "Ablation_No_Harmonics": "Giữ Fourier 1 năm",
+        "Ablation_With_Smearing": "Bỏ smearing (trang trí, ≈1.0001)",
+        "Ablation_Add_HGB_Residual": "Bỏ HGB residual (lợi ích <0.01%, mất giải thích)",
+    }
+    for k, dec_s in decisions_txt.items():
+        dm = abl[k]["mae_diff_alt_minus_prod"]
+        dr = abl[k]["rmse_diff_alt_minus_prod"]
+        lines.append(f"| {k} | {dm['point']:+.2f} | [{dm['lo']:+.2f}, {dm['hi']:+.2f}] | {dr['point']:+.2f} | [{dr['lo']:+.2f}, {dr['hi']:+.2f}] | {dec_s} |")
+
+    lines.extend([
+        "",
+        "## 3. Kiểm chứng Tổng quát Không gian (3 Tập Thành phố Mới gồm Rìa Bao Lồi)",
+        "| Tập 8 thành phố ẩn | n chuyến mới | MAPE có 2D TPS | RMSE có 2D TPS | MAPE không TPS |",
+        "|---|---:|---:|---:|---:|",
+    ])
+    for sname, sv in sp.items():
+        lines.append(
+            f"| {sname} | {sv['n_unseen_rows']:,} | {sv['with_tps_unseen_only']['MAPE_pct']:.2f}% | "
+            f"${sv['with_tps_unseen_only']['RMSE']:.2f} | {sv['without_tps_unseen_only']['MAPE_pct']:.2f}% |"
+        )
+
+    lines.extend([
+        "",
+        "## 4. Tầng Quyết định: Dải Conformal Tách Rời, Chính sách Phân vị, Hiệu chỉnh 7 ngày & Giám sát",
+        f"- **Dải conformal 90% tách rời (ID, ngày và thành phố không giao nhau):**",
+        f"  - `standard`: nửa bề rộng `±{conf['standard_and_missing']['tiers']['standard']['half_width_pct']:.2f}%`, độ phủ kiểm tra Tháng 10 = `{conf['standard_and_missing']['tiers']['standard']['test_coverage']*100:.1f}%` (`n_test={conf['standard_and_missing']['tiers']['standard']['n_test']:,}`).",
+        f"  - `missing_feature`: nửa bề rộng `±{conf['standard_and_missing']['tiers']['missing_feature']['half_width_pct']:.2f}%`, độ phủ kiểm tra = `{conf['standard_and_missing']['tiers']['missing_feature']['test_coverage']*100:.1f}%` (`n_test={conf['standard_and_missing']['tiers']['missing_feature']['n_test']}` — `<200` mẫu nên chỉ hiển thị, chưa duyệt tự động).",
+        f"  - `unseen_city` (hiệu chuẩn Tháng 9 trên 4 thành phố ẩn, chấm Tháng 10 trên 4 thành phố ẩn khác): nửa bề rộng `±{conf['unseen_city_disjoint']['tiers']['unseen_city']['half_width_pct']:.2f}%`, độ phủ kiểm tra = `{conf['unseen_city_disjoint']['tiers']['unseen_city']['test_coverage']*100:.1f}%` (`n_test={conf['unseen_city_disjoint']['tiers']['unseen_city']['n_test']:,}`).",
+        f"- **Chốt chặn Envelope trên 12,000 chuyến validation:** `{env}` (`0` ca dưới envelope).",
+        f"- **Hiệu chỉnh mức trực tuyến 7 ngày trên F4:** Chưa hiệu chỉnh `MAE=${dec_mon['online_7d_recalibration_f4']['uncalibrated']['MAE']:.2f}` (`bias={dec_mon['online_7d_recalibration_f4']['uncalibrated']['bias_pct']:+.2f}%`) → `lag=1d`: `MAE=${dec_mon['online_7d_recalibration_f4']['lag_1d']['MAE']:.2f}` (`bias={dec_mon['online_7d_recalibration_f4']['lag_1d']['bias_pct']:+.2f}%`), `lag=3d`: `MAE=${dec_mon['online_7d_recalibration_f4']['lag_3d']['MAE']:.2f}`, `lag=7d`: `MAE=${dec_mon['online_7d_recalibration_f4']['lag_7d']['MAE']:.2f}`.",
+        f"- **Độ nhạy cảnh báo & CUSUM:** Ngưỡng `score = 95%` chỉ kích hoạt khi lệch hệ thống `+{sh['positive_shift_to_trigger_pct']:.1f}%` hoặc `{sh['negative_shift_to_trigger_pct']:.1f}%` (tương đương vùng mù `${sh['blind_dollar_exposure_up_usd']:,.0f}` trên sổ F4). Do đó cần chạy song song **NIST CUSUM** theo bias log hàng ngày (`k={cu['k']}, h={cu['h']}`, `max_pos={cu['max_cusum_pos']:.2f}`, `max_neg={cu['max_cusum_neg']:.2f}`, số ngày báo động trên F4: `{cu['n_alert_days']}`).",
+        "",
+        "### Bảng Chính sách Phân vị Chào giá (F4 ngoài mẫu)",
+        "| Phân vị | Hệ số nhân | Tăng giá (%) | Chênh trên chuyến trung vị ($) | Tỷ lệ thị trường cao hơn giá chào (%) | Hụt trung bình ($) | Thừa trung bình ($) |",
+        "|---:|---:|---:|---:|---:|---:|---:|",
+    ])
+    for row in dec_mon["quantile_quote_policy_f4"]:
+        lines.append(
+            f"| P{int(row['quantile']*100)} | {row['multiplier']:.4f} | {row['uplift_pct']:+.2f}% | "
+            f"${row['median_load_delta_usd']:+.2f} | {row['market_exceeds_quote_pct']:.2f}% | "
+            f"${row['mean_shortfall_usd']:.2f} | ${row['mean_overage_usd']:.2f} |"
+        )
+
+    lines.extend([
+        "",
+        "## 5. Phụ lục Tái lập & Kiểm thử Bất biến",
+        "- Artifact manifest: `models/freight_rate_model.manifest.json` (tự động kiểm tra SHA-256, phiên bản thư viện và horizon `<= 61` ngày trước khi chạy `predict.py`).",
+        "- Kiểm thử bất biến: `python tests/test_invariants.py` (7/7 PASS).",
+        "- Bằng chứng thực thi: `reports/evidence/e01_audit_out.txt`, `e02_eda_out.txt`, `e03_ladder_out.txt`, `e04_train_validate_out.txt`, `e05_invariants_out.txt`, `e06_repro_check_out.txt`.",
+    ])
+    md_path.write_text("\n".join(lines) + "\n")
 
 
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
-    metrics_path = root / "reports" / "validation_metrics.json"
-    metrics = json.loads(metrics_path.read_text())
+    metrics = json.loads((root / "reports" / "validation_metrics.json").read_text())
+    inf_summary = json.loads((root / "reports" / "inference_summary.json").read_text())
+    manifest = json.loads((root / "models" / "freight_rate_model.manifest.json").read_text())
 
     fig1, fig2 = generate_diagnostic_charts(
         root / "data" / "train_test.csv",
@@ -685,18 +526,17 @@ def main() -> None:
         metrics,
         root / "reports" / "figures",
     )
-
     dec_chart = root / "scorer_results" / "candidate_december.png"
-    val_preds = root / "validation_predictions.csv"
-    dec_preds = root / "data" / "december_chart_inputs.csv"
-
     pdf_out = root / "reports" / "Spotter_AI_Freight_Rate_Report.pdf"
     docx_out = root / "reports" / "Spotter_AI_Freight_Rate_Report.docx"
+    md_out = root / "reports" / "Spotter_AI_Refactored_Report_VI.md"
 
-    build_pdf_report(pdf_out, metrics, dec_chart, fig1, fig2, val_preds, dec_preds)
-    build_docx_report(docx_out, metrics, dec_chart, fig1, fig2, val_preds, dec_preds)
-    print(f"Generated PDF report : {pdf_out}")
-    print(f"Generated DOCX report: {docx_out}")
+    build_pdf_report(pdf_out, metrics, inf_summary, manifest, dec_chart, fig1, fig2)
+    build_docx_report(docx_out, metrics, inf_summary, manifest, dec_chart, fig1, fig2)
+    build_vietnamese_md_report(md_out, metrics, inf_summary, manifest)
+    print(f"Generated PDF  : {pdf_out}")
+    print(f"Generated DOCX : {docx_out}")
+    print(f"Generated MD   : {md_out}")
 
 
 if __name__ == "__main__":

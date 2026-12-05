@@ -1,0 +1,9 @@
+=== SHA-256 REPRODUCIBILITY CHECK ===
+373ad89ee5a0d51627f6a2e5dfe4d61076e471e795a4ee7b91ad121152bd6395  /Users/trav/Downloads/spotterai/models/freight_rate_model.joblib
+0850e9773a247f7ba66ae87a47177e07982dedd783667f95299e392b41c7c764  /tmp/repro_spotter/m.joblib
+1243d49d9b14f4a7c580098e329191113b1aa466a809395ec6ded4cd5c74b972  /Users/trav/Downloads/spotterai/validation_predictions.csv
+1243d49d9b14f4a7c580098e329191113b1aa466a809395ec6ded4cd5c74b972  /tmp/repro_spotter/val_pred.csv
+dd48920db9e7ec0c16f2d73a6b2c63f1e9dd83ad2939f0a343ceab627bef966a  /Users/trav/Downloads/spotterai/data/december_chart_inputs.csv
+dd48920db9e7ec0c16f2d73a6b2c63f1e9dd83ad2939f0a343ceab627bef966a  /tmp/repro_spotter/dec_out.csv
+validation_predictions.csv: BIT-FOR-BIT IDENTICAL
+december_chart_inputs.csv: BIT-FOR-BIT IDENTICAL

@@ -1,0 +1,50 @@
+=== LADDER WITH --trend ===
+label filter kept 47323/48000 rows
+train 37944 rows to 2025-08-31, test 9379 rows 2025-09-01..2025-10-31
+
+features outside the training range on test rows:
+   distance       train 70..3440  test 70..3397  outside 0.0%
+   weight         train -4.75e+04..4.75e+04  test -4.522e+04..4.75e+04  outside 0.0%
+   market_index   train 0.7325..1.468  test 0.6764..1.141  outside 0.3%
+   pickup_lat     train 28.36..44.3  test 28.36..44.3  outside 0.0%
+   pickup_lon     train -121.7..-69.5  test -121.7..-69.5  outside 0.0%
+   delivery_lat   train 28.36..44.3  test 28.36..44.3  outside 0.0%
+   delivery_lon   train -121.7..-69.5  test -121.7..-69.5  outside 0.0%
+   _log_distance  train 4.248..8.143  test 4.248..8.131  outside 0.0%
+   _day_count     train 0..242  test 243..303  outside 100.0%
+   equipment      unseen categories on 0.0% of test rows
+   pickup         unseen categories on 0.0% of test rows
+   delivery       unseen categories on 0.0% of test rows
+
+                  n   score     mae     rmse  bias_pct  mape_pct  within_0.05  level_share  fit_s                                      note
+model                                                                                                                                      
+lookup_median  9379  96.328  86.659  129.065    -0.596     3.700        0.733        0.162   0.02                                          
+ridge_std      9379  97.836  51.064   79.255    -1.286     2.186        0.927        0.594   0.05  alpha=10.0 (chosen on last 20% of train)
+hgb            9379  97.648  55.504   81.614    -2.037     2.306        0.929        0.866   2.14                                          
+
+read: level_share near 1 = the error is a level shift (calibration / missing level driver), not model capacity
+
+=== LADDER WITHOUT --trend ===
+label filter kept 47323/48000 rows
+train 37944 rows to 2025-08-31, test 9379 rows 2025-09-01..2025-10-31
+
+features outside the training range on test rows:
+   distance       train 70..3440  test 70..3397  outside 0.0%
+   weight         train -4.75e+04..4.75e+04  test -4.522e+04..4.75e+04  outside 0.0%
+   market_index   train 0.7325..1.468  test 0.6764..1.141  outside 0.3%
+   pickup_lat     train 28.36..44.3  test 28.36..44.3  outside 0.0%
+   pickup_lon     train -121.7..-69.5  test -121.7..-69.5  outside 0.0%
+   delivery_lat   train 28.36..44.3  test 28.36..44.3  outside 0.0%
+   delivery_lon   train -121.7..-69.5  test -121.7..-69.5  outside 0.0%
+   _log_distance  train 4.248..8.143  test 4.248..8.131  outside 0.0%
+   equipment      unseen categories on 0.0% of test rows
+   pickup         unseen categories on 0.0% of test rows
+   delivery       unseen categories on 0.0% of test rows
+
+                  n   score      mae     rmse  bias_pct  mape_pct  within_0.05  level_share  fit_s                                      note
+model                                                                                                                                       
+lookup_median  9379  96.328   86.659  129.065    -0.596     3.700        0.733        0.162   0.02                                          
+ridge_std      9379  95.635  103.021  137.380    -4.305     4.385        0.634        0.986   0.05  alpha=10.0 (chosen on last 20% of train)
+hgb            9379  95.543  105.200  137.229    -4.429     4.393        0.644        0.994   1.86                                          
+
+read: level_share near 1 = the error is a level shift (calibration / missing level driver), not model capacity

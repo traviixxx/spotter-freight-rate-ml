@@ -1,96 +1,119 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
 
+from src.contracts import filter_training_labels
+from src.decision import envelope_guardrail
+from src.manifest_utils import verify_manifest
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Generate final validation predictions and fixed December chart predictions."
+        description="Verify model manifest and generate idempotent validation & December predictions."
     )
-    parser.add_argument(
-        "--model",
-        default="models/freight_rate_model.joblib",
-        help="Path to trained HybridFreightRateModel artifact.",
-    )
-    parser.add_argument(
-        "--validation",
-        default="data/validation.csv",
-        help="Path to validation loads CSV.",
-    )
-    parser.add_argument(
-        "--template",
-        default="data/validation_predictions_template.csv",
-        help="Path to validation predictions template CSV.",
-    )
-    parser.add_argument(
-        "--output",
-        default="validation_predictions.csv",
-        help="Output path for completed validation predictions CSV.",
-    )
-    parser.add_argument(
-        "--december-inputs",
-        default="data/december_chart_inputs.csv",
-        help="Path to December fixed-lane input CSV.",
-    )
-    parser.add_argument(
-        "--december-output",
-        default="data/december_chart_inputs.csv",
-        help="Output path for completed December fixed-lane CSV.",
-    )
+    parser.add_argument("--model", default="models/freight_rate_model.joblib")
+    parser.add_argument("--manifest", default="models/freight_rate_model.manifest.json")
+    parser.add_argument("--train-data", default="data/train_test.csv")
+    parser.add_argument("--validation", default="data/validation.csv")
+    parser.add_argument("--template", default="data/validation_predictions_template.csv")
+    parser.add_argument("--output", default="validation_predictions.csv")
+    parser.add_argument("--decisions-out", default="reports/validation_pricing_decisions.csv")
+    parser.add_argument("--summary-out", default="reports/inference_summary.json")
+    parser.add_argument("--december-inputs", default="data/december_chart_inputs.csv")
+    parser.add_argument("--december-output", default="data/december_chart_inputs.csv")
     args = parser.parse_args()
 
-    model_path = Path(args.model)
-    if not model_path.is_file():
-        raise SystemExit(f"Model artifact not found: {model_path}. Run `python train.py` first.")
-
-    model = joblib.load(model_path)
-
-    # 1. Predict all 12,000 validation loads aligned strictly to template order
     val_df = pd.read_csv(args.validation)
+    dec_df = pd.read_csv(args.december_inputs)
+
+    # 1. Verify artifact manifest (SHA-256, library versions, valid horizon) before scoring
+    manifest = verify_manifest(
+        Path(args.manifest),
+        as_of_dates=pd.concat([val_df["date"], dec_df["date"]], ignore_index=True),
+        check_data=True,
+    )
+    conformal_q = manifest["conformal_q_by_tier"]
+    model = joblib.load(args.model)
+
+    # 2. Score validation.csv (100% single-row idempotent) with tiered conformal bands & decomposition
+    val_details = model.predict_with_details(val_df, strict=True, conformal_q_by_tier=conformal_q)
+    val_preds = np.round(val_details["predicted_rate"].to_numpy(dtype=float), 2)
+
+    # Envelope guardrail against clean training history
+    train_clean = filter_training_labels(pd.read_csv(args.train_data)).clean_frame
+    env_flags, env_counts = envelope_guardrail(train_clean, val_df, val_preds, tol=0.10, min_n=30)
+
     template_df = pd.read_csv(args.template)
-
-    val_preds = np.round(model.predict(val_df), 2)
     pred_map = pd.Series(val_preds, index=val_df["load_id"].astype(str))
-
     submission = pd.DataFrame(
         {
             "load_id": template_df["load_id"].astype(str),
             "predicted_rate": template_df["load_id"].astype(str).map(pred_map),
         }
     )
-    if submission["predicted_rate"].isna().any():
-        missing_count = int(submission["predicted_rate"].isna().sum())
-        raise SystemExit(f"Failed to match {missing_count} load_id values in template.")
-    if (submission["predicted_rate"] <= 0).any():
-        raise SystemExit("Non-positive predicted_rate detected.")
+    if submission["predicted_rate"].isna().any() or (submission["predicted_rate"] <= 0).any():
+        raise SystemExit("Invalid or missing predicted_rate in validation submission.")
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     submission.to_csv(out_path, index=False)
-    print(
-        f"Saved {len(submission):,} validation predictions to {out_path} "
-        f"(mean=${submission['predicted_rate'].mean():,.2f}, "
-        f"median=${submission['predicted_rate'].median():,.2f}, "
-        f"min=${submission['predicted_rate'].min():,.2f}, "
-        f"max=${submission['predicted_rate'].max():,.2f})."
+
+    # Export full operational decision table (bands, flags, guardrail, multiplicative decomposition)
+    decisions = pd.concat(
+        [
+            val_df[["load_id", "date", "pickup", "delivery", "distance", "equipment"]].reset_index(drop=True),
+            val_details.reset_index(drop=True),
+            env_flags.reset_index(drop=True),
+        ],
+        axis=1,
     )
+    decisions["predicted_rate"] = val_preds
+    decisions["band_lo_90"] = np.round(decisions["band_lo_90"], 2)
+    decisions["band_hi_90"] = np.round(decisions["band_hi_90"], 2)
+    dec_tbl_path = Path(args.decisions_out)
+    dec_tbl_path.parent.mkdir(parents=True, exist_ok=True)
+    decisions.to_csv(dec_tbl_path, index=False)
 
-    # 2. Predict all 31 December fixed-lane rows
-    dec_df = pd.read_csv(args.december_inputs)
-    dec_preds = np.round(model.predict(dec_df), 2)
+    # 3. Predict 31 fixed December rows (standalone MarketIndexForecaster fallback)
+    dec_details = model.predict_with_details(dec_df, strict=True, conformal_q_by_tier=conformal_q)
+    dec_preds = np.round(dec_details["predicted_rate"].to_numpy(dtype=float), 2)
     dec_df["predicted_rate"] = dec_preds
+    dec_df.to_csv(args.december_output, index=False)
 
-    dec_out_path = Path(args.december_output)
-    dec_out_path.parent.mkdir(parents=True, exist_ok=True)
-    dec_df.to_csv(dec_out_path, index=False)
+    min_idx = int(np.argmin(dec_preds))
+    max_idx = int(np.argmax(dec_preds))
+    summary = {
+        "manifest_sha256": manifest["artifact"]["sha256"],
+        "validation_n": int(len(submission)),
+        "validation_mean_usd": round(float(submission["predicted_rate"].mean()), 2),
+        "validation_median_usd": round(float(submission["predicted_rate"].median()), 2),
+        "validation_min_usd": round(float(submission["predicted_rate"].min()), 2),
+        "validation_max_usd": round(float(submission["predicted_rate"].max()), 2),
+        "validation_tier_counts": {str(k): int(v) for k, v in val_details["confidence_tier"].value_counts().items()},
+        "validation_envelope_counts": env_counts,
+        "december_min_usd": float(dec_preds[min_idx]),
+        "december_min_date": str(dec_df.loc[min_idx, "date"]),
+        "december_max_usd": float(dec_preds[max_idx]),
+        "december_max_date": str(dec_df.loc[max_idx, "date"]),
+    }
+    Path(args.summary_out).write_text(json.dumps(summary, indent=2))
+
     print(
-        f"Saved {len(dec_df)} December predictions to {dec_out_path} "
-        f"(range=${dec_df['predicted_rate'].min():,.2f} - ${dec_df['predicted_rate'].max():,.2f})."
+        f"Saved {len(submission):,} predictions -> {out_path} "
+        f"(mean=${summary['validation_mean_usd']:,.2f}, median=${summary['validation_median_usd']:,.2f}, "
+        f"range=${summary['validation_min_usd']:,.2f}-${summary['validation_max_usd']:,.2f})"
+    )
+    print(f"Envelope guardrail counts: {env_counts}")
+    print(
+        f"Saved 31 December predictions -> {args.december_output} "
+        f"(min=${summary['december_min_usd']:,.2f} on {summary['december_min_date']}, "
+        f"max=${summary['december_max_usd']:,.2f} on {summary['december_max_date']})"
     )
 
 

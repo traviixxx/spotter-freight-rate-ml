@@ -1,0 +1,75 @@
+{
+  "manifest_version": "1.0.0",
+  "created_utc": "2026-12-05T16:10:08Z",
+  "git_sha": "f913a36f7a67c39482a774696b4cc059224f3bef",
+  "artifact": {
+    "path": "models/freight_rate_model.joblib",
+    "sha256": "373ad89ee5a0d51627f6a2e5dfe4d61076e471e795a4ee7b91ad121152bd6395",
+    "bytes": 563691
+  },
+  "training_data": {
+    "path": "data/train_test.csv",
+    "sha256": "892980fd20bac7ac0ca4ec31d3981fca48d52dec88e4f02642ab955f1efb40fe",
+    "cutoff_date": "2025-10-31",
+    "horizon_days": 61,
+    "valid_until": "2025-12-31"
+  },
+  "libraries": {
+    "python": "3.13.12",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "joblib": "1.6.0"
+  },
+  "conformal_q_by_tier": {
+    "standard": 0.02433,
+    "missing_feature": 0.04387,
+    "unseen_city": 0.03044
+  },
+  "model_meta": {
+    "architecture": "EIV_Standardized_Ridge_2DTPS_VarianceComponents_LaneEB",
+    "schema_version": "2.0.0",
+    "gate_version": "2.0.0",
+    "selected_alpha": 0.1,
+    "inner_alpha_scores": {
+      "0.1": 33.1978,
+      "1.0": 33.2695,
+      "10.0": 37.3621,
+      "100.0": 52.2104
+    },
+    "estimated_lane_k": 2.2932,
+    "lane_variance_components": {
+      "sigma2": 0.000216,
+      "tau2": 9.4e-05,
+      "k": 2.293197,
+      "n_groups": 4013.0
+    },
+    "smearing_factor": 1.0,
+    "n_raw_train": 48000,
+    "n_clean_train": 47323,
+    "label_gate_summary": {
+      "gate_version": "2.0.0",
+      "n_total": 48000,
+      "n_kept": 47323,
+      "n_quarantined": 677,
+      "quarantine_rate_pct": 1.41,
+      "mad_sigma": 0.05087,
+      "mad_threshold": 6.0,
+      "shadow_agreement_with_abs_rpm": {
+        "both_flagged": 677,
+        "only_relative_flagged": 0,
+        "only_absolute_flagged": 0
+      },
+      "max_kept_rpm": 3.5717,
+      "min_kept_rpm": 1.5762
+    },
+    "train_input_gate_counts": {
+      "INPUT_WEIGHT_MISSING": 297,
+      "INPUT_WEIGHT_SIGN_FLIPPED": 283,
+      "INPUT_MARKET_INDEX_MISSING": 368,
+      "INPUT_GEOMETRY_CIRCUITY_ANOMALY": 22
+    },
+    "final_fit_seconds_this_run": 0.736
+  }
+}

@@ -1,0 +1,58 @@
+
+==========================================================================================
+1. SHAPE AND COVERAGE
+rows=48000 cols=14 unparseable dates=0
+date range 2025-01-01 .. 2025-10-31
+missing calendar days: 0
+rows per period: {Period('2025-01', 'M'): 4918, Period('2025-02', 'M'): 4337, Period('2025-03', 'M'): 5036, Period('2025-04', 'M'): 4819, Period('2025-05', 'M'): 4913, Period('2025-06', 'M'): 4783, Period('2025-07', 'M'): 4912, Period('2025-08', 'M'): 4759, Period('2025-09', 'M'): 4670, Period('2025-10', 'M'): 4853}
+
+==========================================================================================
+2. DUPLICATES
+duplicate load_id: 0
+full-row duplicates (ignoring id): 0
+
+==========================================================================================
+3. MISSING / ZERO / NEGATIVE RATES (%), overall and by period
+negative on >50% of rows, treated as sign convention: ['delivery_lon', 'pickup_lon']
+              missing  zero  negative
+market_index    0.779   0.0     0.000
+weight          0.625   0.0     0.608
+
+per period (% missing or negative):
+_per          2025-01  2025-02  2025-03  2025-04  2025-05  2025-06  2025-07  2025-08  2025-09  2025-10
+market_index     0.73     0.83     0.87     0.64     0.88     0.88     0.73     0.69     0.66     0.87
+weight           1.32     1.45     1.51     0.93     1.26     1.30     1.04     0.92     1.26     1.34
+
+==========================================================================================
+4. TARGET: posted_rate/distance
+quantiles: {0.0: 0.3337, 0.001: 0.4374, 0.005: 0.7462, 0.01: 1.6735, 0.05: 1.8075, 0.5: 2.1453, 0.95: 2.7359, 0.99: 3.1769, 0.995: 6.3143, 0.999: 10.0688, 1.0: 14.1253}
+empty gap in log scale between 1.092 and 1.156: 0.696% of rows below, 99.304% above
+empty gap in log scale between 1.27 and 1.562: 0.702% of rows below, 99.298% above
+empty gap in log scale between 3.575 and 4.003: 99.292% of rows below, 0.708% above
+
+==========================================================================================
+5. LEAKAGE SCREEN: per-period corr(column, target ratio)
+              pooled_r_all  max|r|_all  max|r|_core  min_r_core  max_r_core                            flag
+column                                                                                                     
+quote_signal         0.049       0.486        0.997      -0.994       0.997  TOO GOOD: explain availability
+distance            -0.335       0.366        0.730      -0.730      -0.700                                
+weight               0.075       0.100        0.184       0.138       0.184                                
+pickup_lon           0.055       0.077        0.147       0.092       0.147                                
+market_index         0.083       0.074        0.145       0.028       0.145                                
+delivery_lon         0.055       0.083        0.130       0.098       0.130                                
+pickup_lat          -0.033       0.042        0.075      -0.075      -0.025                                
+delivery_lat        -0.030       0.048        0.067      -0.067      -0.028                                
+   quote_signal: per-period r on central rows {Period('2025-01', 'M'): 0.996, Period('2025-02', 'M'): 0.996, Period('2025-03', 'M'): 0.997, Period('2025-04', 'M'): -0.993, Period('2025-05', 'M'): -0.994, Period('2025-06', 'M'): 0.997, Period('2025-07', 'M'): -0.993, Period('2025-08', 'M'): -0.018, Period('2025-09', 'M'): 0.997, Period('2025-10', 'M'): -0.993}
+
+==========================================================================================
+6. TRAIN vs SERVE
+columns only in train: ['posted_rate']
+columns only in serve: []
+unseen values in pickup: 8 (6.04% of serve rows): ['Allentown', 'Charlotte', 'Chicago', 'Jackson', 'Knoxville', 'Laredo', 'Norfolk', 'San Diego']
+unseen values in delivery: 8 (6.02% of serve rows): ['Allentown', 'Charlotte', 'Chicago', 'Jackson', 'Knoxville', 'Laredo', 'Norfolk', 'San Diego']
+              train_missing_%  serve_missing_%  ratio
+weight                  0.625            1.375  2.200
+market_index            0.779            2.075  2.663
+negative weight: train 0.608% serve 1.208%
+
+Not checkable from the file: when each column becomes available relative to the prediction time. Ask for or document it before using any column as a feature.

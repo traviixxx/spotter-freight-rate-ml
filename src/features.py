@@ -2,27 +2,19 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from sklearn.preprocessing import SplineTransformer
+from sklearn.preprocessing import SplineTransformer, StandardScaler
 
+from src.contracts import InputGateResult, validate_serving_inputs
 
-def haversine_miles(
-    lat1: np.ndarray, lon1: np.ndarray, lat2: np.ndarray, lon2: np.ndarray
-) -> np.ndarray:
-    """Compute great-circle distance in miles between coordinate arrays."""
-    radius_miles = 3958.8
-    phi1, phi2 = np.radians(lat1), np.radians(lat2)
-    dphi = np.radians(lat2 - lat1)
-    dlambda = np.radians(lon2 - lon1)
-    a = np.sin(dphi / 2.0) ** 2 + np.cos(phi1) * np.cos(phi2) * np.sin(dlambda / 2.0) ** 2
-    return 2.0 * radius_miles * np.arcsin(np.sqrt(np.clip(a, 0.0, 1.0)))
+EPOCH = pd.Timestamp("2025-01-01")
 
 
 class MarketIndexForecaster:
-    """Forecasts daily macro market_index from calendar date alone.
+    """Point-in-time calendar forecaster for macro market_index.
 
-    Used as a leak-free fallback when inference inputs omit market_index
-    (e.g., standalone scenario tables like december_chart_inputs.csv or
-    single-load online scoring with missing market_index).
+    Fit strictly on historical training dates before the cutoff. Serves as an
+    idempotent fallback when an inference row omits market_index (e.g.,
+    december_chart_inputs.csv or single-load online requests with missing MI).
     """
 
     def _basis(self, doy: np.ndarray, dow: np.ndarray) -> np.ndarray:
@@ -41,6 +33,7 @@ class MarketIndexForecaster:
         valid = df.dropna(subset=["market_index"]).copy()
         dt = pd.to_datetime(valid["date"])
         daily = valid.groupby(dt)["market_index"].mean()
+        self.train_max_date_ = pd.Timestamp(daily.index.max())
         doy = daily.index.dayofyear.values.astype(float)
         dow = daily.index.dayofweek.values
         X = self._basis(doy, dow)
@@ -55,30 +48,30 @@ class MarketIndexForecaster:
 
 
 class FreightFeatureProcessor:
-    """End-to-end data cleaning and feature engineering pipeline.
+    """Idempotent, collinearity-checked feature processor for freight rates.
 
-    Addresses key data quality issues discovered during EDA:
-    1. Drops unstable `quote_signal` (flips correlation sign across months in
-       train and degrades to pure N(2.05, 0.22^2) noise in Nov-Dec validation).
-    2. Repairs sign-flipped negative `weight` values via abs(weight) and imputes
-       missing weights using training median while preserving missing/cap flags.
-    3. Imputes missing `market_index` using same-date batch mean when available
-       (within-day std is 0.025 vs overall std 0.168), falling back to
-       MarketIndexForecaster for standalone rows without batch peers.
-    4. Backfills missing city coordinates from the training city registry.
-    5. Builds geodesic, directional corridor, S-curve payload, and equipment-
-       interacted End-of-Quarter (EOQ) seasonal features.
+    Key design properties (per forecast-skills):
+    - Drops target-leakage column `quote_signal` (|r| = 0.997 on core rows).
+    - Continuous secular trend `(date - 2025-01-01) / 365.25` (zero year-end cliff).
+    - Excludes collinear `haversine` / `log(haversine)` from linear terms
+      (prevents -24% extrapolation blowup on short-coord pairs like NY->Allentown).
+    - Errors-in-Variables (EIV) train-only denoising: during `fit` (is_train=True),
+      uses historical daily mean `market_index` to obtain unbiased coefficients;
+      during serving (is_train=False), uses ONLY the row's own `market_index`
+      (or optional point-in-time snapshot / calendar fallback), guaranteeing
+      100% single-row idempotency (`batch == single_row` to 1e-12).
+    - Standardizes all continuous columns before Ridge L2 regularization.
     """
 
     def __init__(
         self,
-        fix_weight: bool = True,
-        drop_quote_signal: bool = True,
-        use_eoq_and_trend: bool = True,
+        use_harmonics: bool = True,
+        use_eoq: bool = True,
+        use_eiv_train_denoise: bool = True,
     ) -> None:
-        self.fix_weight = fix_weight
-        self.drop_quote_signal = drop_quote_signal
-        self.use_eoq_and_trend = use_eoq_and_trend
+        self.use_harmonics = use_harmonics
+        self.use_eoq = use_eoq
+        self.use_eiv_train_denoise = use_eiv_train_denoise
 
     def fit(self, df: pd.DataFrame) -> FreightFeatureProcessor:
         p_coords = (
@@ -93,153 +86,187 @@ class FreightFeatureProcessor:
         )
         self.city_lat_ = p_coords["pickup_lat"].combine_first(d_coords["delivery_lat"]).to_dict()
         self.city_lon_ = p_coords["pickup_lon"].combine_first(d_coords["delivery_lon"]).to_dict()
+        self.seen_cities_ = set(self.city_lat_.keys())
 
-        w = pd.to_numeric(df["weight"], errors="coerce")
-        if self.fix_weight:
-            w = w.abs()
-        self.weight_median_ = float(w.median())
+        gate = validate_serving_inputs(df, self.city_lat_, self.city_lon_, strict=False)
+        valid = gate.frame.loc[gate.valid_mask].copy()
 
-        self.mi_forecaster_ = MarketIndexForecaster().fit(df)
+        self.weight_median_ = float(valid["_w_abs"].median())
+        self.mi_forecaster_ = MarketIndexForecaster().fit(valid)
+        self.train_min_date_ = pd.Timestamp(valid["_dt"].min())
+        self.train_max_date_ = pd.Timestamp(valid["_dt"].max())
 
-        log_dist = np.log(np.clip(pd.to_numeric(df["distance"], errors="coerce").values, 1.0, None))
+        log_d = np.log(valid["distance"].to_numpy(dtype=float))
         self.dist_spline_ = SplineTransformer(
-            n_knots=7, degree=3, include_bias=False, extrapolation="linear"
-        ).fit(log_dist.reshape(-1, 1))
+            n_knots=6, degree=3, include_bias=False, extrapolation="linear"
+        ).fit(log_d.reshape(-1, 1))
+
+        # Fit StandardScaler on continuous structural matrix using training rows
+        proc = self._enrich_valid_frame(valid, is_train=True)
+        cont, _, self.group_slices_, self.feature_names_ = self._raw_structural_blocks(proc)
+        self.scaler_ = StandardScaler().fit(cont)
         return self
 
-    def transform_dataframe(self, df: pd.DataFrame) -> pd.DataFrame:
-        out = df.copy()
-        out["dt"] = pd.to_datetime(out["date"])
+    def gate_inputs(self, df: pd.DataFrame, strict: bool = False) -> InputGateResult:
+        return validate_serving_inputs(df, self.city_lat_, self.city_lon_, strict=strict)
 
-        # Backfill coordinates if absent (e.g., december_chart_inputs.csv)
-        if "pickup_lat" not in out.columns:
-            out["pickup_lat"] = out["pickup"].map(self.city_lat_)
-            out["pickup_lon"] = out["pickup"].map(self.city_lon_)
+    def _enrich_valid_frame(
+        self,
+        gated_valid: pd.DataFrame,
+        is_train: bool,
+        external_mi_by_date: dict[str, float] | None = None,
+    ) -> pd.DataFrame:
+        out = gated_valid.copy()
+        out["dt"] = out["_dt"]
+        out["w_clean"] = out["_w_abs"].fillna(self.weight_median_)
+        out["w_missing"] = out["_w_missing"]
+        out["w_cap"] = (out["w_clean"] >= 47_500.0).astype(float)
+
+        mi_raw = out["_mi_raw"]
+        mi_fallback = self.mi_forecaster_.predict(out["dt"])
+        if external_mi_by_date is not None and not is_train:
+            snap = out["dt"].dt.strftime("%Y-%m-%d").map(external_mi_by_date).to_numpy(dtype=float)
+            mi_fallback = np.where(np.isfinite(snap), snap, mi_fallback)
+
+        if is_train and self.use_eiv_train_denoise:
+            # EIV denoising strictly on historical training days -> eliminates attenuation bias
+            day_mean = mi_raw.groupby(out["dt"]).transform("mean").to_numpy(dtype=float)
+            out["mi_feat"] = np.where(np.isfinite(day_mean), day_mean, mi_fallback)
         else:
-            out["pickup_lat"] = out["pickup_lat"].fillna(out["pickup"].map(self.city_lat_))
-            out["pickup_lon"] = out["pickup_lon"].fillna(out["pickup"].map(self.city_lon_))
+            # 100% single-row idempotent serving: never peeks at peer rows in the batch
+            raw_arr = mi_raw.to_numpy(dtype=float)
+            out["mi_feat"] = np.where(np.isfinite(raw_arr), raw_arr, mi_fallback)
 
-        if "delivery_lat" not in out.columns:
-            out["delivery_lat"] = out["delivery"].map(self.city_lat_)
-            out["delivery_lon"] = out["delivery"].map(self.city_lon_)
-        else:
-            out["delivery_lat"] = out["delivery_lat"].fillna(out["delivery"].map(self.city_lat_))
-            out["delivery_lon"] = out["delivery_lon"].fillna(out["delivery"].map(self.city_lon_))
+        out["mi_missing"] = out["_mi_missing"]
 
-        # Clean weight
-        w_raw = pd.to_numeric(out["weight"], errors="coerce")
-        out["w_missing"] = w_raw.isna().astype(float)
-        out["w_was_negative"] = (w_raw < 0).astype(float)
-        w = w_raw.abs() if self.fix_weight else w_raw
-        out["w_clean"] = w.fillna(self.weight_median_)
-        out["w_is_cap"] = (out["w_clean"] >= 47500.0).astype(float)
-
-        # Clean & aggregate market_index
-        mi_forecast = self.mi_forecaster_.predict(out["dt"])
-        if "market_index" in out.columns:
-            mi_raw = pd.to_numeric(out["market_index"], errors="coerce")
-            out["mi_missing"] = mi_raw.isna().astype(float)
-            day_cnt = mi_raw.groupby(out["dt"]).transform("count")
-            day_mean = mi_raw.groupby(out["dt"]).transform("mean")
-            mi_daily = np.where(day_cnt >= 5, day_mean, mi_forecast)
-            mi_clean = np.where(mi_raw.notna(), mi_raw, mi_daily)
-        else:
-            out["mi_missing"] = 1.0
-            mi_daily = mi_forecast
-            mi_clean = mi_forecast
-
-        out["mi_daily"] = mi_daily
-        out["mi_clean"] = mi_clean
-        out["mi_dev"] = out["mi_clean"] - out["mi_daily"]
-
-        # Spatial & directional corridor geometry
-        out["distance"] = pd.to_numeric(out["distance"], errors="coerce").astype(float)
-        out["hav"] = haversine_miles(
-            out["pickup_lat"].values,
-            out["pickup_lon"].values,
-            out["delivery_lat"].values,
-            out["delivery_lon"].values,
-        )
-        out["hav_safe"] = np.maximum(out["hav"], 1.0)
-        out["circuity"] = out["distance"] / out["hav_safe"]
-        out["dlat"] = out["delivery_lat"] - out["pickup_lat"]
-        out["dlon"] = (out["delivery_lon"] - out["pickup_lon"]) * 0.81
-        out["mid_lat"] = 0.5 * (out["pickup_lat"] + out["delivery_lat"])
-        out["mid_lon"] = 0.5 * (out["pickup_lon"] + out["delivery_lon"])
-        bearing = np.arctan2(out["dlat"].values, out["dlon"].values)
-        out["sin_bearing"] = np.sin(bearing)
-        out["cos_bearing"] = np.cos(bearing)
-
-        # Calendar & End-of-Quarter (EOQ) shipping surge features
+        # Continuous secular trend (no year-boundary reset) + periodic calendar terms
+        out["trend_yr"] = (out["dt"] - EPOCH).dt.days.astype(float) / 365.25
         out["doy"] = out["dt"].dt.dayofyear.astype(float)
         out["dow"] = out["dt"].dt.dayofweek.astype(int)
-        out["month"] = out["dt"].dt.month.astype(int)
         out["dom"] = out["dt"].dt.day.astype(float)
         out["dim"] = out["dt"].dt.days_in_month.astype(float)
         out["month_prog"] = (out["dom"] - 1.0) / np.maximum(out["dim"] - 1.0, 1.0)
-        out["is_eoq_month"] = out["month"].isin([3, 6, 9, 12]).astype(float)
-        out["eoq_ramp"] = out["is_eoq_month"] * out["month_prog"]
+        out["is_eoq"] = out["dt"].dt.month.isin([3, 6, 9, 12]).astype(float)
+        out["eoq_ramp"] = out["is_eoq"] * out["month_prog"]
 
-        # Equipment indicators
         out["is_flatbed"] = (out["equipment"] == "Flatbed").astype(float)
         out["is_reefer"] = (out["equipment"] == "Reefer").astype(float)
+
+        out["dlat"] = out["delivery_lat"] - out["pickup_lat"]
+        out["dlon"] = (out["delivery_lon"] - out["pickup_lon"]) * 0.81
+
+        # Confidence tier for downstream conformal intervals
+        unseen = (~out["pickup"].isin(self.seen_cities_)) | (~out["delivery"].isin(self.seen_cities_))
+        missing_key = (out["w_missing"] > 0.5) | (out["mi_missing"] > 0.5)
+        out["confidence_tier"] = np.where(
+            unseen,
+            "unseen_city",
+            np.where(missing_key, "missing_feature", "standard"),
+        )
         return out
 
-    def build_structural_matrix(self, proc: pd.DataFrame) -> np.ndarray:
-        d = proc["distance"].values
-        log_d = np.log(np.clip(d, 1.0, None))
-        d_splines = self.dist_spline_.transform(log_d.reshape(-1, 1))
-        w = proc["w_clean"].values
-        flat = proc["is_flatbed"].values
-        reef = proc["is_reefer"].values
+    def _raw_structural_blocks(
+        self, proc: pd.DataFrame
+    ) -> tuple[np.ndarray, np.ndarray, dict[str, slice], list[str]]:
+        d = proc["distance"].to_numpy(dtype=float)
+        log_d = np.log(d)
+        d_sp = self.dist_spline_.transform(log_d.reshape(-1, 1))
+        w = proc["w_clean"].to_numpy(dtype=float)
+        flat = proc["is_flatbed"].to_numpy(dtype=float)
+        reef = proc["is_reefer"].to_numpy(dtype=float)
+        doy = proc["doy"].to_numpy(dtype=float)
+        eoq = proc["eoq_ramp"].to_numpy(dtype=float)
 
-        cols = [
-            d_splines,
-            (1.0 / d)[:, None],
-            np.sqrt(d)[:, None],
-            proc["hav"].values[:, None],
-            np.log(proc["hav_safe"].values)[:, None],
-            (w / 10000.0)[:, None],
-            ((w / 10000.0) ** 2)[:, None],
-            np.tanh((w - 30500.0) / 7000.0)[:, None],
-            np.tanh((w - 25500.0) / 4500.0)[:, None],
-            np.tanh((w - 35500.0) / 4500.0)[:, None],
-            proc["w_is_cap"].values[:, None],
-            proc["w_missing"].values[:, None],
-            proc["mi_clean"].values[:, None],
-            proc["mi_daily"].values[:, None],
-            flat[:, None],
-            reef[:, None],
-            (flat * log_d)[:, None],
-            (reef * log_d)[:, None],
-            proc["dlat"].values[:, None],
-            proc["dlon"].values[:, None],
+        cont_blocks: list[tuple[str, np.ndarray, list[str]]] = [
+            (
+                "distance",
+                np.hstack([d_sp, (1.0 / d)[:, None]]),
+                [f"log_dist_sp{i}" for i in range(d_sp.shape[1])] + ["inv_dist"],
+            ),
+            (
+                "weight",
+                np.column_stack(
+                    [
+                        w / 10_000.0,
+                        np.tanh((w - 30_500.0) / 7_000.0),
+                        np.tanh((w - 25_500.0) / 4_500.0),
+                        np.tanh((w - 35_500.0) / 4_500.0),
+                    ]
+                ),
+                ["w_10k", "w_tanh_mid", "w_tanh_lo", "w_tanh_hi"],
+            ),
+            ("market_index", proc["mi_feat"].to_numpy(dtype=float)[:, None], ["market_index"]),
+            ("direction", np.column_stack([proc["dlat"].to_numpy(dtype=float), proc["dlon"].to_numpy(dtype=float)]), ["dlat", "dlon"]),
         ]
-        for k in range(1, 7):
-            cols.append((proc["dow"].values == k).astype(float)[:, None])
 
-        if self.use_eoq_and_trend:
-            doy = proc["doy"].values
-            s1 = np.sin(2.0 * np.pi * doy / 365.25)
-            c1 = np.cos(2.0 * np.pi * doy / 365.25)
-            eoq = proc["eoq_ramp"].values
-            cols.extend(
+        cal_cols = [proc["trend_yr"].to_numpy(dtype=float)]
+        cal_names = ["trend_yr"]
+        if self.use_harmonics:
+            cal_cols.extend(
                 [
-                    (doy / 365.0)[:, None],
-                    s1[:, None],
-                    c1[:, None],
-                    proc["month_prog"].values[:, None],
-                    eoq[:, None],
-                    (eoq * flat)[:, None],
-                    (eoq * reef)[:, None],
-                    (proc["is_eoq_month"].values * flat)[:, None],
-                    (proc["is_eoq_month"].values * reef)[:, None],
+                    np.sin(2.0 * np.pi * doy / 365.25),
+                    np.cos(2.0 * np.pi * doy / 365.25),
                 ]
             )
-        else:
-            cols.append(proc["month"].values.astype(float)[:, None])
+            cal_names.extend(["sin_1yr", "cos_1yr"])
+        cal_cols.append(proc["month_prog"].to_numpy(dtype=float))
+        cal_names.append("month_prog")
+        if self.use_eoq:
+            cal_cols.extend([eoq, eoq * flat, eoq * reef])
+            cal_names.extend(["eoq_ramp", "eoq_x_flat", "eoq_x_reef"])
+        cont_blocks.append(("calendar_cont", np.column_stack(cal_cols), cal_names))
 
-        if not self.drop_quote_signal and "quote_signal" in proc.columns:
-            cols.append(proc["quote_signal"].values[:, None])
+        flag_blocks: list[tuple[str, np.ndarray, list[str]]] = [
+            (
+                "weight_flags",
+                np.column_stack([proc["w_cap"].to_numpy(dtype=float), proc["w_missing"].to_numpy(dtype=float)]),
+                ["w_cap", "w_missing"],
+            ),
+            ("mi_flags", proc["mi_missing"].to_numpy(dtype=float)[:, None], ["mi_missing"]),
+            ("equipment", np.column_stack([flat, reef]), ["is_flatbed", "is_reefer"]),
+            (
+                "calendar_flags",
+                np.column_stack(
+                    (
+                        [proc["is_eoq"].to_numpy(dtype=float) * flat, proc["is_eoq"].to_numpy(dtype=float) * reef]
+                        if self.use_eoq
+                        else []
+                    )
+                    + [(proc["dow"].to_numpy() == k).astype(float) for k in range(1, 7)]
+                ),
+                (["is_eoq_flat", "is_eoq_reef"] if self.use_eoq else []) + [f"dow_{k}" for k in range(1, 7)],
+            ),
+        ]
 
-        return np.hstack(cols)
+        cont_arrays, flag_arrays = [], []
+        slices: dict[str, slice] = {}
+        names: list[str] = []
+        cursor = 0
+        for grp, arr, col_names in cont_blocks:
+            cont_arrays.append(arr)
+            slices[grp] = slice(cursor, cursor + arr.shape[1])
+            names.extend(col_names)
+            cursor += arr.shape[1]
+        for grp, arr, col_names in flag_blocks:
+            flag_arrays.append(arr)
+            slices[grp] = slice(cursor, cursor + arr.shape[1])
+            names.extend(col_names)
+            cursor += arr.shape[1]
+
+        return np.hstack(cont_arrays), np.hstack(flag_arrays), slices, names
+
+    def build_structural_matrix(self, proc: pd.DataFrame) -> np.ndarray:
+        cont, flags, _, _ = self._raw_structural_blocks(proc)
+        return np.hstack([self.scaler_.transform(cont), flags])
+
+    def transform_valid(
+        self,
+        gated_valid: pd.DataFrame,
+        is_train: bool = False,
+        external_mi_by_date: dict[str, float] | None = None,
+    ) -> tuple[pd.DataFrame, np.ndarray]:
+        proc = self._enrich_valid_frame(
+            gated_valid, is_train=is_train, external_mi_by_date=external_mi_by_date
+        )
+        X_struct = self.build_structural_matrix(proc)
+        return proc, X_struct

@@ -1,0 +1,20 @@
+{
+  "manifest_sha256": "373ad89ee5a0d51627f6a2e5dfe4d61076e471e795a4ee7b91ad121152bd6395",
+  "validation_n": 12000,
+  "validation_mean_usd": 2414.31,
+  "validation_median_usd": 2090.61,
+  "validation_min_usd": 196.83,
+  "validation_max_usd": 7136.23,
+  "validation_tier_counts": {
+    "standard": 10193,
+    "unseen_city": 1447,
+    "missing_feature": 360
+  },
+  "validation_envelope_counts": {
+    "OK": 12000
+  },
+  "december_min_usd": 844.23,
+  "december_min_date": "2025-12-01",
+  "december_max_usd": 884.05,
+  "december_max_date": "2025-12-31"
+}
