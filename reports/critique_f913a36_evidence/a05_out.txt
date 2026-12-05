@@ -33,17 +33,17 @@ rpm_lookup           -5.754 -0.630  0.472 -0.719
 
 ==============================================================================================================
 2. PAIRED DAY-BLOCK BOOTSTRAP: each config minus final_hybrid (mean-of-4-fold RMSE, pooled MAPE)
-hybrid_one_seed          dRMSE=$  +0.17 [95% CI   +0.11,   +0.23]   dMAPE=+0.0051pp [95% CI +0.0037, +0.0064]   P(worse than final)=1.000
-hybrid_no_hav_terms      dRMSE=$  +0.27 [95% CI   +0.18,   +0.37]   dMAPE=+0.0034pp [95% CI +0.0013, +0.0053]   P(worse than final)=1.000
-ridge_tps_eb             dRMSE=$  +2.05 [95% CI   +1.80,   +2.31]   dMAPE=+0.0358pp [95% CI +0.0313, +0.0405]   P(worse than final)=1.000
-hybrid_no_lane_eb        dRMSE=$  +3.33 [95% CI   +3.12,   +3.53]   dMAPE=+0.1029pp [95% CI +0.0983, +0.1075]   P(worse than final)=1.000
-ridge_no_tps_no_eb       dRMSE=$  +7.47 [95% CI   +7.10,   +7.85]   dMAPE=+0.1947pp [95% CI +0.1868, +0.2026]   P(worse than final)=1.000
-ridge_tps_no_eb          dRMSE=$  +7.47 [95% CI   +7.09,   +7.88]   dMAPE=+0.1949pp [95% CI +0.1872, +0.2023]   P(worse than final)=1.000
-hybrid_no_trend_harm     dRMSE=$ +18.09 [95% CI  +16.64,  +19.56]   dMAPE=+0.6137pp [95% CI +0.5586, +0.6684]   P(worse than final)=1.000
-hgb_only                 dRMSE=$ +24.95 [95% CI  +23.37,  +26.52]   dMAPE=+0.7931pp [95% CI +0.7409, +0.8480]   P(worse than final)=1.000
-ols_7feat                dRMSE=$ +57.45 [95% CI  +54.34,  +60.43]   dMAPE=+2.0878pp [95% CI +1.9954, +2.1788]   P(worse than final)=1.000
-hybrid_no_eoq            dRMSE=$ +83.35 [95% CI  +76.88,  +89.38]   dMAPE=+2.7768pp [95% CI +2.5222, +3.0221]   P(worse than final)=1.000
-rpm_lookup               dRMSE=$ +89.37 [95% CI  +86.37,  +92.25]   dMAPE=+3.0809pp [95% CI +2.9924, +3.1714]   P(worse than final)=1.000
+hybrid_one_seed          dRMSE=$  +0.17 [95% CI   +0.12,   +0.23]   dMAPE=+0.0050pp [95% CI +0.0037, +0.0063]   P(worse than final)=1.000
+hybrid_no_hav_terms      dRMSE=$  +0.27 [95% CI   +0.18,   +0.36]   dMAPE=+0.0034pp [95% CI +0.0014, +0.0055]   P(worse than final)=1.000
+ridge_tps_eb             dRMSE=$  +2.05 [95% CI   +1.75,   +2.38]   dMAPE=+0.0358pp [95% CI +0.0308, +0.0408]   P(worse than final)=1.000
+hybrid_no_lane_eb        dRMSE=$  +3.33 [95% CI   +3.08,   +3.58]   dMAPE=+0.1028pp [95% CI +0.0975, +0.1079]   P(worse than final)=1.000
+ridge_no_tps_no_eb       dRMSE=$  +7.47 [95% CI   +7.00,   +7.96]   dMAPE=+0.1948pp [95% CI +0.1861, +0.2039]   P(worse than final)=1.000
+ridge_tps_no_eb          dRMSE=$  +7.47 [95% CI   +7.00,   +7.96]   dMAPE=+0.1948pp [95% CI +0.1861, +0.2039]   P(worse than final)=1.000
+hybrid_no_trend_harm     dRMSE=$ +18.09 [95% CI  +17.13,  +19.07]   dMAPE=+0.6131pp [95% CI +0.5854, +0.6425]   P(worse than final)=1.000
+hgb_only                 dRMSE=$ +24.97 [95% CI  +23.97,  +25.93]   dMAPE=+0.7930pp [95% CI +0.7625, +0.8225]   P(worse than final)=1.000
+ols_7feat                dRMSE=$ +57.50 [95% CI  +54.97,  +60.17]   dMAPE=+2.0889pp [95% CI +2.0252, +2.1576]   P(worse than final)=1.000
+hybrid_no_eoq            dRMSE=$ +83.45 [95% CI  +80.22,  +86.64]   dMAPE=+2.7753pp [95% CI +2.6615, +2.9012]   P(worse than final)=1.000
+rpm_lookup               dRMSE=$ +89.36 [95% CI  +86.58,  +92.19]   dMAPE=+3.0795pp [95% CI +3.0004, +3.1610]   P(worse than final)=1.000
 
 ==============================================================================================================
 3. SYSTEMATIC BIAS OVER THE FORECAST HORIZON (final_hybrid) - a level error that does not average out across loads
@@ -151,14 +151,14 @@ weight-status mix CV test rows: {'normal': 96.35, 'at 47.5k cap': 2.49, 'missing
 MAPE reweighted to validation weight-status mix: 1.2653% (vs 1.2580% in CV)
 
 ==============================================================================================================
-6. MODEL-FREE NOISE FLOOR from same-lane / same-day / same-equipment load pairs (city, market and calendar effects cancel)
-pairs=454  residual SD of pair differences=2.057%  -> per-load noise sigma = SD/sqrt(2) = 1.454%  (robust MAD-based: 1.425%)
-   implied floor: MAPE >= 1.160%  ; final_hybrid out-of-time logSD = 1.566%, MAPE = 1.258%
+6. CONDITIONAL RESIDUAL SPREAD from same-lane / same-day / same-equipment load pairs (city, market and calendar effects cancel)
+pairs=454  residual SD of pair differences=2.057%  -> per-load proxy under iid pair errors = SD/sqrt(2) = 1.454%  (robust MAD-based: 1.425%)
+   Gaussian small-error MAPE approximation = 1.160%  ; final_hybrid out-of-time logSD = 1.566%, MAPE = 1.258%
    pair-regression coefs: dlog(rate)/dlog(dist)=0.932 (+-0.0136*log d), d/d(mi row-level)=0.1605
-   share of final_hybrid error variance above the floor: 13.8%
+   descriptive variance difference versus paired proxy (different samples): 13.8%
 
 ==============================================================================================================
-7. PREDICTION INTERVALS: split-conformal on earlier out-of-time folds -> coverage on the last fold (Sep-Oct)
+7. PREDICTION INTERVALS: empirical transfer of residual quantiles from earlier fitted models -> coverage on the last fold (Sep-Oct)
 nominal 50%: half-width = +/-1.09% of quote  -> empirical coverage on F4 = 52.30%  (calibration n=19109, test n=9379)
 nominal 80%: half-width = +/-2.10% of quote  -> empirical coverage on F4 = 83.11%  (calibration n=19109, test n=9379)
 nominal 90%: half-width = +/-2.71% of quote  -> empirical coverage on F4 = 91.97%  (calibration n=19109, test n=9379)
@@ -201,7 +201,7 @@ lane_bucket
 
 same global band applied to rows touching held-out cities (models never saw those cities):
    ST_hull_edge  unseen rows n= 1898 MAPE=1.498% bias=+0.076% RMSE=$ 66.05 cov80= 73.6% cov90= 85.0% | seen rows MAPE=1.227% RMSE=$ 38.44 cov90= 91.8%
-   ST_orig       unseen rows n= 1844 MAPE=1.451% bias=-0.240% RMSE=$ 56.56 cov80= 75.4% cov90= 86.4% | seen rows MAPE=1.209% RMSE=$ 39.12 cov90= 92.3%
+   ST_orig       unseen rows n= 1844 MAPE=1.451% bias=-0.240% RMSE=$ 56.56 cov80= 75.4% cov90= 86.4% | seen rows MAPE=1.209% RMSE=$ 39.12 cov90= 92.2%
    ST_rand1      unseen rows n= 1936 MAPE=1.455% bias=-0.139% RMSE=$ 56.39 cov80= 74.9% cov90= 86.2% | seen rows MAPE=1.209% RMSE=$ 39.26 cov90= 92.0%
    ST_rand2      unseen rows n= 2656 MAPE=1.519% bias=+0.086% RMSE=$ 47.02 cov80= 75.0% cov90= 85.7% | seen rows MAPE=1.213% RMSE=$ 41.60 cov90= 92.3%
    ST_rand3      unseen rows n= 2802 MAPE=1.432% bias=-0.180% RMSE=$ 42.53 cov80= 76.5% cov90= 86.0% | seen rows MAPE=1.224% RMSE=$ 43.50 cov90= 91.9%

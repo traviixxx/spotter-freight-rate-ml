@@ -1,15 +1,15 @@
 ====================================================================================================
 1. STRUCTURAL MODEL WITH BETTER REGULARISATION vs HYBRID (4 temporal folds, their protocol)
 ridge a=1.0 k=6 (as committed)         mean RMSE=$ 45.20 MAPE=1.2933% folds=[53.14 42.64 42.15 42.85] bias=[-0.68  0.12 -0.27 -0.24] | MAPE d<300mi=1.433% d>=300mi=1.281% | fit 0.6s total (1s wall)
-ridge a=0.1 k=6                        mean RMSE=$ 44.05 MAPE=1.2736% folds=[52.7  41.59 40.66 41.26] bias=[-0.73  0.21 -0.22 -0.14] | MAPE d<300mi=1.334% d>=300mi=1.268% | fit 0.5s total (1s wall)
+ridge a=0.1 k=6                        mean RMSE=$ 44.05 MAPE=1.2736% folds=[52.7  41.59 40.66 41.26] bias=[-0.73  0.21 -0.22 -0.14] | MAPE d<300mi=1.334% d>=300mi=1.268% | fit 0.6s total (1s wall)
 ridge a=0.1 k=3                        mean RMSE=$ 43.64 MAPE=1.2595% folds=[52.33 41.1  40.24 40.88] bias=[-0.73  0.21 -0.22 -0.15] | MAPE d<300mi=1.317% d>=300mi=1.254% | fit 0.5s total (1s wall)
 ridge a=0.1 k=2                        mean RMSE=$ 43.61 MAPE=1.2576% folds=[52.35 41.06 40.21 40.85] bias=[-0.73  0.21 -0.22 -0.15] | MAPE d<300mi=1.313% d>=300mi=1.253% | fit 0.5s total (1s wall)
 ridge a=0.03 k=3                       mean RMSE=$ 43.73 MAPE=1.2619% folds=[52.88 41.08 40.17 40.8 ] bias=[-0.76  0.21 -0.22 -0.14] | MAPE d<300mi=1.307% d>=300mi=1.258% | fit 0.5s total (1s wall)
-HYBRID a=1.0 k=6 (as committed)        mean RMSE=$ 43.15 MAPE=1.2576% folds=[48.93 41.14 41.07 41.46] bias=[-0.63  0.14 -0.32 -0.15] | MAPE d<300mi=1.332% d>=300mi=1.251% | fit 58.5s total (59s wall)
-HYBRID a=0.1 k=6                       mean RMSE=$ 43.34 MAPE=1.2576% folds=[50.47 41.28 40.58 41.02] bias=[-0.71  0.23 -0.25 -0.09] | MAPE d<300mi=1.293% d>=300mi=1.255% | fit 46.1s total (47s wall)
-HYBRID a=0.1 k=3                       mean RMSE=$ 43.24 MAPE=1.2520% folds=[50.3  41.21 40.49 40.96] bias=[-0.71  0.23 -0.25 -0.09] | MAPE d<300mi=1.287% d>=300mi=1.249% | fit 53.0s total (53s wall)
-   paired day-block bootstrap: [ridge a=0.1 k=3] minus [HYBRID a=1.0 k=6 (as committed)] = $+0.49 [95% CI +0.27, +0.71]
-   paired day-block bootstrap: [HYBRID a=0.1 k=3] minus [HYBRID a=1.0 k=6 (as committed)] = $+0.09 [95% CI -0.04, +0.23]
+HYBRID a=1.0 k=6 (as committed)        mean RMSE=$ 43.15 MAPE=1.2576% folds=[48.93 41.14 41.07 41.46] bias=[-0.63  0.14 -0.32 -0.15] | MAPE d<300mi=1.332% d>=300mi=1.251% | fit 30.3s total (31s wall)
+HYBRID a=0.1 k=6                       mean RMSE=$ 43.34 MAPE=1.2576% folds=[50.47 41.28 40.58 41.02] bias=[-0.71  0.23 -0.25 -0.09] | MAPE d<300mi=1.293% d>=300mi=1.255% | fit 23.9s total (25s wall)
+HYBRID a=0.1 k=3                       mean RMSE=$ 43.24 MAPE=1.2520% folds=[50.3  41.21 40.49 40.96] bias=[-0.71  0.23 -0.25 -0.09] | MAPE d<300mi=1.287% d>=300mi=1.249% | fit 20.1s total (21s wall)
+   paired day-block bootstrap: [ridge a=0.1 k=3] minus [HYBRID a=1.0 k=6 (as committed)] = $+0.49 [95% CI +0.28, +0.71]
+   paired day-block bootstrap: [HYBRID a=0.1 k=3] minus [HYBRID a=1.0 k=6 (as committed)] = $+0.09 [95% CI -0.04, +0.22]
 
 ====================================================================================================
 2. ONLINE LEVEL RECALIBRATION: correct today's quotes by the mean log-residual of recent realised loads
@@ -60,7 +60,11 @@ random noise (sigma 1.57% per load) on the book total: 1 SD = $4,790 = 0.017% of
 4. GROUP-CONDITIONAL (MONDRIAN) CONFORMAL HALF-WIDTHS from out-of-time residuals (F1+F2 calibrate, F4 test)
    tier=standard        nominal 80%: half-width +/-2.10%  coverage on F4 = 83.3%  (cal n=18999, test n=9314)
    tier=standard        nominal 90%: half-width +/-2.71%  coverage on F4 = 92.1%  (cal n=18999, test n=9314)
-   tier=weight missing  nominal 80%: half-width +/-3.34%  coverage on F4 = 67.7%  (cal n=110, test n=65)
+   tier=weight missing  nominal 80%: half-width +/-3.33%  coverage on F4 = 67.7%  (cal n=110, test n=65)
    tier=weight missing  nominal 90%: half-width +/-4.43%  coverage on F4 = 87.7%  (cal n=110, test n=65)
-   tier=new city        nominal 80%: half-width +/-2.32%  coverage on other holdout designs = {'ST_orig': 79.7, 'ST_hull_edge': 77.7, 'ST_rand4': 80.4, 'ST_rand5': 76.4}
-   tier=new city        nominal 90%: half-width +/-3.06%  coverage on other holdout designs = {'ST_orig': 90.1, 'ST_hull_edge': 89.2, 'ST_rand4': 90.4, 'ST_rand5': 88.1}
+   legacy overlap with ST_orig: 1174/1844 test IDs also used for calibration
+   legacy overlap with ST_hull_edge: 1213/1898 test IDs also used for calibration
+   legacy overlap with ST_rand4: 1760/2901 test IDs also used for calibration
+   legacy overlap with ST_rand5: 1081/2042 test IDs also used for calibration
+   tier=new city nominal 80%: upper width 2.34%  coverage 361/458 = 78.8% (September cal n=425, October test n=458)
+   tier=new city nominal 90%: upper width 2.89%  coverage 398/458 = 86.9% (September cal n=425, October test n=458)

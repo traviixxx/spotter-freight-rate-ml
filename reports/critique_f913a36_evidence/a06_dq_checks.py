@@ -1,4 +1,4 @@
-"""DataOps checks: audit the label-outlier filter with an independent signal, test a scale-free filter,
+"""DataOps checks: audit the label-outlier filter against a target proxy, test a scale-free filter,
 quantify staleness of market_index, duplicated constants, and DQ-rate drift."""
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ tr["rpm"] = tr.posted_rate / tr.distance
 band = (tr.rpm > 1.30) & (tr.rpm < 3.80)
 
 print("=" * 100)
-print("1. INDEPENDENT AUDIT OF THE RPM-BAND FILTER USING quote_signal (9 'leak' months)")
+print("1. AGREEMENT OF THE RPM-BAND FILTER USING quote_signal (9 'leak' months)")
 leak_months = [1, 2, 3, 4, 5, 6, 7, 9, 10]
 tp = fp = fn = tn = 0
 worst_inband = []
@@ -41,9 +41,9 @@ for m in leak_months:
     tp += int((flagged & disagree).sum()); fp += int((flagged & ~disagree).sum())
     fn += int((~flagged & disagree).sum()); tn += int((~flagged & ~disagree).sum())
     worst_inband.append(float(z[~flagged].abs().max()))
-print(f"rows flagged by RPM band AND contradicted by quote_signal (true corruptions): {tp}")
-print(f"rows flagged by RPM band but consistent with quote_signal (false positives):  {fp}")
-print(f"rows inside the band but contradicted by quote_signal (missed corruptions):   {fn}")
+print(f"rows flagged by RPM band AND contradicted by quote_signal (proxy agreement): {tp}")
+print(f"rows flagged by RPM band but consistent with quote_signal (proxy disagreement):  {fp}")
+print(f"rows inside the band but contradicted by quote_signal (proxy disagreement):   {fn}")
 print(f"rows inside the band and consistent:                                          {tn}")
 print("largest in-band |z| per leak month:", np.round(worst_inband, 2))
 aug = tr[tr.month == 8]
@@ -98,14 +98,22 @@ print("weekly rate in validation (%):", (v.groupby(v.dt.dt.isocalendar().week).a
 print("\n" + "=" * 100)
 print("5. HOW MUCH DOES A STALE market_index COST? (elasticity ~0.20 log-rate per index unit)")
 allmi = pd.concat([tr[["dt", "market_index"]], va[["dt", "market_index"]]])
-daily = allmi.groupby("dt").market_index.mean()
+daily = allmi.groupby("dt").market_index.mean().asfreq("D")
+cutoff = tr.dt.max()
+future = daily.loc[va.dt.min():va.dt.max()]
+history = daily.loc[:cutoff]
+assert history.index.max() < future.index.min()
+dow = history.groupby(history.index.dayofweek).mean()
+print(f"   weekday levels fit through {cutoff.date()}, evaluated {future.index.min().date()} to {future.index.max().date()}")
 for lag in (1, 2, 3, 7):
-    d = (daily - daily.shift(lag)).dropna()
-    print(f"   using the index from D-{lag}: index error mean |.|={d.abs().mean():.4f} p95={d.abs().quantile(.95):.4f} max={d.abs().max():.4f}  -> quote error mean |.|={d.abs().mean() * 0.2 * 100:.2f}% p95={d.abs().quantile(.95) * 0.2 * 100:.2f}% max={d.abs().max() * 0.2 * 100:.2f}%")
-dow = daily.groupby(daily.index.dayofweek).mean()
-adj = (daily.shift(1) + (dow.reindex(daily.index.dayofweek).values - dow.reindex(daily.index.dayofweek - 1 if False else ((daily.index.dayofweek - 1) % 7)).values))
-e = (daily - adj).dropna()
-print(f"   D-1 index + day-of-week adjustment: index error mean |.|={e.abs().mean():.4f} p95={e.abs().quantile(.95):.4f}  -> quote error mean |.|={e.abs().mean() * 0.2 * 100:.2f}% p95={e.abs().quantile(.95) * 0.2 * 100:.2f}%")
+    prior = daily.shift(lag).reindex(future.index)
+    delta = (future - prior).abs().dropna()
+    print(f"   D-{lag} n={len(delta)} index MAE={delta.mean():.4f} p95={delta.quantile(.95):.4f} -> mean/p95/max log-price sensitivity (%, coefficient 0.20): {20 * delta.mean():.3f}/{20 * delta.quantile(.95):.3f}/{20 * delta.max():.3f}")
+weekday = future.index.dayofweek
+adjustment = dow.reindex(weekday).to_numpy() - dow.reindex((weekday - 1) % 7).to_numpy()
+adjusted = daily.shift(1).reindex(future.index) + adjustment
+delta = (future - adjusted).abs().dropna()
+print(f"   adjusted D-1 n={len(delta)} index MAE={delta.mean():.4f} p95={delta.quantile(.95):.4f} -> mean/p95/max log-price sensitivity (%): {20 * delta.mean():.3f}/{20 * delta.quantile(.95):.3f}/{20 * delta.max():.3f}")
 within = allmi.groupby("dt").market_index.std().mean()
 print(f"   for comparison: row-level reading noise within a day SD={within:.4f} -> {within * 0.12 * 100:.2f}% of quote via the row-level coefficient (0.12)")
 

@@ -1,8 +1,8 @@
 ====================================================================================================
-1. INDEPENDENT AUDIT OF THE RPM-BAND FILTER USING quote_signal (9 'leak' months)
-rows flagged by RPM band AND contradicted by quote_signal (true corruptions): 609
-rows flagged by RPM band but consistent with quote_signal (false positives):  0
-rows inside the band but contradicted by quote_signal (missed corruptions):   0
+1. AGREEMENT OF THE RPM-BAND FILTER USING quote_signal (9 'leak' months)
+rows flagged by RPM band AND contradicted by quote_signal (proxy agreement): 609
+rows flagged by RPM band but consistent with quote_signal (proxy disagreement):  0
+rows inside the band but contradicted by quote_signal (proxy disagreement):   0
 rows inside the band and consistent:                                          42632
 largest in-band |z| per leak month: [3.75 3.97 3.7  3.66 3.88 3.61 3.64 4.11 3.7 ]
 August (no quote_signal relationship): 68 rows flagged by the band cannot be audited this way
@@ -45,11 +45,12 @@ weekly rate in validation (%): {np.uint32(1): 4.04, np.uint32(44): 3.72, np.uint
 
 ====================================================================================================
 5. HOW MUCH DOES A STALE market_index COST? (elasticity ~0.20 log-rate per index unit)
-   using the index from D-1: index error mean |.|=0.0564 p95=0.0874 max=0.2208  -> quote error mean |.|=1.13% p95=1.75% max=4.42%
-   using the index from D-2: index error mean |.|=0.1013 p95=0.1586 max=0.3082  -> quote error mean |.|=2.03% p95=3.17% max=6.16%
-   using the index from D-3: index error mean |.|=0.1263 p95=0.1980 max=0.3739  -> quote error mean |.|=2.53% p95=3.96% max=7.48%
-   using the index from D-7: index error mean |.|=0.0205 p95=0.1120 max=0.1886  -> quote error mean |.|=0.41% p95=2.24% max=3.77%
-   D-1 index + day-of-week adjustment: index error mean |.|=0.0040 p95=0.0071  -> quote error mean |.|=0.08% p95=0.14%
+   weekday levels fit through 2025-10-31, evaluated 2025-11-01 to 2025-12-31
+   D-1 n=61 index MAE=0.0561 p95=0.0871 -> mean/p95/max log-price sensitivity (%, coefficient 0.20): 1.122/1.743/1.761
+   D-2 n=61 index MAE=0.1007 p95=0.1576 -> mean/p95/max log-price sensitivity (%, coefficient 0.20): 2.015/3.152/3.183
+   D-3 n=61 index MAE=0.1245 p95=0.1961 -> mean/p95/max log-price sensitivity (%, coefficient 0.20): 2.489/3.922/3.980
+   D-7 n=61 index MAE=0.0062 p95=0.0126 -> mean/p95/max log-price sensitivity (%, coefficient 0.20): 0.125/0.252/0.278
+   adjusted D-1 n=61 index MAE=0.0026 p95=0.0047 -> mean/p95/max log-price sensitivity (%): 0.052/0.094/0.124
    for comparison: row-level reading noise within a day SD=0.0249 -> 0.30% of quote via the row-level coefficient (0.12)
 
 ====================================================================================================

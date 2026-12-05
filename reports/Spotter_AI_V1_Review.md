@@ -2,6 +2,8 @@
 
 **Giữ mô hình hybrid làm chuẩn so sánh. Ưu tiên sửa cách lấy dữ liệu thị trường, bổ sung Data Quality Gate và kiểm định theo đúng luồng báo giá trước khi đưa model lên API.** Khi cần phục vụ báo giá online, triển khai Model Service độc lập, tách Dashboard và giữ bộ quy tắc thị trường trong backend báo giá ở giai đoạn đầu. Mạng nơ-ron hiện chỉ nên là phương án thử nghiệm.
 
+Bản kiểm định `87debaa` bổ sung kết quả về độ phủ cho thành phố mới, so sánh Ridge với hybrid và thử enrichment index trên giá đăng. [Đọc phản biện và quyết định cập nhật](Spotter_AI_Review_87debaa.md)
+
 ## V1 làm tốt gì và bằng chứng còn thiếu ở đâu
 
 V1 loại `quote_signal` khỏi mô hình mặc định, sửa một số lỗi dữ liệu, dùng validation theo thời gian và kiểm tra riêng các thành phố bị giữ lại khỏi tập huấn luyện. Trên bốn cửa sổ của tập development, hybrid đạt RMSE trung bình **43,15 USD** so với **45,20 USD** của Structural Ridge + TPS + Lane EB, giảm 4,5%. Trên nhóm thành phố được giữ lại, RMSE giảm 6,1%, từ **60,24 USD** xuống **56,56 USD**. Mô hình Ridge đơn giản hơn là một đối chứng mạnh khi đánh giá giá trị của phần residual GBDT. [Kết quả v1](validation_metrics.json)

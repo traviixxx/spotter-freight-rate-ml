@@ -1,6 +1,6 @@
 # Đánh giá và phản biện giải pháp Spotter AI tại commit `f913a36`
 
-**Phạm vi.** Tài liệu đánh giá mã nguồn, model và báo cáo tại commit `f913a36f7a67c39482a774696b4cc059224f3bef` ("Complete Spotter AI Freight Rate Prediction ML Assessment") theo bốn trục: MLOps, DataOps, Thuật toán và Giải thuật. Tiêu chí xuyên suốt là chất lượng của sản phẩm cuối: mức giá đưa cho Salesman.
+**Phạm vi.** Tài liệu đánh giá mã nguồn, model và báo cáo tại commit `f913a36f7a67c39482a774696b4cc059224f3bef` ("Complete Spotter AI Freight Rate Prediction ML Assessment") theo bốn trục: MLOps, DataOps, Thuật toán và Giải thuật. Tiêu chí xuyên suốt là chất lượng của sản phẩm cuối: mức giá đưa cho Salesman. Bản cập nhật kiểm tra lại bằng chứng ở commit `87debaa` và các quyết định cho pipeline báo giá. [Phản biện và kết quả chạy lại](Spotter_AI_Review_87debaa.md)
 
 **Cách hiểu hai trục cuối.** "Thuật toán" là mô hình học máy cùng cách huấn luyện và kiểm định, tức là cách tạo ra con số dự báo. "Giải thuật" là quy trình biến con số dự báo thành giá chào: định nghĩa mục tiêu, dải giá, chốt chặn, hiệu chỉnh và chính sách báo giá.
 
@@ -16,24 +16,24 @@
 
 Giải pháp mạnh ở đúng chỗ đề bài chấm điểm, và yếu ở chỗ quyết định chất lượng giá khi đến tay Salesman.
 
-- **Độ chính xác điểm đã sát trần của dữ liệu.** Nhiễu không thể giảm, đo độc lập với model từ 454 cặp load cùng tuyến, cùng ngày, cùng loại xe, là σ ≈ 1.45%. Model đạt 1.57% ngoài mẫu (MAPE 1.26%). Về lý thuyết chỉ còn khoảng 14% phương sai sai số có thể cải thiện. Đầu tư thêm vào model (mạng nơ-ron, GBDT lớn hơn) gần như không còn lợi.
+- **Hybrid đạt MAPE 1,26% trên các fold đã lọc RPM.** Độ lệch chuẩn ước tính từ 454 cặp chuyến là 1,45%, so với 1,57% của log-sai số ngoài mẫu. Phép chia cho √2 giả định nhiễu hai chuyến độc lập và cùng phương sai. Chênh lệch phương sai 13,8% phụ thuộc mẫu ghép cặp, biến quan sát và cách hồi quy. Dữ liệu hiện có chưa xác định được trần cải thiện.
 - **Kết quả tái lập hoàn toàn.** Chạy lại lệnh trong README trên bản sao sạch cho file dự báo trùng từng byte và SHA-256 của model trùng với bản đã commit.
-- **Giá đến tay Salesman vẫn có thể sai lớn, vì các lý do nằm ngoài độ chính xác trung bình.** Ba báo giá trong file đã nộp thấp hơn khoảng 24% so với giá của load tương đương. Từ 01/01, mọi báo giá sẽ rơi 9% qua đêm. Đầu vào sai được định giá mà không cảnh báo. Sai số hệ thống lớn dần theo thời gian kể từ mốc train.
-- **Độ phức tạp của model chưa được chứng minh.** Mô hình tuyến tính có sẵn trong repo, sau khi chỉnh hai siêu tham số, đạt MAPE bằng hybrid (1.260% so với 1.258%), ngang hoặc tốt hơn hybrid ở 3 trên 4 fold và train nhanh hơn khoảng 100 lần.
+- **Ba báo giá Allentown ↔ New York cần duyệt hình học.** Chúng thấp hơn 23,5–23,8% so với dự báo của biến thể bỏ hai thành phần khoảng cách chim bay. Giá chốt cho ba chuyến chưa có. Kiểm tra riêng một chuyến Dry Van với index và thứ cố định cho thấy mức giảm 9,04% qua giao năm. Mức giảm thực tế phụ thuộc loại xe, lịch và thị trường.
+- **Độ phức tạp của model chưa được chứng minh.** Mô hình tuyến tính có sẵn trong repo, sau khi chỉnh hai siêu tham số, đạt MAPE bằng hybrid (1.260% so với 1.258%), ngang hoặc tốt hơn hybrid ở 3 trên 4 fold và fit bốn fold nhanh hơn nhiều trên máy thử nghiệm (xem T2).
 - **Ba việc đáng làm nhất**, theo thứ tự: (1) chốt chặn giá và sửa hai lỗi cấu trúc của tầng tuyến tính; (2) trả dải giá theo nhóm tin cậy và hiệu chỉnh mức giá bằng dữ liệu thực tế quay về; (3) đặt hợp đồng dữ liệu cho đầu vào và cho `market_index`.
 
 ### Tác động đo được lên giá cho Salesman
 
-| # | Vấn đề | Trục | Mức sai giá đo được | Báo giá bị ảnh hưởng | Mục |
+| # | Vấn đề | Trục | Đại lượng đo hoặc ước tính | Báo giá bị ảnh hưởng | Mục |
 |---|---|---|---|---|---|
-| 1 | "Xu hướng" mã hoá bằng ngày-trong-năm | Thuật toán | −9.04% qua đêm 31/12 → 01/01 | Mọi báo giá sau 31/12 | T3 |
+| 1 | "Xu hướng" mã hoá bằng ngày-trong-năm | Thuật toán | −9.04% qua đêm 31/12 → 01/01 | Một chuyến Dry Van thử nghiệm ở giao năm | T3 |
 | 2 | Đầu vào sai vẫn ra giá | DataOps | Loại xe lạ: −7% đến −11%; index sai đơn vị: ×2.6; `distance=0`: $0 | Mọi request lỗi | D3 |
-| 3 | Tầng tuyến tính ngoại suy sai khi hình học bất thường | Thuật toán | −24% | 3 trên 12,000 báo giá đã nộp | T1 |
-| 4 | `market_index` cũ hoặc thiếu | DataOps | Index trễ 1 ngày: 1.13% trung bình, p95 1.75%. Bộ dự báo dự phòng: 0.4% đến 9% tuỳ mốc train | Mọi báo giá online | D4, M2 |
+| 3 | Tầng tuyến tính ngoại suy sai khi hình học bất thường | Thuật toán | −23,5 đến −23,8% so với biến thể bỏ hai feature | 3 trên 12,000 báo giá đã nộp | T1 |
+| 4 | `market_index` cũ hoặc thiếu | DataOps | Độ nhạy quy đổi từ index D−1 trong tháng 11–12 khoảng 1,12% trung bình và 1,74% ở p95. Bộ dự báo dự phòng: 0.4% đến 9% tuỳ mốc train | Mọi báo giá online | D4, M2 |
 | 5 | Sai số hệ thống tăng theo horizon | Giải thuật | −0.03% tuần 1 → −0.50% tuần 9 | Toàn bộ sổ giá, cùng chiều: $87K ở 0.3%, $261K ở 0.9% trên $29M | G4 |
 | 6 | Thiếu `weight` | DataOps, Giải thuật | MAPE 2.20% so với 1.25%; 28% số báo giá lệch trên 3% | 165 load validation | G5 |
-| 7 | Không có dải giá và mức tin cậy | Giải thuật | Dải 90% thực tế: ±2.7%, ±3.1% với thành phố mới, ±4.4% khi thiếu weight | Mọi báo giá | G2 |
-| 8 | Độ phức tạp không tạo giá trị | Thuật toán, MLOps | 0 (không đổi chất lượng) | Không | T2, T4 |
+| 7 | Thiếu dải dự báo theo nhóm | Giải thuật | Dải danh nghĩa 90% phủ 92,1% nhóm chuẩn, 86,9% nhóm thành phố mới và 87,7% nhóm thiếu tải trọng trong các phép thử ở G2 | Nhóm tương ứng | G2 |
+| 8 | Chi phí fit và sai số của Ridge | Thuật toán, MLOps | Ridge đã chỉnh có RMSE cao hơn hybrid 0,49 USD/chuyến trung bình bốn fold | Các fold thời gian | T2, T4 |
 
 ---
 
@@ -43,20 +43,20 @@ Giải pháp mạnh ở đúng chỗ đề bài chấm điểm, và yếu ở ch
 |---|---|---|
 | RMSE trung bình 4 fold $43.15, MAPE 1.26% | README, `validation_metrics.json` | **Đúng.** Tái lập chính xác: 48.93 / 41.14 / 41.07 / 41.46 |
 | Kết quả nộp tái lập được | README | **Đúng.** File dự báo trùng từng byte, SHA model trùng |
-| 677 nhãn hỏng (1.4%) | Báo cáo | **Đúng.** 337 thấp + 340 cao. Kiểm toán độc lập: 609/609 đúng, 0 báo nhầm, 0 bỏ sót (mục 4) |
+| 677 nhãn bị lọc RPM (1,4%) | Báo cáo | 337 thấp và 340 cao. Trong chín tháng, 609/609 cờ trùng với phép đối soát qua `quote_signal`. Tháng 8 còn 68 dòng cần nguồn xác minh. |
 | "Two-stage denoising" | Báo cáo, `model.py` | **Tầng 2 gần như vô tác dụng.** Lọc MAD chỉ loại thêm 1 dòng trong 48,000 |
 | `quote_signal` tương quan +0.48 / −0.47 với RPM | README, báo cáo | **Đánh giá thấp.** Trên dòng nhãn sạch là ±0.993 đến ±0.997: nó là bản sao của nhãn (D1) |
-| `quote_signal` thành nhiễu trong validation, `r = +0.01` với RPM | README | **Kết luận đúng, con số không tính được như mô tả.** Validation không có `posted_rate` nên không có RPM thật. Với RPM dự báo, tương quan là −0.009; +0.01 trùng với tương quan giữa `quote_signal` và `distance` (0.011) |
+| `quote_signal` và RPM thật trong validation | README | Validation thiếu nhãn giá nên chưa đo được tương quan với RPM thật. Tương quan với RPM dự báo là −0,009 và với khoảng cách là +0,011. |
 | `abs(weight)` sửa đúng weight âm | Báo cáo | **Đúng.** MAPE 1.28% so với 1.25% của dòng bình thường |
 | Điền `market_index` thiếu bằng trung bình ngày | Báo cáo | **Đúng.** MAPE 1.27% so với 1.26% |
 | Leave-one-city-out R² 95.4% / 97.6% | Báo cáo | **Không có code tính.** Tôi tính lại được 95.9% / 98.0% |
 | RMSE thành phố chưa thấy $56.56 | `validation_metrics.json` | **Đúng cho một thiết kế.** Qua 7 thiết kế: $42.53 đến $66.05; MAPE ổn định 1.43% đến 1.56% |
-| Hybrid ($43.15) tốt hơn "Structural Ridge + TPS + LaneEB" ($45.20) | Bảng so sánh model trong báo cáo, `validation_metrics.json` | **Chỉ đúng với cấu hình đã commit** (chênh 4.5%). Còn 1.1% khi tầng tuyến tính được chỉnh đúng, và khi đó mô hình tuyến tính ngang hoặc tốt hơn ở 3/4 fold (T2) |
+| Hybrid và Structural Ridge + TPS + Lane EB | Bảng so sánh model và `validation_metrics.json` | RMSE trung bình là 43,15 USD với hybrid, 45,20 USD với Ridge gốc và 43,64 USD với Ridge đã chỉnh. Thứ hạng từng fold có thay đổi (T2). |
 | "Duan's smearing bias correction" | README | **Vô tác dụng.** Hệ số là 1.00011 |
 | "Empirical Bayes (James–Stein)" | README | **Không ước lượng từ dữ liệu.** `k=6.0` viết cứng; giá trị ước lượng được là khoảng 2.9 |
-| Trend và EOQ ramp là cần thiết | Báo cáo | **Đúng.** Bỏ trend: RMSE +$18.09. Bỏ EOQ: +$83.35 |
+| Vai trò của các biến lịch ở tầng tuyến tính | Báo cáo | Bỏ cả trend và hai harmonic làm RMSE tăng 18,09 USD. Bỏ nhóm biến cuối quý ở tầng tuyến tính làm RMSE tăng 83,45 USD. Tầng cây vẫn nhận feature lịch. |
 | "$847.84 (Dec 7 weekend trough)" | Báo cáo PDF | **Sai.** $847.84 là giá ngày 01/12; ngày 07/12 là $850.65 |
-| Dải dự báo "$154.67–$7,151.16" | Báo cáo PDF | **$154.67 là báo giá lỗi** (thấp 24%), được in như giá trị nhỏ nhất bình thường |
+| Dải dự báo "$154.67–$7,151.16" | Báo cáo PDF | **$154.67 là báo giá nằm dưới dải RPM lịch sử**, được in như giá trị nhỏ nhất bình thường |
 | "raw temporal MAE … to $85.0+" | Báo cáo PDF | **Lệch với bảng cùng trang**: $84.80 |
 | "$69" và "$96" cho GBDT và Random Forest | `Loom_Walkthrough_Guide.md` | **Lệch với JSON**: $68.12 và $95.14 |
 
@@ -74,7 +74,7 @@ Giải pháp mạnh ở đúng chỗ đề bài chấm điểm, và yếu ở ch
 
 ### M1. Không có test, nên ba lỗi giá lớn đã lọt vào bản nộp
 
-Commit không có file test hay CI nào; `.gitignore` có `.pytest_cache/` nhưng không có test đi kèm. Hệ quả đo được: báo giá $154.67 (thấp 24%) nằm trong file nộp và còn được in trong báo cáo; vách −9.04% ngày 01/01; `distance=0` trả về $0.00. Mỗi lỗi bắt được bằng một test bất biến về giá.
+Commit không có file test hay CI nào; `.gitignore` có `.pytest_cache/` nhưng không có test đi kèm. Hệ quả đo được: báo giá $154.67 nằm dưới dải RPM của nhóm đối chiếu nằm trong file nộp và còn được in trong báo cáo; vách −9.04% ngày 01/01; `distance=0` trả về $0.00. Mỗi lỗi bắt được bằng một test bất biến về giá.
 
 **Đề xuất.** Thêm khoảng 10 test bất biến chạy trong CI: (a) RPM dự báo nằm trong envelope lịch sử theo loại xe và khoảng cách; (b) giá liên tục qua ranh giới năm khi đầu vào không đổi; (c) đầu vào không hợp lệ bị từ chối chứ không được định giá; (d) cùng một load cho cùng một giá bất kể batch.
 
@@ -94,7 +94,7 @@ Mức lệch này nhỏ chỉ vì bộ dự báo tình cờ đúng cho tháng 11
 | 31/08 | tháng 9–10 | −0.127 | −2.55% |
 | 31/10 (artifact đã nộp) | tháng 11–12 | +0.018 | +0.37% |
 
-Biểu đồ tháng 12 dựa hoàn toàn vào bộ dự báo này. Nó đúng (lệch trung bình −0.30% so với khi dùng index thật của tháng 12 trong `validation.csv`) nhưng commit chưa từng kiểm tra điều đó, dù dữ liệu để kiểm tra đã có sẵn.
+Biểu đồ tháng 12 dựa hoàn toàn vào bộ dự báo này. Kết quả lệch trung bình −0.30% so với cấu hình dùng index quan sát tháng 12 trong `validation.csv` nhưng commit chưa từng kiểm tra điều đó, dù dữ liệu để kiểm tra đã có sẵn.
 
 **Đề xuất.** Tách `market_index` thành snapshot theo ngày có phiên bản và truyền vào như một tham số. Model không tự suy ra giá trị này từ batch.
 
@@ -102,7 +102,7 @@ Biểu đồ tháng 12 dựa hoàn toàn vào bộ dự báo này. Nó đúng (l
 
 File joblib là pickle của class `src.model.HybridFreightRateModel`. Nó không ghi mốc train (31/10/2025), hash dữ liệu, git SHA, phiên bản thư viện hay metrics. Nó được tạo bằng scikit-learn 1.9.1: nạp trên phiên bản này không có cảnh báo lệch phiên bản, và train lại trên Python 3.13, numpy 2.5.5 cho file trùng từng byte. Trong khi đó `requirements.txt` chỉ ràng buộc `scikit-learn>=1.5,<2` và không có lock file.
 
-Hai hệ quả trực tiếp cho giá. Model trả giá cho ngày 31/12/2027 ($939.87) mà không cảnh báo. Residual ngoài mẫu bị bỏ sau khi fit, chỉ giữ lại một số vô hướng `smearing_`, nên artifact không thể sinh dải giá.
+Hai hệ quả trực tiếp cho giá. Model trả giá cho ngày 31/12/2027 ($939.87) mà không cảnh báo. Artifact lưu hệ số `smearing_` và chưa lưu phân vị residual để xuất dải giá đã hiệu chuẩn.
 
 **Đề xuất.** Lưu manifest cùng artifact (mốc train, hash dữ liệu, git SHA, phiên bản thư viện, metrics theo nhóm, phân vị residual ngoài mẫu). Từ chối hoặc gắn cờ ngày vượt quá mốc train một khoảng định trước.
 
@@ -112,15 +112,15 @@ Bốn chỗ lệch nằm ở bảng mục 2: "Dec 7" ([generate_report.py L516](
 
 **Đề xuất.** Mọi con số trong README, Loom guide và báo cáo sinh ra từ `validation_metrics.json`. Bổ sung hai dependency và lock file.
 
-### M5. Không có vòng phản hồi, trong khi đây là đòn bẩy lớn nhất còn lại
+### M5. Không có vòng phản hồi, để kiểm tra hiệu chỉnh giá khi nhãn quay về
 
-Sai số hệ thống tăng theo từng tuần sau mốc train (số liệu ở G4). Một phép hiệu chỉnh mức đơn giản, nhân giá hôm nay với trung bình residual của 7 ngày gần nhất, giảm RMSE $1.55 (3.6%). Để so sánh: tầng GBDT đóng góp $2.05 trong cấu hình đã commit và chỉ còn $0.49 khi tầng tuyến tính được chỉnh đúng (T2). Phép hiệu chỉnh cần giá thực tế quay về hệ thống, và commit không có đường nào cho việc đó.
+Sai số hệ thống tăng theo từng tuần sau mốc train (số liệu ở G4). Phép nhân giá hôm nay với exp của trung bình log(giá đăng / giá dự báo) từ 7 ngày gần nhất, giảm RMSE $1.55 (3.6%). Để so sánh: tầng GBDT đóng góp $2.05 trong cấu hình đã commit còn chênh lệch giữa hybrid gốc và Ridge đã chỉnh là $0.49 (T2). Phép hiệu chỉnh cần giá thực tế quay về hệ thống, và commit không có đường nào cho việc đó.
 
 **Đề xuất.** Dựng pipeline đưa giá thực tế về, job hiệu chỉnh mức hằng ngày, và cảnh báo khi |bias 7 ngày| vượt ngưỡng (gợi ý 0.5%).
 
 ### M6. Quy trình chọn model chưa ghi lại và chưa tính chi phí vận hành
 
-Commit không có code hay log tuning; siêu tham số là hằng số trong chữ ký hàm ([model.py L36–40](../src/model.py#L36-L40)). `validation_metrics.json` bị ghi đè mỗi lần chạy, không có run ID. Tiêu chí chọn "RMSE trung bình thấp nhất" bỏ qua chi phí: hybrid cần 58 giây cho 4 fold, mô hình tuyến tính tương đương về chất lượng cần 0.5 giây (T2).
+Commit không có code hay log tuning; siêu tham số là hằng số trong chữ ký hàm ([model.py L36–40](../src/model.py#L36-L40)). `validation_metrics.json` bị ghi đè mỗi lần chạy, không có run ID. Ở lần chạy lại, tổng thời gian fit bốn fold là 30,3 giây với hybrid và 0,5 giây với Ridge đã chỉnh (T2).
 
 **Đề xuất.** Áp dụng champion/challenger với tiêu chí gồm bias theo horizon, độ phủ dải giá, thời gian train và khả năng giải thích, bên cạnh RMSE.
 
@@ -136,12 +136,12 @@ Một dòng có `distance=NaN` hoặc ngày sai định dạng làm cả batch d
 
 **Điểm mạnh đã kiểm chứng.**
 
-- **Bộ lọc nhãn hỏng chính xác tuyệt đối trên phần kiểm toán được.** Dùng `quote_signal` làm nguồn đối soát độc lập trong 9 tháng: cả 609 dòng bị lọc đều là nhãn hỏng thật, không có dòng nào bị lọc nhầm, không có dòng hỏng nào bị bỏ sót. 68 dòng của tháng 8 không kiểm toán được bằng cách này.
+- **Hai quy tắc cùng gắn cờ 609 dòng trong chín tháng.** Quan hệ giữa `quote_signal` và RPM được fit trên chính các dòng trong dải RPM. 68 dòng gắn cờ của tháng 8 nằm ngoài phạm vi đối soát. Cần nhãn có nguồn gốc độc lập để đo tỷ lệ bỏ sót và báo nhầm.
 - **`abs(weight)` là đúng.** Dòng weight âm sau khi sửa có MAPE 1.28%, tương đương 1.25% của dòng bình thường.
 - **Điền `market_index` theo trung bình ngày không làm mất độ chính xác.** MAPE 1.27% so với 1.26%.
 - Dữ liệu không có dòng trùng, không thiếu ngày, toạ độ mỗi thành phố nhất quán giữa train và validation.
 
-### D1. `quote_signal` không phải "feature trôi" mà là bản sao của nhãn
+### D1. `quote_signal` mã hóa gần đúng RPM trong chín tháng có nhãn
 
 Báo cáo mô tả `quote_signal` là feature có tương quan đổi dấu (+0.48 / −0.47). Trên các dòng nhãn sạch, quan hệ đó gần như tất định:
 
@@ -149,18 +149,18 @@ Báo cáo mô tả `quote_signal` là feature có tương quan đổi dấu (+0.
 |---|---|---:|
 | 1, 2, 3, 6, 9 | `quote_signal = rpm`, sai số 0.022 | +0.996 đến +0.997 |
 | 4, 5, 7, 10 | `quote_signal = 4.15 − rpm`, sai số 0.030 | −0.993 đến −0.994 |
-| 8, và toàn bộ validation | Nhiễu: trung bình 2.05, độ lệch chuẩn 0.22 | −0.02 (tháng 8) |
+| 8 | Phân phối gần mức trung bình 2,05, độ lệch chuẩn 0,22 | −0,02. Tháng 11–12 thiếu RPM thực tế để kiểm tra quan hệ này. |
 
 Con số ±0.48 trong báo cáo thấp như vậy vì tương quan được tính khi dữ liệu còn nhãn hỏng. Với chính các dòng nhãn hỏng, `quote_signal` vẫn mã hoá giá gốc: giá suy ra từ nó bằng 1.00 lần giá model dự báo (p5–p95: 0.97–1.03), trong khi nhãn ghi nhận lệch 0.17–0.44 lần hoặc 2.2–5.4 lần.
 
-Quyết định loại bỏ là đúng. Bài học quy trình thì khác với điều báo cáo rút ra. Đây là rò rỉ nhãn qua một trường sinh ra sau khi có kết quả. Phép thử "tương quan có ổn định không" không bắt được loại lỗi này: một trường rò rỉ nhưng ổn định sẽ lọt qua và làm metric đẹp giả tạo.
+Quyết định loại bỏ là đúng. Bài học quy trình thì khác với điều báo cáo rút ra. Quan hệ này là dấu hiệu rò rỉ nhãn. Thời điểm tạo trường cần được xác nhận bằng metadata nguồn. Phép thử "tương quan có ổn định không" không bắt được loại lỗi này: một trường rò rỉ nhưng ổn định sẽ lọt qua và làm metric đẹp giả tạo.
 
 **Đề xuất.**
 
 - Với mọi cột, ghi rõ thời điểm giá trị có sẵn so với thời điểm báo giá trước khi cho phép dùng làm feature.
 - Thêm phép thử "quá tốt để là thật": một cột đơn lẻ giải thích trên 95% phương sai của nhãn trong một lát thời gian thì bị chặn chờ rà soát.
 - Chạy EDA sau bước lọc nhãn, không phải trước.
-- Giữ `quote_signal` trong pipeline chất lượng dữ liệu như nguồn đối soát nhãn độc lập. Chính nó cho phép kiểm toán bộ lọc ở trên.
+- Giữ `quote_signal` ở bước điều tra chất lượng dữ liệu. Lưu nguồn xác minh riêng cho các nhãn được sửa và tiếp tục chặn trường này ở đường dự báo.
 
 ### D2. Bộ lọc nhãn dùng ngưỡng tuyệt đối sẽ tự xoá dữ liệu đúng khi thị trường đi lên
 
@@ -172,7 +172,7 @@ Một phép lọc theo residual không cần ngưỡng tuyệt đối: ngưỡng
 
 Ba điểm phụ: tầng lọc MAD hiện tại chỉ loại thêm 1 dòng; ngưỡng 1.30 / 3.80 bị lặp ở hai file ([train.py L27](../train.py#L27), [model.py L204](../src/model.py#L204)); các dòng bị loại không được ghi lại ở đâu.
 
-**Đề xuất.** Thay ngưỡng tuyệt đối bằng lọc residual. Đặt hằng số ở một nơi. Ghi các dòng bị loại vào bảng quarantine kèm lý do.
+**Đề xuất.** Chạy bộ lọc residual ở chế độ đối chứng, kiểm tra độc lập các dòng hai quy tắc bất đồng và lưu lý do cách ly. Chỉ đổi chính sách loại nhãn sau khi kiểm tra các kỳ thị trường có biến động giá thực.
 
 ### D3. Không có hợp đồng đầu vào: giá trị sai vẫn ra giá
 
@@ -180,7 +180,7 @@ Thử trên một load Flatbed 331 dặm, giá đúng $857.55:
 
 | Đầu vào | Kết quả |
 |---|---|
-| `equipment` = "Step Deck", "Power Only", "dry van" hoặc rỗng | $797.87, tức là được định giá như Dry Van (Reefer thật: $897.21) |
+| `equipment` = "Step Deck", "Power Only", "dry van" hoặc rỗng | $797.87, tức là được định giá như Dry Van (đổi sang Reefer trong phép thử cho $897.21) |
 | `market_index` = 9.0 (sai đơn vị) | $2,251.24, gấp 2.6 lần |
 | `weight` = 480,000 lb (gấp khoảng 10 lần mức trần 47,500 lb trong dữ liệu) | $790.90, thấp 7.8% |
 | `distance` = 0 | $0.00 |
@@ -194,17 +194,15 @@ Không trường hợp nào có cảnh báo.
 
 ### D4. Độ mới của `market_index` quan trọng ngang toàn bộ sai số của model
 
-Giá co giãn 0.20 theo index (log-giá trên một đơn vị index), và index dao động ±0.1 trong tuần. Hệ quả khi dùng giá trị cũ:
+A06 cố định trung bình index theo thứ bằng dữ liệu đến 31/10/2025. Với 61 ngày tháng 11–12, dự báo dùng index quan sát của ngày liền trước. Cột phần trăm dưới đây lấy độ lệch index tuyệt đối nhân hệ số nhạy log-giá 0,20 rồi nhân 100. Tháng 11–12 chỉ có index để đối chiếu.
 
-| Index dùng lúc báo giá | Giá lệch trung bình | p95 | Tối đa |
+| Nguồn index | Độ nhạy trung bình | P95 | Tối đa |
 |---|---:|---:|---:|
-| Của ngày hôm trước (D−1) | 1.13% | 1.75% | 4.42% |
-| Của 2 ngày trước | 2.03% | 3.17% | 6.16% |
-| D−1 có hiệu chỉnh theo thứ trong tuần | 0.08% | 0.14% | — |
+| D−1 | 1,122% | 1,743% | 1,761% |
+| D−2 | 2,015% | 3,152% | 3,183% |
+| D−1 hiệu chỉnh theo thứ | 0,052% | 0,094% | 0,124% |
 
-Sai số 1.13% do index trễ một ngày gần bằng MAPE 1.26% của cả model. Commit coi index là có sẵn và đúng tại thời điểm dự báo. Điều đó đúng với file validation, chưa chắc đúng khi Salesman báo giá.
-
-**Đề xuất.** Đặt yêu cầu về độ mới và phiên bản cho nguồn index. Khi buộc phải dùng giá trị cũ, áp dụng hiệu chỉnh theo thứ trong tuần.
+**Quyết định.** Dùng snapshot D−1 có phiên bản làm mốc. Trong replay có nhãn tháng 9–10, biến thể dự báo giá có hiệu chỉnh theo thứ tăng MAE từ 35,95 lên 38,67 USD/chuyến. Giữ biến thể này ở mức thử nghiệm. [Kiểm tra index](critique_f913a36_evidence/a06_out.txt) · [Kiểm tra giá cuối](critique_f913a36_evidence/a09_out.txt)
 
 ### D5. Tỷ lệ lỗi dữ liệu tăng 2.3 lần tại ranh giới train/validation mà không được theo dõi
 
@@ -221,7 +219,7 @@ Trong train, tỷ lệ theo tháng dao động 1.6% đến 2.4%; trong validatio
 
 ### D6. Không kiểm tra nhất quán hình học
 
-Circuity (quãng đường chia cho khoảng cách chim bay) có trung vị 1.18. Dữ liệu có các cặp thành phố với circuity 9.6 (New Orleans–Shreveport, cách nhau 7 dặm chim bay) và 70 (Allentown–New York, cách nhau 0.9 dặm; quãng đường bị sàn ở 70). Có 22 dòng train và 16 dòng validation với circuity trên 2. Pipeline tính circuity nhưng không dùng nó để kiểm tra. Đây là nguồn gốc dữ liệu của lỗi −24% ở T1.
+Circuity (quãng đường chia cho khoảng cách chim bay) có trung vị 1.18. Dữ liệu có các cặp thành phố với circuity 9.6 (New Orleans–Shreveport, cách nhau 7 dặm chim bay) và 70 (Allentown–New York, cách nhau 0.9 dặm; quãng đường bị sàn ở 70). Có 22 dòng train và 16 dòng validation với circuity trên 2. Pipeline tính circuity nhưng không dùng nó để kiểm tra. Đây là nguồn gốc dữ liệu của chênh lệch giữa hai cấu hình ở T1.
 
 **Đề xuất.** Gắn cờ load có circuity ngoài khoảng 1.0 đến 2.0 và chuyển sang nhánh xử lý riêng.
 
@@ -229,13 +227,13 @@ Circuity (quãng đường chia cho khoảng cách chim bay) có trung vị 1.18
 
 ## 5. Thuật toán
 
-**Nhận định.** Thiết kế đúng hướng cho hai dịch chuyển phân phối (thời gian và không gian) và đã ở sát sàn nhiễu. Phản biện chính: độ phức tạp vượt quá bằng chứng, tầng tuyến tính có hai lỗi cấu trúc gây sai giá lớn, và kiểm định chưa đo đúng rủi ro mà Salesman gánh.
+**Nhận định.** Thiết kế đúng hướng cho hai dịch chuyển phân phối (thời gian và không gian) trên các cửa sổ đã đánh giá. Phản biện chính: độ phức tạp vượt quá bằng chứng, tầng tuyến tính có hai lỗi cấu trúc gây sai giá lớn, và kiểm định chưa đo đúng rủi ro mà Salesman gánh.
 
 **Điểm mạnh đã kiểm chứng.**
 
 - **Giá trị so với cách làm thủ công là rõ ràng.** MAPE ngoài mẫu trung bình 4 fold: bảng tra RPM theo loại xe và khoảng cách 4.33%; hồi quy 7 feature 3.34%; GBDT thuần 2.05%; hybrid 1.26%.
 - **Xử lý thành phố mới tốt và ổn định.** Qua 7 thiết kế holdout, MAPE trên load qua thành phố chưa thấy là 1.43% đến 1.56%, so với 1.93% đến 2.55% của mô hình tuyến tính không có nội suy không gian. Phần lớn mức cải thiện đến từ bước nội suy: ở thiết kế gốc, `validation_metrics.json` ghi 2.05% khi không nội suy, 1.50% khi có nội suy và 1.45% khi thêm GBDT.
-- **Sai số có phân phối chuẩn, không có đuôi dày.** P90 = 2.6%, P99 = 4.1%, lớn nhất 7.5%; 5.8% số báo giá lệch trên 3%.
+- **Đuôi sai số quan sát trên tập đã lọc RPM.** P90 = 2.6%, P99 = 4.1%, lớn nhất 7.5%; 5.8% số báo giá lệch trên 3%.
 
 ### Đóng góp của từng thành phần
 
@@ -243,18 +241,18 @@ Chênh lệch so với model đã commit khi bỏ từng thành phần, trên 4 
 
 | Bỏ thành phần | RMSE tăng | MAPE tăng |
 |---|---:|---:|
-| Phụ phí cuối quý (EOQ ramp) | +$83.35 [76.88, 89.38] | +2.78 đ.% |
-| Trend và harmonic theo năm | +$18.09 [16.64, 19.56] | +0.61 đ.% |
-| Hiệu chỉnh theo tuyến (Lane EB) | +$3.33 [3.12, 3.53] | +0.103 đ.% |
-| GBDT residual | +$2.05 [1.80, 2.31] | +0.036 đ.% |
-| `hav` và `log(hav)` trong tầng tuyến tính | +$0.27 [0.18, 0.37] | +0.003 đ.% |
-| Hai trong ba seed GBDT | +$0.17 [0.11, 0.23] | +0.005 đ.% |
+| Phụ phí cuối quý (EOQ ramp) | +$83.45 [80.22, 86.64] | +2.78 đ.% |
+| Trend và harmonic theo năm | +$18.09 [17.13, 19.07] | +0.61 đ.% |
+| Hiệu chỉnh theo tuyến (Lane EB) | +$3.33 [3.08, 3.58] | +0.103 đ.% |
+| GBDT residual | +$2.05 [1.75, 2.38] | +0.036 đ.% |
+| `hav` và `log(hav)` trong tầng tuyến tính | +$0.27 [0.18, 0.36] | +0.003 đ.% |
+| Hai trong ba seed GBDT | +$0.17 [0.12, 0.23] | +0.005 đ.% |
 | Lọc MAD tầng 2 | Loại 1 trên 48,000 dòng | — |
 | Duan smearing | Hệ số 1.00011 | — |
 
 Hiệu chỉnh theo tuyến là phần bổ sung có giá trị nhất sau mô hình nền, hơn cả GBDT.
 
-### T1. Tầng tuyến tính ngoại suy sai khi hình học bất thường: ba báo giá thấp 24%
+### T1. Tầng tuyến tính ngoại suy sai khi hình học bất thường: ba báo giá lệch gần 24% giữa hai cấu hình
 
 Ba load Allentown ↔ New York trong `validation_predictions.csv` (`TE-002908`, `TE-006059`, `TE-006506`) được định giá $154.67, $160.12 và $155.06 cho 70 dặm, tức 2.21–2.29 $/mile. 35 load không quá 80 dặm còn lại trong validation đều được định giá từ 2.73 $/mile trở lên. Giá thực tế trung vị của load Dry Van không quá 75 dặm trong train là $206.97.
 
@@ -268,25 +266,25 @@ Bỏ `hav` và `log(hav)` khỏi tầng tuyến tính (cây vẫn giữ chúng, 
 | 11,997 báo giá còn lại | — | Đổi trung bình 0.10%, tối đa 1.74% |
 | RMSE trung bình 4 fold | $43.15 | $43.42 |
 
-So với giá sau khi sửa, ba báo giá đã nộp thấp hơn 23.5% đến 23.8%.
+So với dự báo của biến thể bỏ hai feature, ba báo giá đã nộp thấp hơn 23.5% đến 23.8%.
 
-**Đề xuất.** Bỏ hai số hạng này khỏi tầng tuyến tính. Đây là thay đổi hai dòng, đổi lấy 0.6% RMSE.
+**Đề xuất.** Đưa biến thể bỏ hai số hạng vào chạy ngầm và duyệt các tuyến bị gắn cờ. RMSE trung bình của biến thể tăng 0,6%. Đối soát giá thực tế trước khi quyết định thay model.
 
-### T2. Mô hình tuyến tính chỉnh đúng hai tham số đạt chất lượng của hybrid
+### T2. Ridge đã chỉnh đạt MAPE gần hybrid và còn chênh 0,49 USD về RMSE
 
 | Cấu hình | RMSE trung bình | MAPE | F1 | F2 | F3 | F4 | Thời gian fit 4 fold |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Ridge + TPS + Lane EB như commit (`alpha=1`, `k=6`) | $45.20 | 1.293% | 53.14 | 42.64 | 42.15 | 42.85 | 0.6 s |
 | Ridge + TPS + Lane EB, `alpha=0.1`, `k=3` | $43.64 | 1.260% | 52.33 | **41.10** | **40.24** | **40.88** | 0.5 s |
-| Hybrid như commit | $43.15 | 1.258% | **48.93** | 41.14 | 41.07 | 41.46 | 58.5 s |
+| Hybrid như commit | $43.15 | 1.258% | **48.93** | 41.14 | 41.07 | 41.46 | 30.3 s |
 
-Chênh lệch còn lại là $0.49 [0.27, 0.71], và đến hoàn toàn từ F1, fold chỉ có 4 tháng dữ liệu train. Ở ba fold có từ 6 tháng trở lên, mô hình tuyến tính ngang hybrid (F2) hoặc tốt hơn (F3, F4). Model cuối train trên 10 tháng, nên chế độ liên quan là ba fold sau.
+Chênh lệch còn lại là $0.49 [0.28, 0.71], và đến hoàn toàn từ F1, fold chỉ có 4 tháng dữ liệu train. Ở ba fold có từ 6 tháng trở lên, mô hình tuyến tính ngang hybrid (F2) hoặc tốt hơn (F3, F4). Model cuối train trên 10 tháng, nên chế độ liên quan là ba fold sau.
 
 Nguyên nhân nằm ở cách dùng Ridge ([model.py L67–71](../src/model.py#L67-L71)). Một `alpha=1.0` áp cho các cột không chuẩn hoá có độ lệch chuẩn chênh nhau 410,000 lần. Cột `1/d` (độ lệch chuẩn 0.0015) bị triệt tiêu hoàn toàn và spline cho khoảng cách ngắn bị co mạnh. MAPE của load dưới 300 dặm là 1.43% với `alpha=1` và 1.33% với `alpha=0.1`, bằng đúng mức của hybrid. Một phần việc của GBDT là bù cho tầng 1 bị chỉnh sai.
 
-Lưu ý về độ tin cậy: tôi chọn `alpha` và `k` trên chính 4 fold này, với lưới thô và chỉ hai tham số, nên $43.64 có thể hơi lạc quan. Cần xác nhận bằng nested CV trước khi đổi champion. Chiều ngược lại cũng đáng nói: việc `alpha=1.0` kém tối ưu cho thấy siêu tham số của commit không bị chỉnh quá khớp vào các fold, tức là con số $43.15 đáng tin.
+Hai tham số đã được chọn trên chính bốn fold báo cáo. F2/F3 cùng dùng tháng 8 và F3/F4 cùng dùng tháng 9. Kết quả làm căn cứ đưa Ridge vào thử nghiệm. Chốt cấu hình trên cửa sổ trong rồi so trên cửa sổ ngoài theo thứ tự thời gian trước khi đổi model.
 
-**Đề xuất.** Chuẩn hoá feature trước Ridge, ước lượng `k` từ dữ liệu, và dùng mô hình tuyến tính làm champion hoặc ít nhất là phương án dự phòng giải thích được.
+**Đề xuất.** Thử chuẩn hoá feature trước Ridge và ước lượng `k` từ dữ liệu trong từng fold. Giữ hybrid làm model chuẩn trong lúc chấm Ridge trên cửa sổ ngoài độc lập.
 
 ### T3. Trục thời gian mã hoá theo ngày-trong-năm tạo vách −9.04% vào 01/01
 
@@ -341,19 +339,19 @@ Model ước lượng kỳ vọng của `posted_rate`, tức giá đăng. Salesm
 
 Trên load trung vị $2,045, mỗi 1% là $20. Hệ số P50 khác 1 vì model báo thấp 0.17% ở fold này.
 
-**Đề xuất.** Kinh doanh quyết định tỷ lệ chi phí giữa chào thấp và chào cao; tỷ lệ đó quy ra phân vị cần chào. Cũng cần xác nhận `posted_rate` là đúng loại giá Salesman cần, chứ không phải giá chốt hay chi phí mua tải.
+**Đề xuất.** Áp dụng chính sách Sales đã nêu với giá mặc định P50 và biên duyệt P49–P51. Bảng phân vị trên mô tả phân phối của F4. Cần xác nhận nguồn nhãn và thành phần phụ phí trước khi áp dụng cho giá chốt.
 
 ### G2. Không có dải giá và mức tin cậy
 
-Dòng đầu tiên của file nộp là `857.97`. Con số hàm ý chính xác tới cent, trong khi dải 80% thực tế của load đó là ±$18. Tôi hiệu chuẩn dải giá bằng split-conformal: lấy phân vị của sai số ngoài mẫu ở các fold trước rồi kiểm tra độ phủ trên fold hoặc thiết kế chưa dùng.
+Dải dưới đây được hiệu chuẩn trên sai số log tuyệt đối. Với phân vị `q`, hai cận là `giá × exp(−q)` và `giá × exp(q)`. Bảng ghi phần trăm từ tâm đến cận trên. Hai nhóm theo tải trọng dùng residual của F1+F2 để chấm F4 nên độ phủ là kết quả thực nghiệm khi đổi phiên bản model. Nhóm thành phố mới dùng cùng một model và hai nhóm bốn thành phố, hiệu chuẩn tháng 9 rồi chấm tháng 10.
 
-| Nhóm tin cậy | Dải 80% | Độ phủ thực | Dải 90% | Độ phủ thực | Số load validation |
+| Nhóm | Cận trên dải 80% | Độ phủ đo được | Cận trên dải 90% | Độ phủ đo được | Chuyến hiệu chuẩn / kiểm tra |
 |---|---:|---:|---:|---:|---:|
-| Chuẩn | ±2.10% | 83.3% | ±2.71% | 92.1% | 10,404 |
-| Thành phố mới | ±2.32% | 76.4% đến 80.4% | ±3.06% | 88.1% đến 90.4% | 1,431 |
-| Thiếu weight | ±3.34% | 67.7% | ±4.43% | 87.7% | 165 |
+| Có tải trọng, F4 | +2,10% | 83,3% | +2,71% | 92,1% | 18.999 / 9.314 |
+| Thành phố mới, kiểm tra tháng 10 | +2,34% | 78,8% | +2,89% | 86,9% | 425 / 458 |
+| Thiếu tải trọng, F4 | +3,33% | 67,7% | +4,43% | 87,7% | 110 / 65 |
 
-Nhóm thiếu weight mới có 110 load để hiệu chuẩn và 65 load để kiểm tra, nên độ rộng của nhóm này chưa ổn định: dải 80% chỉ phủ 67.7%. Nhóm này cần thêm dữ liệu trước khi cam kết độ phủ.
+Ở phép thử mới, dải 90% chứa giá đăng của 398/458 chuyến qua thành phố mới. Với nhóm thiếu tải trọng, chỉ 65 chuyến có nhãn trong tập kiểm tra. Cả hai nhóm cần thêm kỳ đánh giá trước khi dùng dải để duyệt tự động. [Kết quả theo nhóm](critique_f913a36_evidence/a08_out.txt)
 
 Dải phải tách theo nhóm. Nếu dùng một dải chung ±2.71%, độ phủ thực chỉ còn 58.5% với load thiếu weight và 83% đến 86.5% với load qua thành phố mới.
 
@@ -365,11 +363,11 @@ Tôi thử một chốt chặn đơn giản trên 12,000 báo giá đã nộp: R
 
 | Loại cờ | Số lượng | Nội dung |
 |---|---:|---|
-| Dưới envelope | 3 | Đúng ba báo giá Allentown ↔ New York. Không có báo động giả nào ở phía thấp |
+| Dưới envelope | 3 | Cả ba cờ thuộc tuyến Allentown ↔ New York. Cần giá xác minh để đếm báo động giả |
 | Trên envelope | 21 | Tất cả rơi vào 23–31/12: giá cao hơn mọi giá từng thấy cho load tương đương từ 0.1% đến 3.9%, do cộng dồn xu hướng và phụ phí cuối quý ngoại suy |
 | Thiếu dữ liệu so sánh | 19 | Dưới 30 load tương tự trong train, đều là short-haul Flatbed hoặc Reefer |
 
-Nhóm đầu là lỗi. Hai nhóm sau chưa chắc sai, nhưng là nơi model ngoại suy ra ngoài dữ liệu từng thấy, nên cần người xem trước khi gửi khách.
+Cả ba nhóm cần duyệt trước khi gửi khách. Với nhóm đầu, thử nghiệm thay feature đã xác định được độ nhạy của giá với hình học tuyến.
 
 **Đề xuất.** Đưa chốt chặn này vào luồng báo giá. Giá ngoài envelope chuyển sang duyệt thay vì gửi thẳng.
 
@@ -387,7 +385,7 @@ Loại sai số này quan trọng hơn vẻ ngoài của nó. Nhiễu ngẫu nhi
 
 | Nguồn sai số | Ảnh hưởng lên tổng sổ giá |
 |---|---:|
-| Nhiễu ngẫu nhiên 1.57% mỗi load (1 độ lệch chuẩn) | $4,790 |
+| Kịch bản sai số độc lập giữa chuyến, 1.57% mỗi chuyến (1 độ lệch chuẩn) | $4,790 |
 | Sai số hệ thống 0.3% | $86,871 |
 | Sai số hệ thống 0.6% | $173,741 |
 | Sai số hệ thống 0.9% | $260,612 |
@@ -401,7 +399,7 @@ Hiệu chỉnh mức giá bằng trung bình residual của các ngày gần nh�
 | Residual 7 ngày, giá thực tế về sau 3 ngày | 0.038% | 1.218% | $41.66 |
 | Residual 14 ngày, giá thực tế về sau 7 ngày | 0.084% | 1.223% | $41.86 |
 
-Một hệ số nhân mỗi ngày khử gần hết bias và giảm RMSE 3.6%. Khi giá thực tế về trễ một tuần, mức giảm vẫn là 3.0%. Với cửa sổ validation của đề bài thì không áp dụng được vì chưa có nhãn; với hệ thống báo giá thật thì đây là cải thiện lớn nhất còn lại.
+Một hệ số nhân mỗi ngày khử gần hết bias và giảm RMSE 3.6%. Khi giá thực tế về trễ một tuần, mức giảm vẫn là 3.0%. Với cửa sổ validation của đề bài thì không áp dụng được vì chưa có nhãn; cần đo lại khi có thời điểm nhãn về thực tế và thông tin các chuyến chưa có nhãn.
 
 **Đề xuất.** Thêm bước hiệu chỉnh mức sau model, cập nhật hằng ngày từ giá thực tế (M5).
 
@@ -440,24 +438,24 @@ Xếp theo mức sai giá ngăn được trên mỗi đơn vị công sức.
 
 | Ưu tiên | Việc | Tiêu chí hoàn tất | Mục |
 |---|---|---|---|
-| **P0** | Bỏ `hav` và `log(hav)` khỏi tầng tuyến tính; thêm chốt chặn RPM envelope | Ba báo giá Allentown ↔ New York về khoảng $200–$210; không báo giá nào dưới envelope | T1, G3 |
-| **P0** | Đổi xu hướng sang số ngày liên tục; ghi mốc train vào artifact | Giá 31/12 và 01/01 với cùng đầu vào chỉ lệch đúng phần cuối quý (khoảng −2.5% với Dry Van) | T3, M3 |
+| **P0** | Đưa các tuyến có hình học bất thường vào duyệt, thử biến thể bỏ `hav` và `log(hav)` | Truy vết được ba báo giá, xác nhận tọa độ và giá tham chiếu, đo lại sai số và số cờ trên các tuyến còn lại. | T1, G3 |
+| **P0** | Thử trục xu hướng liên tục và ghi mốc train vào artifact | Cố định thị trường và thứ trong tuần, kiểm tra riêng đóng góp của xu hướng khi qua năm và phần thay đổi theo cuối quý cho từng loại xe. | T3, M3 |
 | **P0** | Lớp kiểm tra đầu vào với ba kết cục | Bảy trường hợp ở D3 đều bị từ chối hoặc gắn cờ; không còn giá $0 hay NaN | D3, M7 |
 | **P0** | Sửa các chỗ lệch số trong README, báo cáo, Loom guide; bổ sung dependency | Mọi con số sinh ra từ `validation_metrics.json` | M4 |
 | **P1** | Trả dải giá theo nhóm tin cậy | Độ phủ thực của dải 90% nằm trong 88% đến 93% ở cả ba nhóm | G2 |
 | **P1** | Pipeline giá thực tế quay về + hiệu chỉnh mức hằng ngày | \|Bias 7 ngày\| dưới 0.1% trên backtest; cảnh báo khi vượt 0.5% | G4, M5 |
-| **P1** | Snapshot `market_index` có phiên bản; hiệu chỉnh theo thứ khi dùng giá trị cũ | Cùng một load cho cùng một giá bất kể batch; sai số do index trễ dưới 0.1% | D4, M2 |
+| **P1** | Snapshot `market_index` có phiên bản, thử enrichment theo thứ | Cùng chuyến và snapshot phải cho cùng giá với mọi kích thước batch. Chọn biến thể bằng MAE, WAPE và bias trên giá có nhãn. | D4, M2 |
 | **P1** | Chuẩn hoá feature trước Ridge; ước lượng `k`; xác nhận bằng nested CV | Mô hình tuyến tính không thua hybrid quá 1% RMSE trên nested CV, rồi quyết định champion | T2, T4 |
-| **P2** | Thay ngưỡng RPM tuyệt đối bằng lọc residual; bảng quarantine; một nguồn hằng số | Gắn cờ đúng 677 dòng hiện tại; không phụ thuộc mức giá thị trường | D2 |
+| **P2** | Thử bộ lọc residual cạnh ngưỡng RPM, ghi lý do cách ly | Báo cáo mức đồng thuận trên 677 cờ hiện tại, đối soát mẫu độc lập và đo tỷ lệ loại các đợt tăng giá hợp lệ ở cửa sổ sau. | D2 |
 | **P2** | Test bất biến về giá trong CI; lock file; manifest cho artifact | Bốn bất biến ở M1 chạy tự động | M1, M3 |
 | **P2** | Holdout thành phố lặp lại nhiều thiết kế, có thiết kế rìa bao lồi; báo cáo bias theo tuần | Báo cáo nêu khoảng dao động thay cho một con số | T5 |
-| **P2** | Chốt với kinh doanh loại giá mục tiêu và tỷ lệ chi phí chào thấp/cao | Có phân vị chào được phê duyệt | G1 |
+| **P0** | Xác nhận loại giá mục tiêu cùng kinh doanh | Chính sách Sales ghi P49–P51, quy định về phụ phí và nguồn giá dùng để đo markdown. | G1 |
 
 ---
 
-## 8. Những nghi vấn đã kiểm tra và bác bỏ
+## 8. Kết quả kiểm tra các giả thuyết
 
-Tám điểm tôi ngờ là vấn đề nhưng số liệu không ủng hộ. Ghi lại để không ai mất công kiểm tra lại, và để phân biệt rõ với các phát hiện ở trên.
+Bảng ghi điều đã kiểm tra và các kết luận còn phụ thuộc vào thiết kế thử nghiệm.
 
 | Nghi vấn | Kết quả đo |
 |---|---|
@@ -468,7 +466,7 @@ Tám điểm tôi ngờ là vấn đề nhưng số liệu không ủng hộ. Gh
 | Dải lọc RPM cắt vào load short-haul hợp lệ | **Không.** Hai ngưỡng nằm trong khoảng trống của phân phối. Rủi ro là ở tương lai (D2) |
 | Tỷ lệ lỗi dữ liệu tăng gấp đôi làm metric trên validation xấu đi đáng kể | **Không.** MAPE chỉ tăng 0.007 đ.% khi tính lại theo cơ cấu của validation |
 | Thành phố ở rìa bao lồi có sai số lớn hơn hẳn | **Không, xét trung bình.** MAPE 1.50% so với 1.45% của thiết kế gốc. Chỉ một thành phố (Reno) lệch +1.45% |
-| Siêu tham số bị chỉnh quá khớp vào 4 fold nên $43.15 lạc quan | **Không có dấu hiệu.** `alpha=1.0` còn kém tối ưu 2.5% trên chính các fold đó |
+| Độ lạc quan do chọn siêu tham số | Việc một cấu hình khác đạt điểm cao hơn trên cùng bốn fold chưa đo được độ lạc quan khi chọn model. Cần thêm cửa sổ kiểm tra tách riêng. |
 
 ---
 
@@ -488,7 +486,7 @@ done
 - Các script chỉ dùng thư viện có trong `requirements.txt`. `a02` và `a03` nạp artifact đã commit nên cần đúng scikit-learn 1.9.1. Log gốc được tạo trên Python 3.13.12, numpy 2.5.5, pandas 2.3.3, scipy 1.18.1.
 - Phải chạy theo thứ tự: `a01` ghi toạ độ thành phố cho `a03` và `a04`; `a04` ghi dự đoán từng dòng (40 MB) cho `a05` và `a08`.
 - `a04` mất khoảng 8 phút. Mỗi script còn lại mất từ vài giây đến khoảng 4 phút.
-- Log của lần chạy tôi dùng là các file `*_out.txt` trong thư mục bằng chứng.
+- Log ở A05, A06 và A08 đã được cập nhật cùng phương pháp. A09 dùng gate và code replay của bản sau `c0667d4` và chạy riêng từ checkout hiện tại bằng `python reports/critique_f913a36_evidence/a09_enrichment_replay.py`.
 
 Phép kiểm tra tái lập từng byte được làm riêng, bằng chính các lệnh trong README trên một bản sao của snapshot:
 
@@ -506,24 +504,24 @@ shasum -a 256 -c /tmp/committed.sha256
 | `a02_artifact_checks.py` | Tái lập, độ nhạy thứ tự dòng, bộ dự báo index so với thực tế, biểu đồ tháng 12, phụ thuộc batch, đầu vào sai | 2, M2, M3, D3 |
 | `a03_internals.py` | Hệ số tầng 1, độ đồng tuyến, đường cong lịch và vách đầu năm, tác động của `doy` trong cây, phân rã lỗi Allentown, leave-one-city-out, bao lồi, `quote_signal` theo tháng | T1, T3, T5, T6, D1, mục 8 |
 | `a04_cv_experiments.py` | Temporal CV 4 fold với 10 cấu hình, 2 baseline, 7 thiết kế holdout thành phố; ghi dự đoán từng dòng | Mục 5 |
-| `a05_analyze.py` | Bootstrap ghép cặp, bias theo tuần, đuôi sai số, phân khúc, sàn nhiễu, split-conformal, hiệu chuẩn Lane EB, chốt chặn envelope, bộ dự báo index theo mốc train, bảng phân vị chào giá | 1, T4, T5, G1–G5, M2 |
+| `a05_analyze.py` | Bootstrap ghép cặp, bias theo tuần, đuôi sai số, phân khúc, phương sai theo cặp, phân vị residual, hiệu chuẩn Lane EB, chốt chặn envelope, bộ dự báo index theo mốc train, bảng phân vị chào giá | 1, T4, T5, G1–G5, M2 |
 | `a06_dq_checks.py` | Kiểm toán bộ lọc nhãn bằng `quote_signal`, lọc theo residual, tỷ lệ lỗi dữ liệu, chi phí của index cũ, circuity | Mục 4 |
 | `a07_fixes_and_sensitivity.py` | Bỏ `hav` khỏi tầng tuyến tính; độ nhạy theo `lane_shrinkage` và `ridge_alpha` | T1, T2, T4 |
 | `a08_simplify_and_recal.py` | Mô hình tuyến tính đã chỉnh so với hybrid, hiệu chỉnh mức trực tuyến, ảnh hưởng ở cấp sổ giá, dải giá theo nhóm | T2, G2, G4 |
+| `a09_enrichment_replay.py` | So sánh mất index, khôi phục D−1 và hiệu chỉnh theo thứ trên cùng chuyến có nhãn | D4, quyết định enrichment |
 
 **Phương pháp chính.**
 
-- *Khoảng tin cậy của ablation.* Bootstrap 2,000 lần, lấy mẫu lại theo ngày trong từng fold, ghép cặp theo load.
-- *Sàn nhiễu.* Hiệu log-giá của hai load cùng tuyến, cùng ngày, cùng loại xe; hồi quy theo hiệu khoảng cách, tải trọng và index từng dòng; độ lệch chuẩn của phần dư chia √2.
-- *Dải giá.* Split-conformal với hiệu chỉnh mẫu hữu hạn. Nhóm chuẩn và nhóm thiếu weight: hiệu chuẩn trên F1 và F2, kiểm tra trên F4. Nhóm thành phố mới: hiệu chuẩn trên ba thiết kế holdout ngẫu nhiên, kiểm tra trên bốn thiết kế còn lại.
+- *Khoảng tin cậy của ablation.* Lấy mẫu lại ngày trong từng tháng 2.000 lần, dùng cùng số lần lặp của mỗi ngày ở mọi fold có ngày đó. Khoảng này có điều kiện theo các tháng quan sát, chưa bao gồm biến thiên giữa các năm hoặc tác động của việc chọn cấu hình.
+- *Phương sai theo cặp.* Hồi quy chênh lệch log-giá theo chênh lệch khoảng cách, tải trọng và index. Ước lượng theo chuyến dùng độ lệch chuẩn phần dư chia √2 dưới giả định nhiễu độc lập, cùng phương sai.
+- *Dải giá.* Dùng giá trị thứ `ceil((n+1) × coverage)` của residual tuyệt đối đã sắp xếp. Nhóm theo tải trọng hiệu chuẩn trên F1+F2 rồi kiểm tra trên F4. Nhóm thành phố mới giữ cố định model ST_orig, tách tháng, thành phố giữ lại và mã chuyến như G2.
 - *Giao thức CV.* Giữ nguyên như `train.py`: dự đoán trên tập kiểm tra đã lọc theo dải RPM.
 
 ## Phụ lục B. Liên hệ với `Spotter_AI_V1_Review.md`
 
-Bản review đó nằm ở commit sau (`c0667d4`) nên không thuộc phạm vi đánh giá. Tôi phân tích độc lập rồi mới đối chiếu.
+Bản review v1 và dashboard xuất hiện ở `c0667d4`, sau snapshot model `f913a36` và ngay trước commit phản biện `87debaa`.
 
 - **Trùng kết luận, đo độc lập:** vách giá đầu năm; đầu vào sai vẫn ra giá; giá phụ thuộc batch.
 - **Làm rõ thêm:** bản đó đo phụ thuộc batch trên tháng 9–10 và thấy RMSE tăng 34% ($41.46 lên $55.56); tôi đo trên artifact đã nộp cho tháng 11–12 và thấy giá lệch trung bình 0.15%. Hai kết quả nhất quán. Khác biệt đến từ sai số của bộ dự báo index ở từng mốc train: −0.127 ở mốc 31/08, +0.018 ở mốc 31/10 (bảng ở M2).
-- **Mới ở tài liệu này:** `quote_signal` là bản sao của nhãn và dùng được để kiểm toán bộ lọc; ba báo giá thấp 24% cùng nguyên nhân và cách sửa; sàn nhiễu; mô hình tuyến tính chỉnh đúng bắt kịp hybrid; bias theo horizon và hiệu chỉnh mức; dải giá theo nhóm; chốt chặn envelope; chi phí của index cũ; các chỗ lệch số trong báo cáo.
-- **Một điểm không đồng thuận.** Dashboard ở commit sau lấy "dải cân bằng cho Sales" là phân vị P49–P51, cho dải rộng khoảng ±0.04% (ví dụ trong bản review: $2,414.86–$2,416.75). Dải đó không phản ánh bất định của giá: dải 80% đo được là ±2.1%, tức khoảng ±$51 trên cùng load.
-- **Về hướng mạng nơ-ron.** Bản review kết luận chưa đáng chuyển. Sàn nhiễu cho lý do mạnh hơn: chỉ còn 14% phương sai sai số là có thể cải thiện, với bất kỳ kiến trúc nào.
+- **Dải cân bằng và dải dự báo.** Giữ P49–P51 làm điều kiện duyệt giá cho Sales. Dải 80% hoặc 90% bên cạnh P50 cho biết biên dao động của giá đăng, kèm số mẫu và độ phủ ngoài mẫu theo G2. Dashboard hiện trình bày dải cân bằng. [Dashboard replay](Spotter_AI_Pricing_Dashboard.html)
+- **Quyết định model.** Giữ hybrid làm chuẩn đối chiếu. Ridge là ứng viên đơn giản hơn, MLP cập nhật residual là ứng viên khi cần cập nhật thường xuyên. Đo trên cùng dữ liệu tại thời điểm báo giá và tính cả thời gian chuẩn bị dữ liệu, kiểm định và phát hành. [So sánh HGB, Ridge và MLP](Spotter_AI_V1_Review.md)

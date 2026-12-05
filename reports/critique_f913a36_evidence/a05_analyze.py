@@ -8,6 +8,8 @@ import warnings
 import numpy as np
 import pandas as pd
 
+from review_statistics import conformal_cutoff, paired_day_bootstrap
+
 SNAP = sys.argv[1]
 OUT = sys.argv[2]
 sys.path.insert(0, SNAP)
@@ -59,24 +61,13 @@ print(pf.pivot(index="config", columns="split", values="bias_pct").loc[piv.index
 print("\n" + "=" * 110)
 print("2. PAIRED DAY-BLOCK BOOTSTRAP: each config minus final_hybrid (mean-of-4-fold RMSE, pooled MAPE)")
 base = tc[tc.config == "final_hybrid"][["load_id", "split", "dt", "se", "ape", "ae"]].rename(columns={"se": "se0", "ape": "ape0", "ae": "ae0"})
-rng = np.random.RandomState(0)
-B = 2000
 for cfg in [c for c in piv.index if c != "final_hybrid"]:
     m = base.merge(tc[tc.config == cfg][["load_id", "split", "se", "ape", "ae"]], on=["load_id", "split"])
     blocks = m.groupby(["split", "dt"]).agg(n=("se", "size"), se0=("se0", "sum"), se1=("se", "sum"), ape0=("ape0", "sum"), ape1=("ape", "sum")).reset_index()
-    d_rmse, d_mape = [], []
-    per_split = {s: g.reset_index(drop=True) for s, g in blocks.groupby("split")}
-    for _ in range(B):
-        r0, r1, a0, a1, nn = [], [], 0.0, 0.0, 0
-        for s, g in per_split.items():
-            idx = rng.randint(0, len(g), len(g))
-            gg = g.iloc[idx]
-            n = gg.n.sum()
-            r0.append(np.sqrt(gg.se0.sum() / n)); r1.append(np.sqrt(gg.se1.sum() / n))
-            a0 += gg.ape0.sum(); a1 += gg.ape1.sum(); nn += n
-        d_rmse.append(np.mean(r1) - np.mean(r0)); d_mape.append(a1 / nn - a0 / nn)
-    d_rmse, d_mape = np.array(d_rmse), np.array(d_mape)
-    print(f"{cfg:24s} dRMSE=${np.mean(d_rmse):+7.2f} [95% CI {np.quantile(d_rmse, .025):+7.2f}, {np.quantile(d_rmse, .975):+7.2f}]   dMAPE={np.mean(d_mape):+.4f}pp [95% CI {np.quantile(d_mape, .025):+.4f}, {np.quantile(d_mape, .975):+.4f}]   P(worse than final)={np.mean(d_rmse > 0):.3f}")
+    d_rmse, d_mape = paired_day_bootstrap(blocks)
+    point_rmse = piv.loc[cfg, "mean_RMSE"] - piv.loc["final_hybrid", "mean_RMSE"]
+    point_mape = (m.ape - m.ape0).mean()
+    print(f"{cfg:24s} dRMSE=${point_rmse:+7.2f} [95% CI {np.quantile(d_rmse, .025):+7.2f}, {np.quantile(d_rmse, .975):+7.2f}]   dMAPE={point_mape:+.4f}pp [95% CI {np.quantile(d_mape, .025):+.4f}, {np.quantile(d_mape, .975):+.4f}]   P(worse than final)={np.mean(d_rmse > 0):.3f}")
 
 print("\n" + "=" * 110)
 print("3. SYSTEMATIC BIAS OVER THE FORECAST HORIZON (final_hybrid) - a level error that does not average out across loads")
@@ -147,7 +138,7 @@ print("weight-status mix CV test rows:", {k: round(v * 100, 2) for k, v in tr_mi
 print("MAPE reweighted to validation weight-status mix: %.4f%% (vs %.4f%% in CV)" % (sum(w_tab.loc[k, "MAPE"] * v for k, v in va_mix.items()), fh.ape.mean()))
 
 print("\n" + "=" * 110)
-print("6. MODEL-FREE NOISE FLOOR from same-lane / same-day / same-equipment load pairs (city, market and calendar effects cancel)")
+print("6. CONDITIONAL RESIDUAL SPREAD from same-lane / same-day / same-equipment load pairs (city, market and calendar effects cancel)")
 c = df[((df.posted_rate / df.distance) > 1.3) & ((df.posted_rate / df.distance) < 3.8) & df.weight.notna() & (df.weight > 0)].copy()
 c["k"] = c.pickup + "|" + c.delivery + "|" + c.equipment + "|" + c.date
 grp = c.groupby("k")
@@ -171,22 +162,21 @@ res = P.dlr.values - X @ beta
 dof = len(P) - X.shape[1]
 sd_pair = np.sqrt(np.sum(res ** 2) / dof)
 mad_pair = 1.4826 * np.median(np.abs(res - np.median(res)))
-print(f"pairs={len(P)}  residual SD of pair differences={sd_pair * 100:.3f}%  -> per-load noise sigma = SD/sqrt(2) = {sd_pair / np.sqrt(2) * 100:.3f}%  (robust MAD-based: {mad_pair / np.sqrt(2) * 100:.3f}%)")
-print(f"   implied floor: MAPE >= {sd_pair / np.sqrt(2) * np.sqrt(2 / np.pi) * 100:.3f}%  ; final_hybrid out-of-time logSD = {fh.lerr.std() * 100:.3f}%, MAPE = {fh.ape.mean():.3f}%")
+print(f"pairs={len(P)}  residual SD of pair differences={sd_pair * 100:.3f}%  -> per-load proxy under iid pair errors = SD/sqrt(2) = {sd_pair / np.sqrt(2) * 100:.3f}%  (robust MAD-based: {mad_pair / np.sqrt(2) * 100:.3f}%)")
+print(f"   Gaussian small-error MAPE approximation = {sd_pair / np.sqrt(2) * np.sqrt(2 / np.pi) * 100:.3f}%  ; final_hybrid out-of-time logSD = {fh.lerr.std() * 100:.3f}%, MAPE = {fh.ape.mean():.3f}%")
 print(f"   pair-regression coefs: dlog(rate)/dlog(dist)={beta[0]:.3f} (+{beta[1]:.4f}*log d), d/d(mi row-level)={beta[-1]:.4f}")
-print(f"   share of final_hybrid error variance above the floor: {max(0.0, 1 - (sd_pair / np.sqrt(2)) ** 2 / fh.lerr.var()) * 100:.1f}%")
+print(f"   descriptive variance difference versus paired proxy (different samples): {max(0.0, 1 - (sd_pair / np.sqrt(2)) ** 2 / fh.lerr.var()) * 100:.1f}%")
 
 print("\n" + "=" * 110)
-print("7. PREDICTION INTERVALS: split-conformal on earlier out-of-time folds -> coverage on the last fold (Sep-Oct)")
+print("7. PREDICTION INTERVALS: empirical transfer of residual quantiles from earlier fitted models -> coverage on the last fold (Sep-Oct)")
 cal = fh[fh.split.isin(["F1_JanApr_MayJun", "F2_JanJun_JulAug"])]
 tst = fh[fh.split == "F4_JanAug_SepOct"].copy()
 for nominal in (0.5, 0.8, 0.9, 0.95):
-    n = len(cal)
-    qv = np.quantile(cal.lerr.abs(), min(1.0, np.ceil((n + 1) * nominal) / n))
+    qv = conformal_cutoff(cal.lerr.abs(), nominal)
     cov = np.mean(tst.lerr.abs() <= qv)
-    print(f"nominal {nominal:.0%}: half-width = +/-{(np.exp(qv) - 1) * 100:.2f}% of quote  -> empirical coverage on F4 = {cov * 100:.2f}%  (calibration n={n}, test n={len(tst)})")
-q90 = np.quantile(cal.lerr.abs(), np.ceil((len(cal) + 1) * 0.9) / len(cal))
-q80 = np.quantile(cal.lerr.abs(), np.ceil((len(cal) + 1) * 0.8) / len(cal))
+    print(f"nominal {nominal:.0%}: half-width = +/-{(np.exp(qv) - 1) * 100:.2f}% of quote  -> empirical coverage on F4 = {cov * 100:.2f}%  (calibration n={len(cal)}, test n={len(tst)})")
+q90 = conformal_cutoff(cal.lerr.abs(), 0.9)
+q80 = conformal_cutoff(cal.lerr.abs(), 0.8)
 for col in ["equipment", "weight_status", "mi_status", "dist_bucket", "lane_bucket"]:
     t = tst.groupby(col, observed=True).apply(lambda g: pd.Series({"n": len(g), "cov80": np.mean(g.lerr.abs() <= q80) * 100, "cov90": np.mean(g.lerr.abs() <= q90) * 100}), include_groups=False)
     print(f"coverage of the GLOBAL 80%/90% band on F4 by {col}:")

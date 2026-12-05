@@ -9,6 +9,8 @@ import warnings
 import numpy as np
 import pandas as pd
 
+from review_statistics import conformal_cutoff, paired_day_bootstrap
+
 SNAP = sys.argv[1]
 OUT = sys.argv[2]
 sys.path.insert(0, SNAP)
@@ -61,22 +63,15 @@ run("HYBRID a=0.1 k=3", dict(model_type="hybrid", ridge_alpha=0.1, lane_shrinkag
 # paired comparison: tuned ridge vs committed hybrid
 y_all = df.set_index("load_id")["posted_rate"]
 dts = df.set_index("load_id")["dt"]
-rng = np.random.RandomState(0)
 for a_lbl, b_lbl in (("ridge a=0.1 k=3", "HYBRID a=1.0 k=6 (as committed)"), ("HYBRID a=0.1 k=3", "HYBRID a=1.0 k=6 (as committed)")):
-    diffs = []
-    blocks = {}
+    blocks = []
     for name, *_ in FOLDS:
         pa, pb = store[(a_lbl, name)], store[(b_lbl, name)]
         y = y_all.loc[pa.index].values
         d = pd.DataFrame({"dt": dts.loc[pa.index].values, "sa": (pa.values - y) ** 2, "sb": (pb.values - y) ** 2})
-        blocks[name] = d.groupby("dt").agg(n=("sa", "size"), sa=("sa", "sum"), sb=("sb", "sum")).reset_index()
-    for _ in range(2000):
-        ra, rb = [], []
-        for name, g in blocks.items():
-            gg = g.iloc[rng.randint(0, len(g), len(g))]
-            ra.append(np.sqrt(gg.sa.sum() / gg.n.sum())); rb.append(np.sqrt(gg.sb.sum() / gg.n.sum()))
-        diffs.append(np.mean(ra) - np.mean(rb))
-    diffs = np.array(diffs)
+        day_totals = d.groupby("dt").agg(n=("sa", "size"), se1=("sa", "sum"), se0=("sb", "sum")).reset_index()
+        blocks.append(day_totals.assign(split=name))
+    diffs, _ = paired_day_bootstrap(pd.concat(blocks))
     print(f"   paired day-block bootstrap: [{a_lbl}] minus [{b_lbl}] = ${diffs.mean():+.2f} [95% CI {np.quantile(diffs, .025):+.2f}, {np.quantile(diffs, .975):+.2f}]")
 
 print("\n" + "=" * 100)
@@ -129,14 +124,28 @@ tst = fhm[fhm.split == "F4_JanAug_SepOct"]
 for tier in ("standard", "weight missing"):
     c, t = cal[cal.tier == tier], tst[tst.tier == tier]
     for nom in (0.8, 0.9):
-        q = np.quantile(c.absle, min(1.0, np.ceil((len(c) + 1) * nom) / len(c)))
+        q = conformal_cutoff(c.absle, nom)
         print(f"   tier={tier:15s} nominal {nom:.0%}: half-width +/-{(np.exp(q) - 1) * 100:.2f}%  coverage on F4 = {np.mean(t.absle <= q) * 100:.1f}%  (cal n={len(c)}, test n={len(t)})")
 st = cv[(cv.config == "final_hybrid") & cv.split.str.startswith("ST_") & (cv.unseen_city == True)].copy()  # noqa: E712
 st["absle"] = np.abs(np.log(st.pred / st.y))
-calib_sets = ["ST_rand1", "ST_rand2", "ST_rand3"]
-test_sets = ["ST_orig", "ST_hull_edge", "ST_rand4", "ST_rand5"]
-c = st[st.split.isin(calib_sets)]
+# The legacy design pooled the same evaluation dates from different fitted models.
+legacy_cal = st[st.split.isin(["ST_rand1", "ST_rand2", "ST_rand3"])]
+for name in ["ST_orig", "ST_hull_edge", "ST_rand4", "ST_rand5"]:
+    test_ids = set(st.loc[st.split.eq(name), "load_id"])
+    shared = len(test_ids.intersection(legacy_cal.load_id))
+    print(f"   legacy overlap with {name}: {shared}/{len(test_ids)} test IDs also used for calibration")
+
+# All eight cities were excluded when fitting this single artifact through August.
+# Fix the alphabetical 4/4 split and discard lanes touching both groups.
+held = st.loc[st.split.eq("ST_orig")].merge(df[["load_id", "dt", "pickup", "delivery"]], validate="one_to_one")
+cal_cities = {"Baltimore", "Buffalo", "Dallas", "Fresno"}
+test_cities = {"Madison", "New Orleans", "Phoenix", "Savannah"}
+touches_cal = held.pickup.isin(cal_cities) | held.delivery.isin(cal_cities)
+touches_test = held.pickup.isin(test_cities) | held.delivery.isin(test_cities)
+c = held.loc[held.dt.dt.month.eq(9) & touches_cal & ~touches_test]
+t = held.loc[held.dt.dt.month.eq(10) & touches_test & ~touches_cal]
+assert c.dt.max() < t.dt.min() and set(c.load_id).isdisjoint(t.load_id)
 for nom in (0.8, 0.9):
-    q = np.quantile(c.absle, nom)
-    cov = {s: round(float(np.mean(st[st.split == s].absle <= q) * 100), 1) for s in test_sets}
-    print(f"   tier=new city        nominal {nom:.0%}: half-width +/-{(np.exp(q) - 1) * 100:.2f}%  coverage on other holdout designs = {cov}")
+    q = conformal_cutoff(c.absle, nom)
+    covered = int(t.absle.le(q).sum())
+    print(f"   tier=new city nominal {nom:.0%}: upper width {(np.exp(q) - 1) * 100:.2f}%  coverage {covered}/{len(t)} = {covered / len(t):.1%} (September cal n={len(c)}, October test n={len(t)})")
