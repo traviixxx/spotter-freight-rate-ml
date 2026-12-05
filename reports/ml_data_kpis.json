@@ -1,0 +1,264 @@
+{
+  "sha256": "892980fd20bac7ac0ca4ec31d3981fca48d52dec88e4f02642ab955f1efb40fe",
+  "raw_shape": [
+    48000,
+    14
+  ],
+  "gate": {
+    "schemaVersion": "freight-replay-schema-v1",
+    "gateVersion": "freight-data-gate-v1",
+    "received": 48000,
+    "inputAccepted": 48000,
+    "inputQuarantined": 0,
+    "labelAccepted": 47323,
+    "rules": {
+      "INPUT_IDENTITY_MISSING": 0,
+      "INPUT_LOAD_ID_DUPLICATE": 0,
+      "INPUT_DATE_INVALID": 0,
+      "INPUT_DISTANCE_INVALID": 0,
+      "INPUT_EQUIPMENT_UNKNOWN": 0,
+      "INPUT_COORDINATES_INVALID": 0,
+      "LABEL_RATE_INVALID": 0,
+      "LABEL_RPM_SUSPECT": 677,
+      "WEIGHT_SIGN_REPAIR": 292,
+      "WEIGHT_TRAIN_MEDIAN": 300,
+      "INDEX_SOURCE_MISSING": 374,
+      "FEATURE_QUOTE_SIGNAL_BLOCKED": 48000
+    },
+    "quarantine": []
+  },
+  "thresholds": {
+    "input_acceptance": 0.99,
+    "eligible_label_coverage": 0.95,
+    "weight_present": 0.95,
+    "market_present": 0.95,
+    "index_d1_coverage": 0.95
+  },
+  "periods": {
+    "test": {
+      "received": 9523,
+      "eligible": 9379,
+      "kpi": {
+        "input_acceptance": 1.0,
+        "eligible_label_coverage": 0.9848787146907487,
+        "weight_present": 0.9931744198256852,
+        "market_present": 0.9923343484196157,
+        "index_d1_coverage": 1.0
+      },
+      "days": 61,
+      "cities": 64,
+      "directed_lanes": 3337,
+      "equipment": 3
+    },
+    "train": {
+      "received": 28806,
+      "eligible": 28406,
+      "kpi": {
+        "input_acceptance": 1.0,
+        "eligible_label_coverage": 0.9861140040269388,
+        "weight_present": 0.9938554467819204,
+        "market_present": 0.9919461223356245,
+        "index_d1_coverage": 0.9949663264597653
+      },
+      "days": 181,
+      "cities": 64,
+      "directed_lanes": 3959,
+      "equipment": 3
+    },
+    "validation": {
+      "received": 9671,
+      "eligible": 9538,
+      "kpi": {
+        "input_acceptance": 1.0,
+        "eligible_label_coverage": 0.9862475442043221,
+        "weight_present": 0.9940026884500052,
+        "market_present": 0.9928652672939716,
+        "index_d1_coverage": 1.0
+      },
+      "days": 62,
+      "cities": 64,
+      "directed_lanes": 3363,
+      "equipment": 3
+    }
+  },
+  "experiments": {
+    "base": {
+      "selected": [
+        32,
+        16
+      ],
+      "validation": {
+        "(32, 16)": {
+          "within_5pct": 0.34556510798909623,
+          "n": 9538,
+          "score": 93.22202276144772,
+          "mae": 159.07118166976673,
+          "bias": 158.01938682668802,
+          "rmse": 207.1312983066778
+        },
+        "(64, 32)": {
+          "within_5pct": 0.31557978611868315,
+          "n": 9538,
+          "score": 92.4955297025336,
+          "mae": 176.12112227727405,
+          "bias": 175.49115135661606,
+          "rmse": 230.56317162684613
+        }
+      },
+      "test": {
+        "within_5pct": 0.012794540995841774,
+        "n": 9379,
+        "score": 89.14940283492211,
+        "mae": 256.090966994963,
+        "bias": 256.09029243477926,
+        "rmse": 305.1524310886787
+      },
+      "all_recorded_labels": {
+        "within_5pct": 0.01260107109104274,
+        "n": 9523,
+        "score": 87.09940195337616,
+        "mae": 308.64037977676725,
+        "bias": 222.32776023827455,
+        "rmse": 680.3773709058107
+      },
+      "equipment": {
+        "Dry Van": {
+          "within_5pct": 0.008720379146919432,
+          "n": 5275,
+          "score": 89.20468579878425,
+          "mae": 241.88732475902714,
+          "bias": 241.88612538462655,
+          "rmse": 284.9958203748451
+        },
+        "Flatbed": {
+          "within_5pct": 0.022909507445589918,
+          "n": 1746,
+          "score": 89.30791402847154,
+          "mae": 259.64965189309225,
+          "bias": 259.64965189309225,
+          "rmse": 311.5176112590536
+        },
+        "Reefer": {
+          "within_5pct": 0.01441899915182358,
+          "n": 2358,
+          "score": 88.93125934093302,
+          "mae": 285.2303855540927,
+          "bias": 285.2303855540927,
+          "rmse": 341.79278768838424
+        }
+      }
+    },
+    "enriched": {
+      "selected": [
+        32,
+        16
+      ],
+      "validation": {
+        "(32, 16)": {
+          "within_5pct": 0.9681274900398407,
+          "n": 9538,
+          "score": 98.12882703854781,
+          "mae": 43.914236299544235,
+          "bias": 19.751778317519136,
+          "rmse": 64.24451301389902
+        },
+        "(64, 32)": {
+          "within_5pct": 0.9565946739358356,
+          "n": 9538,
+          "score": 98.03734352371438,
+          "mae": 46.06124716955498,
+          "bias": 20.63449693766539,
+          "rmse": 68.32076288392668
+        }
+      },
+      "test": {
+        "within_5pct": 0.925578419874187,
+        "n": 9379,
+        "score": 97.71810380088948,
+        "mae": 53.85629890427774,
+        "bias": 28.74004781385289,
+        "rmse": 78.78525799981716
+      },
+      "all_recorded_labels": {
+        "within_5pct": 0.9115824845111834,
+        "n": 9523,
+        "score": 95.41746700245608,
+        "mae": 109.63481844717018,
+        "bias": -4.994050279898204,
+        "rmse": 629.1629582267773
+      },
+      "equipment": {
+        "Dry Van": {
+          "within_5pct": 0.9262559241706161,
+          "n": 5275,
+          "score": 97.77393149087567,
+          "mae": 49.87884061232427,
+          "bias": 25.040210691217926,
+          "rmse": 72.35292007258924
+        },
+        "Flatbed": {
+          "within_5pct": 0.920389461626575,
+          "n": 1746,
+          "score": 97.6412779032582,
+          "mae": 57.279877187893966,
+          "bias": 31.602219323400472,
+          "rmse": 84.48698022087967
+        },
+        "Reefer": {
+          "within_5pct": 0.9279050042408821,
+          "n": 2358,
+          "score": 97.66311788184032,
+          "mae": 60.2191168885274,
+          "bias": 34.89750725669828,
+          "rmse": 87.70753674403804
+        }
+      }
+    }
+  },
+  "frozen_constant_index": {
+    "within_5pct": 0.6289583111205885,
+    "n": 9379,
+    "score": 95.45242370847917,
+    "mae": 107.32987247256037,
+    "bias": 102.87108202002419,
+    "rmse": 145.70192836311898
+  },
+  "frozen_model_outage": {
+    "within_5pct": 0.6706471905320397,
+    "n": 9379,
+    "score": 95.50454642436857,
+    "mae": 106.09969532088441,
+    "bias": 84.44518438381844,
+    "rmse": 158.87911614964887
+  },
+  "table_shape": [
+    48000,
+    27
+  ],
+  "features": {
+    "numeric": [
+      "log_distance",
+      "weight_lb",
+      "weight_missing",
+      "weight_repaired",
+      "pickup_lat",
+      "pickup_lon",
+      "delivery_lat",
+      "delivery_lon",
+      "air_miles",
+      "day_number",
+      "week_sin",
+      "week_cos",
+      "quarter_ramp"
+    ],
+    "categorical": [
+      "pickup",
+      "delivery",
+      "equipment"
+    ],
+    "enrichment": [
+      "index_d1",
+      "index_d1_missing"
+    ]
+  }
+}

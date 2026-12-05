@@ -4,6 +4,12 @@
 
 Commit `87debaadf83b512c23b2b2542728ea591b647e98` thêm một báo cáo và tám cặp script/log đánh giá model ở `f913a36`. Gate và dashboard replay đã có từ commit cha `c0667d4`. Các entry point huấn luyện, dự báo và artifact vẫn là của v1. Các số dưới đây dùng dữ liệu tổng hợp của assessment. Nhãn có đến hết 31/10/2025, theo USD/chuyến. [Bản phản biện đã hiệu đính](Spotter_AI_Critique_f913a36.md) · [Dashboard](Spotter_AI_Pricing_Dashboard.html)
 
+## Bổ sung RCA từ bảng dữ liệu theo chuyến
+
+Trên 9.379 chuyến có nhãn đạt gate tháng 9–10, MLP nền đạt 89,15% theo điểm 1−WAPE, MLP bổ sung index ngày trước đạt 97,72%. Khi giữ nguyên mạng đã fit và chỉ ép index về trung vị train, MAE tăng từ 53,86 lên 107,33 USD/chuyến. Đây là bằng chứng về giá trị của mức index theo ngày trong replay. Theo tiêu chí từng chuyến lệch tối đa ±5%, tỷ lệ đúng của MLP có D−1 là 92,56%. [PDF thiết kế và kết quả thử nghiệm](Thiet_ke_ML_du_bao_gia_cuoc.pdf) · [KPI và phép đối chứng](ml_data_kpis.json)
+
+Chạy `python -m src.evaluate_tabular_mlp` để dựng lại bảng, kiểm tra KPI, chọn cấu hình trên validation và xuất mạng thử nghiệm. Sau đó chạy `python -m src.generate_pricing_dashboard` để cập nhật heatmap. Chọn “MLP · chưa có index” ở ngày 25/10 để tái hiện cảnh báo 88,40%. Kéo markdown 0–100% để xem độ lệch theo mẫu lịch sử trong khi dự báo model được giữ cố định. [Bảng 48.000 chuyến](ml_load_table.csv.gz) · [Dashboard replay](Spotter_AI_Pricing_Dashboard.html)
+
 ## Bốn phát hiện ảnh hưởng đến quyết định phát hành
 
 | Ưu tiên | Bằng chứng ở bản được review | Kết quả sau kiểm tra và quyết định |

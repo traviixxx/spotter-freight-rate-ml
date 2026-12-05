@@ -73,7 +73,7 @@ def city_neighborhoods(rows: pd.DataFrame) -> dict:
 
 
 def reference_history(rows: pd.DataFrame, daily_index: pd.Series) -> dict:
-    start = pd.Timestamp(REPLAY_START) - 7 * ONE_DAY
+    start = pd.Timestamp(REPLAY_START).replace(day=1) - pd.DateOffset(months=1)
     available_days = rows.loc[rows.day.ge(start) & rows.day.lt(rows.day.max())]
     history = {}
     for day, loads in available_days.groupby("day"):
@@ -126,6 +126,26 @@ def build_snapshot(path: Path) -> dict:
     scored["outage"] *= scored.equipment.map(bands[0.5])
     scored["bias_demo"] = scored.replay * 1.10
 
+    # Use only predictions from the locked temporal MLP test set.
+    mlp_path = ROOT / "reports" / "ml_load_table.csv.gz"
+    evidence_path = ROOT / "reports" / "ml_data_kpis.json"
+    modes = ["replay", "outage", "bias_demo"]
+    evidence = json.loads(evidence_path.read_text()) if evidence_path.is_file() else {}
+    ml_study = None
+    if mlp_path.is_file() and evidence.get("sha256") == digest:
+        ml_study = {key: evidence[key] for key in ("thresholds", "periods", "table_shape")}
+        mlp_modes = ["pred_base", "pred_enriched"]
+        mlp = pd.read_csv(mlp_path, usecols=["load_id", *mlp_modes]).set_index("load_id")
+        required = scored.date.gt(CALIBRATION_END) & scored.eligible
+        for mode in mlp_modes:
+            scored[mode] = scored.load_id.map(mlp[mode])
+            if not np.isfinite(scored.loc[required, mode]).all():
+                raise ValueError(f"Incomplete held-out predictions for {mode}")
+        modes.extend(mlp_modes)
+    daily_scores = {
+        date: {mode: metrics(group, mode) for mode in modes}
+        for date, group in scored.loc[scored.date.gt(CALIBRATION_END)].groupby("date")
+    }
     historical_lanes = set(raw.loc[raw.eligible, [*LANE, "day"]].itertuples(index=False, name=None))
     quotes = []
     monitor = {}
@@ -137,7 +157,7 @@ def build_snapshot(path: Path) -> dict:
             "quality": quality(recent),
             "modes": {
                 mode: {"recent": metrics(recent, mode), "prior": metrics(prior, mode)}
-                for mode in ("replay", "outage", "bias_demo")
+                for mode in modes
             },
         }
         samples = []
@@ -183,6 +203,8 @@ def build_snapshot(path: Path) -> dict:
         "referenceHistory": reference_history(raw, daily_index),
         "cityMiles": city_neighborhoods(raw),
         "monitor": monitor,
+        "dailyScores": daily_scores,
+        "mlStudy": ml_study,
     }
 
 

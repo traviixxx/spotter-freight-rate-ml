@@ -117,6 +117,17 @@
       .monitor-select { width: 100%; max-width: none; }
       .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+
+    .history { margin-top: 20px; }
+    .heat-panes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:18px; }
+    .calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin:8px 0; }
+    .calendar > span { padding:5px 1px; text-align:center; font-size:.75rem; border-radius:4px; }
+    .calendar small { display:block; font-size:.68rem; }
+    .calendar [data-grade="low"] { background:#ffe1d7; color:#762c19; }
+    .calendar [data-grade="mid"] { background:#fff0c3; color:#614d13; }
+    .calendar [data-grade="high"] { background:#cbece2; color:#134c42; }
+    .calendar [data-grade="empty"] { background:#eef1f1; color:#4b5959; }
+    .history [role="alert"]:empty { display:none; }
   </style>
 </head>
 <body>
@@ -186,6 +197,8 @@
           <div class="range-key">P51 · Cận trên<strong id="p51"></strong></div>
         </div>
         <input class="slider" type="range" step="0.01" id="slider" aria-label="Điều chỉnh giá đề xuất bằng thanh trượt">
+        <label for="markdown">Giảm so với P50 · <output id="markdown-value">0%</output></label>
+        <input class="slider" id="markdown" type="range" min="0" max="100" step="0.1" value="0">
         <div class="controls">
           <div class="field"><label for="amount">Giá đề xuất (USD/chuyến)</label><input type="number" id="amount" min="0.01" step="0.01" inputmode="decimal" aria-describedby="price-error"></div>
           <button type="button" id="reset">Về giá P50</button>
@@ -204,13 +217,31 @@
         <p class="subtle">Điểm sát giá tối đa 100%. Markdown dương là giá đề xuất thấp hơn mốc so sánh.</p>
       </section>
     </div>
+    <section class="card history" aria-labelledby="history-title">
+      <h2 id="history-title">Phân bố giá và bản đồ nhiệt</h2>
+      <p id="price-warning" class="tone" data-tone="fail" role="alert"></p>
+      <label for="heat-metric">Chỉ số theo ngày</label>
+      <select id="heat-metric"><option value="price">Điểm sát giá đang kéo · theo bộ lọc</option><option value="model">Điểm mô hình đang chọn · toàn bộ chuyến</option></select>
+      <p class="subtle">Xanh &gt;95% · Vàng 90–95% · Đỏ &lt;90% · Xám thiếu dữ liệu. Mỗi ô ghi ngày, điểm và số nhãn. σ là độ lệch chuẩn mẫu của giá lịch sử quy về quãng đường hiện tại.</p>
+      <p class="subtle">Điểm mô hình chỉ có trên kỳ kiểm tra từ 01/09/2025. Mẫu đối chiếu và z dùng các chuyến qua bộ lọc của Sales. Cần ít nhất 2 chuyến cho σ và σ dương cho z.</p>
+      <details>
+        <summary>Công thức của giá kéo và bản đồ nhiệt</summary>
+        <p>Giá kéo p = P50 × (1 − mức giảm / 100). Với từng chuyến lịch sử, giá quy đổi a = giá đăng × mile hiện tại / mile lịch sử. Gọi R là trung vị của các giá quy đổi qua bộ lọc.</p>
+        <p>Markdown so với lịch sử = 100 × (R − p) / R. Điểm sát giá = max(0, 100 − |markdown|). Màu đỏ khi giá thấp hơn 0,9 × R hoặc cao hơn 1,1 × R.</p>
+        <p>Độ lệch chuẩn mẫu s = √[Σ(a − trung bình)² / (n − 1)]. Khoảng cách chuẩn hóa z = (p − trung bình) / s. Mỗi kỳ dùng các chuyến của riêng kỳ đó.</p>
+        <p>Ở chế độ mô hình, điểm = 100 × max(0, 1 − Σ|dự báo − giá đăng| / Σgiá đăng). Mỗi ô gộp nhãn của một ngày; điểm tuần gộp tất cả nhãn của bảy ngày. <a href="Thiet_ke_ML_du_bao_gia_cuoc.pdf#page=11">Xem phép tính với số liệu replay</a></p>
+      </details>
+      <div class="heat-panes" id="heat-panes"></div>
+    </section>
     <div class="grid" id="monitor">
       <section class="card" aria-labelledby="monitor-title">
         <div class="card-top monitor-head">
           <h2 id="monitor-title">Chất lượng mô hình</h2>
           <div class="monitor-select"><label for="mode">Kịch bản giám sát</label>
             <select id="mode">
-              <option value="replay">Dữ liệu replay</option>
+              <option value="replay">Hybrid · replay</option>
+              <option value="pred_base">MLP · chưa có index</option>
+              <option value="pred_enriched">MLP · bổ sung D−1</option>
               <option value="outage">Mô phỏng mất nguồn index</option>
               <option value="bias_demo">Mô phỏng dự báo lệch +10%</option>
             </select>
@@ -242,6 +273,14 @@
           <p class="subtle">Luồng replay ghi quyết định lọc, dữ liệu dùng khi dự báo và lý do mở thử nghiệm enrichment.</p>
         </div>
         <a href="Spotter_AI_ML_Pipeline.html">Mở sơ đồ luồng ML</a>
+      </div>
+      <div id="ml-study" hidden>
+        <h3>KPI bảng huấn luyện MLP</h3>
+        <p id="ml-shape" class="subtle"></p>
+        <table><caption>Độ phủ trước khi fit, theo cửa sổ thời gian</caption>
+          <thead><tr><th>Kiểm tra</th><th>Ngưỡng</th><th>Train</th><th>Validation</th><th>Test</th></tr></thead><tbody id="ml-kpis"></tbody>
+        </table>
+        <p><a href="ml_load_table.csv.gz" download>Tải bảng theo chuyến (CSV gzip)</a> · <a href="ml_data_kpis.json">Kết quả các phép thử</a></p>
       </div>
       <div class="pipeline-layout">
         <div>
@@ -299,6 +338,7 @@
     let currentPrice;
     let referenceCondition;
     let referenceViews;
+    let historyPeriods = [];
     const filterIds = ["lane-scope", "distance-tolerance", "weight-tolerance", "market-tolerance", "week-reference", "minimum-references"];
 
     function withinTolerance(value, anchor, tolerance) {
@@ -378,6 +418,30 @@
       const [radius, distance, weight, market, week, minimumText] = filterIds.map(id => element(id).value);
       const filters = { radius: Number(radius), distance, weight, market };
       const minimum = Number(minimumText);
+      const first = quote.date.slice(0, 7) + "-01";
+      const lastMonthEnd = dateOffset(first, -1);
+      const periods = [
+        ["7 ngày liền trước", dateOffset(quote.date,-7), dateOffset(quote.date,-1)],
+        ["Tháng lịch liền trước", lastMonthEnd.slice(0,7)+"-01", lastMonthEnd],
+      ];
+      const daily = new Map();
+      historyPeriods = periods.map(([name, start, end]) => {
+        const days = [];
+        for (let date=start; date<=end; date=dateOffset(date,1)) {
+          if (!daily.has(date)) {
+            const offset = Math.round((Date.parse(date)-Date.parse(quote.date))/86400000);
+            const ref = collectReference("", [offset], filters);
+            daily.set(date, {date, rate:ref.rate, values:ref.matches.map(r=>r.postedRate/r.distance*quote.distance)});
+          }
+          days.push(daily.get(date));
+        }
+        const prices = days.flatMap(d=>d.values).sort((a,b)=>a-b);
+        const n = prices.length;
+        const mean = n ? prices.reduce((a,b)=>a+b,0)/n : null;
+        const sd = n>1 ? Math.sqrt(prices.reduce((a,b)=>a+(b-mean)**2,0)/(n-1)) : null;
+        const median = n ? (prices[Math.floor(n/2)]+prices[Math.floor((n-1)/2)])/2 : null;
+        return {name, start, end, days, n, mean, sd, median};
+      });
       const weekOffsets = week === "rolling" ? [-7, -6, -5, -4, -3, -2, -1] : [-7];
       const refs = [
         collectReference("Ngày trước · D−1", [-1], filters),
@@ -414,10 +478,44 @@
       }
     }
 
+    function renderHistory(valid) {
+      const panels = [];
+      const alerts = [];
+      const mode = element("mode").value;
+      const priceMode = element("heat-metric").value === "price";
+      const proximity = rate => valid && rate > 0 ? Math.max(0,100-100*Math.abs(currentPrice-rate)/rate) : null;
+      for (const period of historyPeriods) {
+        const panel = create("section","");
+        panel.append(create("h3",period.name),create("small",formatDate(period.start)+" – "+formatDate(period.end)));
+        const z = valid && period.sd > 0 ? (currentPrice-period.mean)/period.sd : null;
+        const score = proximity(period.median);
+        panel.append(create("p", "Mẫu đối chiếu "+period.n+" · σ "+displayMetric(period.sd,money)+" · z "+displayMetric(z,count)+" · sát mốc "+displayMetric(score,pct)));
+        if (score !== null && score < 90) alerts.push(period.name+" "+pct(score)+" (n="+period.n+(period.n<Number(element("minimum-references").value)?", ít mẫu":"")+")");
+        const grid = create("div","","calendar");
+        for (const day of ["T2","T3","T4","T5","T6","T7","CN"]) grid.append(create("span",day));
+        const weekday = (new Date(period.start+"T00:00:00Z").getUTCDay()+6)%7;
+        for (let i=0;i<weekday;i++) grid.append(create("span",""));
+        for (const day of period.days) {
+          const metric = data.dailyScores[day.date]?.[mode];
+          const value = priceMode ? proximity(day.rate) : metric?.score ?? null;
+          const n = priceMode ? day.values.length : metric?.n ?? 0;
+          const cell = create("span",day.date.slice(-2));
+          cell.dataset.grade = value===null ? "empty" : value<90 ? "low" : value<=95 ? "mid" : "high";
+          cell.append(create("small",value===null?"—":pct(value)),create("small","n="+n));
+          cell.title = formatDate(day.date)+" · "+displayMetric(value,pct)+" · "+n+" chuyến";
+          grid.append(cell);
+        }
+        panel.append(grid);
+        panels.push(panel);
+      }
+      element("heat-panes").replaceChildren(...panels);
+      put("price-warning",alerts.length ? "Giá chào lệch mốc lịch sử · điểm sát giá dưới 90%. "+alerts.join(" · ") : "");
+    }
+
     function renderPrice(valid = true) {
       const [low, , high] = quote.band;
       let policy = ["balanced", "Trong dải P49–P51", "Cho phép báo giá", "ok"];
-      if (!valid) policy = ["invalid_price", "Giá chưa hợp lệ", "Chặn báo giá", "fail"];
+      if (!valid || currentPrice <= 0) policy = ["invalid_price", "Giá chưa hợp lệ", "Chặn báo giá", "fail"];
       else if (currentPrice < low) policy = ["below_p49", "Dưới P49", "Duyệt giảm giá", "warn"];
       else if (currentPrice > high) policy = ["above_p51", "Trên P51", "Duyệt giá cao", "warn"];
       const reviewReference = policy[0] === "balanced" && referenceCondition !== "reference_ok";
@@ -428,17 +526,21 @@
       put("quote-status", policy[1]);
       put("action", action);
       element("quote-status").dataset.tone = policy[3];
-      element("price-error").hidden = valid;
-      amount.setAttribute("aria-invalid", String(!valid));
+      element("price-error").hidden = valid && currentPrice > 0;
+      amount.setAttribute("aria-invalid", String(!valid || currentPrice <= 0));
       slider.setAttribute("aria-valuetext", `${money(Number(slider.value))}. ${policy[1]}.`);
       renderReferences(valid);
+      const discount = valid ? 100*(1-currentPrice/quote.band[1]) : null;
+      element("markdown").value = Math.max(0,Math.min(100,discount ?? 0));
+      put("markdown-value",discount===null?"—":discount<0?"cao hơn P50 "+pct(-discount):pct(discount));
+      renderHistory(valid);
       put("trace-policy", `policy-pricing-v2-demo · ${policy[0]} · ${referenceCondition} · ${action}`);
     }
 
     function syncSlider(value) {
       const [low, mid, high] = quote.band;
       const span = Math.max(high - low, mid * 0.008);
-      slider.min = Math.max(0.01, Math.min(low - 4 * span, value)).toFixed(2);
+      slider.min = Math.max(0, Math.min(low - 4 * span, value)).toFixed(2);
       slider.max = Math.max(high + 4 * span, value).toFixed(2);
       slider.value = value.toFixed(2);
     }
@@ -498,6 +600,9 @@
       } else if (drift) {
         alert = ["warn", "Có dấu hiệu dịch chuyển dữ liệu", "Điểm vẫn vượt 95%. Truy nguồn tín hiệu bị lệch và tiếp tục theo dõi nhãn."];
       }
+      if (recent.score !== null && recent.score < 90) {
+        alert = ["fail","Cảnh báo nghiêm trọng · điểm mô hình dưới 90%",pct(recent.score)+" trên "+recent.n+" nhãn. "+alert[2]];
+      }
       if (mode === "bias_demo") alert[2] = `Kịch bản giả lập tăng 10% giá dự báo. ${alert[2]}`;
       element("alert").dataset.tone = alert[0];
       put("alert-title", alert[1]);
@@ -534,7 +639,7 @@
         tone = "warn";
         steps = ["Mỗi cửa sổ cần ít nhất 200 nhãn hợp lệ và độ phủ từ 95%. Hai cửa sổ 7 ngày liên tiếp phải cùng chạm hoặc xuống dưới 95% để mở đánh giá enrichment."];
       }
-      const prefix = mode === "replay" ? "Replay" : "Kịch bản giả lập";
+      const prefix = ["outage","bias_demo"].includes(mode) ? "Kịch bản giả lập" : "Replay";
       element("pipeline-branch").dataset.tone = tone;
       put("pipeline-decision", action);
       put("pipeline-evidence", `${prefix} · ${displayMetric(recent.score, pct)} tuần gần nhất · ${displayMetric(prior.score, pct)} tuần liền trước.`);
@@ -542,6 +647,18 @@
     }
 
     function renderGate() {
+      const study = data.mlStudy;
+      if (study) {
+        element("ml-study").hidden = false;
+        put("ml-shape", count(study.table_shape[0])+" dòng × "+study.table_shape[1]+" cột · một dòng cho mỗi load_id.");
+        const labels = {input_acceptance:"Đầu vào hợp lệ",eligible_label_coverage:"Nhãn qua gate",weight_present:"Có tải trọng",market_present:"Có index nguồn",index_d1_coverage:"Ghép được D−1"};
+        element("ml-kpis").replaceChildren(...Object.entries(labels).map(([key,label])=>{
+          const row = create("tr","");
+          row.append(create("th",label),create("td","≥"+pct(100*study.thresholds[key])));
+          for (const split of ["train","validation","test"]) row.append(create("td",pct(100*study.periods[split].kpi[key])));
+          return row;
+        }));
+      }
       const { gate, fallbackRows } = data.pipeline;
       put("pipeline-totals", `${count(gate.received)} dòng đầu vào · ${count(gate.inputQuarantined)} cách ly · ${count(gate.labelAccepted)} nhãn qua gate · ${count(gate.trainAfterLabelGate)}/${count(gate.trainInput)} dòng train sau RPM và MAD.`);
       const rules = [
@@ -624,6 +741,10 @@
     }
 
     if (data?.referenceHistory && data.cityMiles && data.pipeline) {
+      const firstMonitor = Object.values(data.monitor)[0];
+      for (const option of Array.from(element("mode").options)) {
+        if (!firstMonitor?.modes[option.value]) option.remove();
+      }
       renderGate();
       element("load").replaceChildren(...data.quotes.map((item, index) => {
         const option = create("option", `${formatDate(item.date)} · ${item.pickup} → ${item.delivery} · ${item.equipment} · ${item.id}`);
@@ -631,13 +752,23 @@
         return option;
       }));
       element("load").addEventListener("change", loadQuote);
-      element("mode").addEventListener("change", renderMonitor);
+      element("mode").addEventListener("change", () => {
+        element("heat-metric").value = "model";
+        renderMonitor();
+        renderHistory(amount.value !== "" && currentPrice >= 0 && amount.valueAsNumber === currentPrice);
+      });
+      element("heat-metric").addEventListener("change", () => renderHistory(amount.value !== "" && amount.valueAsNumber === currentPrice && currentPrice>=0));
+      element("markdown").addEventListener("input", () => {
+        element("heat-metric").value = "price";
+        setPrice(Number((quote.band[1]*(1-Number(element("markdown").value)/100)).toFixed(2)));
+      });
       element("reference-filters").addEventListener("change", () => {
         refreshReferences();
-        renderPrice(Boolean(amount.value) && amount.validity.valid);
+        renderPrice(Boolean(amount.value) && (amount.validity.valid || amount.valueAsNumber === 0));
       });
       element("reset").addEventListener("click", () => setPrice(quote.band[1]));
       slider.addEventListener("input", () => {
+        element("heat-metric").value = "price";
         currentPrice = slider.valueAsNumber;
         amount.value = currentPrice.toFixed(2);
         renderPrice();
@@ -657,7 +788,7 @@
       loadQuote();
     } else {
       element("data-error").hidden = false;
-      ["load", "mode", "reset", "slider", "amount", ...filterIds].forEach(id => { element(id).disabled = true; });
+      ["load", "mode", "reset", "slider", "markdown", "heat-metric", "amount", ...filterIds].forEach(id => { element(id).disabled = true; });
     }
   </script>
 </body>
