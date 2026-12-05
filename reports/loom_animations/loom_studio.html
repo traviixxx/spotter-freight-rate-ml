@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spotter AI — Interactive Loom Presentation Studio (2:45)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #020617;
+    --surface: #0b1224;
+    --card: #111a30;
+    --card-alt: #070d1d;
+    --border: #1e293b;
+    --border-bright: #334155;
+    --fg: #f8fafc;
+    --muted: #94a3b8;
+    --subtle: #64748b;
+    --cyan: #22d3ee;
+    --emerald: #34d399;
+    --teal: #0d9488;
+    --amber: #fbbf24;
+    --orange: #fb923c;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+  }
+  body {
+    background: radial-gradient(circle at 15% 0%, rgba(34,211,238,0.07), transparent 40%),
+                radial-gradient(circle at 85% 10%, rgba(52,211,153,0.06), transparent 40%),
+                var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .mono {
+    font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+
+  /* Top App Shell Navigation */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(2, 6, 23, 0.90);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+  }
+  .topbar-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #064a56, #0d9488);
+    border: 1px solid rgba(34,211,238,0.45);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 18px rgba(34,211,238,0.2);
+  }
+  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 12px; color: var(--muted); }
+
+  .scene-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px;
+  }
+  .scene-tab {
+    min-height: 40px;
+    padding: 6px 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .scene-tab:hover { border-color: var(--border-bright); color: var(--fg); }
+  .scene-tab.active {
+    background: rgba(34, 211, 238, 0.12);
+    border-color: var(--cyan);
+    color: var(--fg);
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.14);
+  }
+  .tab-time {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--cyan);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s ease;
+  }
+  .ctrl-btn:hover { border-color: var(--border-bright); background: var(--card); }
+  .ctrl-btn.primary {
+    background: rgba(52, 211, 153, 0.14);
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+  .timer-pill {
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+
+  /* Timeline Progress Bar */
+  .timeline-track {
+    max-width: 1440px;
+    margin: 8px auto 0;
+    height: 5px;
+    background: var(--surface);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .timeline-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--emerald));
+    transition: width 0.25s linear;
+  }
+
+  /* Main Stage */
+  main {
+    flex: 1;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 18px 20px 120px;
+  }
+  .scene { display: none; animation: sceneIn 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
+  .scene.active { display: block; }
+  @keyframes sceneIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-line, var(--cyan));
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .kpi-val { font-size: 24px; font-weight: 700; margin: 4px 0 2px; letter-spacing: -0.02em; }
+  .kpi-note { font-size: 12px; color: var(--subtle); }
+
+  /* Two-column Responsive Grid */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .grid-asym {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 16px;
+  }
+  @media (max-width: 1024px) {
+    .grid-2, .grid-asym { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel-grid-bg {
+    background:
+      repeating-linear-gradient(0deg, #0f1b33 0 0.5px, transparent 0.5px 36px),
+      repeating-linear-gradient(90deg, #0f1b33 0 0.5px, transparent 0.5px 36px),
+      #030a1c;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .panel-title {
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .chip {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-bright);
+    background: rgba(15, 23, 42, 0.8);
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+
+  /* Dashmotion SVG Animations */
+  .flow { stroke-dasharray: 5 5; }
+  .flow-async { stroke-dasharray: 2 4; }
+  @media (prefers-reduced-motion: no-preference) {
+    .flow { animation: dashmove 0.75s linear infinite; }
+    .flow-async { animation: dashasync 0.9s linear infinite; }
+    .radar-pulse { animation: radar 2.2s ease-out infinite; transform-origin: center; transform-box: fill-box; }
+    .draw-line {
+      stroke-dasharray: 1400;
+      stroke-dashoffset: 1400;
+      animation: drawPath 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  }
+  @keyframes dashmove { to { stroke-dashoffset: -10; } }
+  @keyframes dashasync { to { stroke-dashoffset: -12; } }
+  @keyframes radar {
+    0% { transform: scale(0.8); opacity: 0.95; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+  @keyframes drawPath { to { stroke-dashoffset: 0; } }
+  body.motion-paused .flow,
+  body.motion-paused .flow-async,
+  body.motion-paused .radar-pulse { animation-play-state: paused; }
+
+  /* Remediation Pills */
+  .remediation-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 680px) { .remediation-list { grid-template-columns: 1fr; } }
+  .rem-item {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .rem-title { font-size: 12.5px; font-weight: 700; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+  .rem-desc { font-size: 12px; color: var(--muted); }
+
+  /* Expanding Window Fold Timeline */
+  .fold-rows { display: flex; flex-direction: column; gap: 10px; }
+  .fold-row {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .fold-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .months-bar {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 3px;
+  }
+  .m-cell {
+    height: 22px;
+    border-radius: 4px;
+    font-size: 11px;
+    display: grid;
+    place-items: center;
+    background: #0f172a;
+    color: var(--subtle);
+    border: 1px solid #1e293b;
+  }
+  .m-cell.train { background: rgba(13, 148, 136, 0.28); border-color: #14b8a6; color: #ccfbf1; font-weight: 600; }
+  .m-cell.val { background: rgba(34, 211, 238, 0.28); border-color: var(--cyan); color: #ecfeff; font-weight: 700; }
+  .m-cell.final { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: #fef3c7; font-weight: 700; }
+
+  /* Toggle Group */
+  .toggle-group {
+    display: inline-flex;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .toggle-opt {
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .toggle-opt.active { background: var(--surface); color: var(--cyan); border: 1px solid var(--border-bright); }
+
+  /* Code Spotlight */
+  .code-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .code-tab {
+    padding: 6px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--card-alt);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .code-tab.active { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.1); }
+  pre.code-box {
+    background: #050a17;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    overflow-x: auto;
+    font-size: 12.2px;
+    line-height: 1.55;
+    color: #e2e8f0;
+  }
+  .kw { color: #f472b6; }
+  .fn { color: #22d3ee; }
+  .cm { color: #64748b; }
+  .num { color: #fbbf24; }
+  .str { color: #34d399; }
+
+  /* Floating Tooltip */
+  #tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 60;
+    background: rgba(11, 18, 36, 0.96);
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 12px;
+    color: var(--fg);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    display: none;
+    max-width: 260px;
+  }
+
+  /* Bottom Speaker Teleprompter Drawer */
+  .teleprompter {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 40;
+    background: rgba(7, 13, 29, 0.94);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-bright);
+    padding: 12px 20px;
+    transition: transform 0.25s ease;
+  }
+  .teleprompter.hidden { transform: translateY(100%); }
+  .tp-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .tp-badge {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--emerald);
+    white-space: nowrap;
+  }
+  .tp-script { font-size: 13.5px; color: #e2e8f0; line-height: 1.5; flex: 1; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Spotter AI · Freight Rate ML Studio</div>
+        <div class="brand-sub">Animated Loom Walkthrough · Keys: ←/→ Scene · Space Play · T Teleprompter</div>
+      </div>
+    </div>
+
+    <nav class="scene-tabs" role="tablist" aria-label="Loom Presentation Chapters">
+      <button class="scene-tab active" role="tab" aria-selected="true" data-scene="0">
+        <span>01 · EDA &amp; Data Traps</span><span class="tab-time mono">0:00–0:50</span>
+      </button>
+      <button class="scene-tab" role="tab" aria-selected="false" data-scene="1">
+        <span>02 · Validation Split Flow</span><span class="tab-time mono">0:50–1:25</span>
+      </button>
+      <button class="scene-tab" role="tab" aria-selected="false" data-scene="2">
+        <span>03 · Hybrid &amp; Dec Forecast</span><span class="tab-time mono">1:25–2:10</span>
+      </button>
+      <button class="scene-tab" role="tab" aria-selected="false" data-scene="3">
+        <span>04 · Sequence &amp; Code</span><span class="tab-time mono">2:10–2:45</span>
+      </button>
+    </nav>
+
+    <div class="controls">
+      <span class="timer-pill mono" id="timerDisplay" aria-live="off">00:00 / 02:45</span>
+      <button class="ctrl-btn primary" id="playDirectorBtn" aria-label="Start or pause 2 minute 45 second Loom auto-run">▶ Auto-Run</button>
+      <button class="ctrl-btn" id="resetDirectorBtn" aria-label="Reset timer">↺</button>
+      <button class="ctrl-btn" id="toggleTpBtn" aria-pressed="true">Cue Bar [T]</button>
+    </div>
+  </div>
+  <div class="timeline-track" aria-hidden="true">
+    <div class="timeline-fill" id="timelineFill"></div>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== SCENE 1: EDA & DATA TRAPS ==================== -->
+  <section class="scene active" id="scene-0" role="tabpanel">
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent-line: var(--cyan)">
+        <div class="kpi-label">Development Set (Jan–Oct 2025)</div>
+        <div class="kpi-val mono">48,000 <span style="font-size:13px;color:var(--muted)">loads</span></div>
+        <div class="kpi-note">64 cities · 4,014 origin-destination lanes</div>
+      </div>
+      <div class="kpi-card" style="--accent-line: var(--amber)">
+        <div class="kpi-label">Spatial Shift in Validation (Nov–Dec)</div>
+        <div class="kpi-val mono" style="color:var(--amber)">12.06% <span style="font-size:13px;color:var(--muted)">unseen</span></div>
+        <div class="kpi-note">8 new cities (1,447 / 12,000 loads)</div>
+      </div>
+      <div class="kpi-card" style="--accent-line: var(--rose)">
+        <div class="kpi-label">quote_signal Drift Trap</div>
+        <div class="kpi-val mono" style="color:var(--rose)">+0.49 ↔ −0.47</div>
+        <div class="kpi-note">Flips sign by month · r = 0.01 noise in Val</div>
+      </div>
+      <div class="kpi-card" style="--accent-line: var(--emerald)">
+        <div class="kpi-label">Data Hygiene Remediations</div>
+        <div class="kpi-val mono" style="color:var(--emerald)">678 + 437</div>
+        <div class="kpi-note">678 target outliers · 437 neg weights fixed</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Chart 1A: quote_signal Regime Flip -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">A. Spurious quote_signal Monthly Regime Flip</div>
+            <div class="panel-sub">Pearson r with Rate-per-Mile (01–10 Train) &amp; −distance proxy (11*–12* Val) · Zero baseline</div>
+          </div>
+          <span class="chip">Dropped Feature</span>
+        </div>
+        <div id="qsChartWrap" style="width:100%"></div>
+        <div class="remediation-list">
+          <div class="rem-item">
+            <div class="rem-title" style="color:var(--rose)">● Corrupted Training Targets (1.4%)</div>
+            <div class="rem-desc">678 random ~0.28× / ~4× typos filtered in train via 1.30 &lt; RPM &lt; 3.80 + 4.5-MAD screen.</div>
+          </div>
+          <div class="rem-item">
+            <div class="rem-title" style="color:var(--cyan)">● Sign-Flipped Weights &amp; Missing MI</div>
+            <div class="rem-desc">abs(weight) repairs 292 train / 145 val negatives; two-tier daily MI + harmonic forecaster.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart 1B: US Spatial Network Shift Map -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">B. Spatial Network Expansion: 64 Seen vs. 8 Unseen Cities</div>
+            <div class="panel-sub">Hover any city · Triangles (▲) mark 8 unseen validation cities interpolated via 2D Thin-Plate Spline</div>
+          </div>
+          <span class="chip" style="color:var(--amber)">95.4%–97.6% LOCO R²</span>
+        </div>
+        <div id="mapChartWrap" style="width:100%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 2: VALIDATION FLOW ==================== -->
+  <section class="scene" id="scene-1" role="tabpanel">
+    <div class="grid-asym">
+      <!-- Left: Verified Dashmotion Flow SVG -->
+      <div class="panel panel-grid-bg">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">A. Animated Hygiene &amp; Split Flow (Dashmotion)</div>
+            <div class="panel-sub">Cyan dot = Training &amp; OOF Validation path · Emerald dot = Nov–Dec Inference path</div>
+          </div>
+          <span class="chip" style="color:var(--emerald)">0 Layout Violations</span>
+        </div>
+        <div style="max-height:540px;display:flex;justify-content:center;overflow:hidden">
+          <svg viewBox="0 0 451 860" style="height:530px;width:auto;max-width:100%" role="img" aria-label="Animated pipeline flowchart">
+            <defs>
+              <marker id="dm-arrow-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+            </defs>
+            <g fill="none">
+              <path class="flow" d="M225.5 74 V126" stroke="#10b981" stroke-width="1.5" opacity="0.9" marker-end="url(#dm-arrow-f)"/>
+              <path class="flow" d="M225.5 188 V240" stroke="#10b981" stroke-width="1.5" opacity="0.9" marker-end="url(#dm-arrow-f)"/>
+              <path class="flow" d="M225.5 302 V354" stroke="#10b981" stroke-width="1.5" opacity="0.9" marker-end="url(#dm-arrow-f)"/>
+              <path class="flow" d="M225.5 402 V430 H121 V454" stroke="#22d3ee" stroke-width="1.3" opacity="0.9" marker-end="url(#dm-arrow-f)"/>
+              <path class="flow" d="M121 516 V544 H225.5 V568" stroke="#22d3ee" stroke-width="1.3" opacity="0.9" marker-end="url(#dm-arrow-f)"/>
+              <path class="flow" d="M225.5 630 V682" stroke="#10b981" stroke-width="1.5" opacity="0.9" marker-end="url(#dm-arrow-f)"/>
+              <path class="flow-async" d="M225.5 402 V430 H327.5 V454" stroke="#fbbf24" stroke-width="1.3" opacity="0.9" marker-end="url(#dm-arrow-f)"/>
+              <path class="flow-async" d="M327.5 516 V662 H225.5 V682" stroke="#fbbf24" stroke-width="1.3" opacity="0.9" marker-end="url(#dm-arrow-f)"/>
+              <path class="flow" d="M225.5 744 V796" stroke="#10b981" stroke-width="1.5" opacity="0.9" marker-end="url(#dm-arrow-f)"/>
+            </g>
+            <text x="165" y="424" fill="#94a3b8" font-size="11" class="mono">Train (Jan-Oct)</text>
+            <text x="234" y="653" fill="#94a3b8" font-size="11" class="mono">Fit OOF</text>
+            <text x="275" y="424" fill="#fbbf24" font-size="11" class="mono">Predict (Nov-Dec)</text>
+            <g class="smil-dots">
+              <circle r="4" fill="#22d3ee"><animateMotion id="f0_0" dur="0.6s" begin="0s;f0_6.end+0.4s" fill="freeze" path="M225.5 74 V126"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="f0_1" dur="0.6s" begin="f0_0.end+0.2s" fill="freeze" path="M225.5 188 V240"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="f0_2" dur="0.6s" begin="f0_1.end+0.2s" fill="freeze" path="M225.5 302 V354"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="f0_3" dur="0.9s" begin="f0_2.end+0.2s" fill="freeze" path="M225.5 402 V430 H121 V454"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="f0_4" dur="0.9s" begin="f0_3.end+0.2s" fill="freeze" path="M121 516 V544 H225.5 V568"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="f0_5" dur="0.6s" begin="f0_4.end+0.2s" fill="freeze" path="M225.5 630 V682"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="f0_6" dur="0.6s" begin="f0_5.end+0.2s" fill="freeze" path="M225.5 744 V796"/></circle>
+              <circle r="4" fill="#fbbf24"><animateMotion id="f1_0" dur="0.6s" begin="0.4s;f1_3.end+0.5s" fill="freeze" path="M225.5 302 V354"/></circle>
+              <circle r="4" fill="#fbbf24"><animateMotion id="f1_1" dur="0.9s" begin="f1_0.end+0.2s" fill="freeze" path="M225.5 402 V430 H327.5 V454"/></circle>
+              <circle r="4" fill="#fbbf24"><animateMotion id="f1_2" dur="1.5s" begin="f1_1.end+0.2s" fill="freeze" path="M327.5 516 V662 H225.5 V682"/></circle>
+              <circle r="4" fill="#fbbf24"><animateMotion id="f1_3" dur="0.6s" begin="f1_2.end+0.2s" fill="freeze" path="M225.5 744 V796"/></circle>
+            </g>
+            <g class="mono" text-anchor="middle">
+              <rect x="145.5" y="34" width="160" height="40" rx="20" fill="#062825" stroke="#34d399" stroke-width="1.5"/>
+              <text x="225.5" y="51" fill="#f8fafc" font-size="12.5" font-weight="600"><tspan x="225.5">Raw Datasets</tspan><tspan x="225.5" dy="15">48k Train / 12k Val</tspan></text>
+              <rect x="136" y="130" width="179" height="58" rx="8" fill="#09192e" stroke="#10b981"/>
+              <text x="225.5" y="156" fill="#e2e8f0" font-size="12.5"><tspan x="225.5">Drop quote_signal &amp;</tspan><tspan x="225.5" dy="15">Repair abs(weight)</tspan></text>
+              <rect x="125.5" y="244" width="200" height="58" rx="8" fill="#09192e" stroke="#10b981"/>
+              <text x="225.5" y="270" fill="#e2e8f0" font-size="12.5"><tspan x="225.5">Two-Tier market_index</tspan><tspan x="225.5" dy="15">+ Harmonic Forecaster</tspan></text>
+              <rect x="155.5" y="358" width="140" height="44" rx="8" fill="#17162b" stroke="#fbbf24" stroke-dasharray="4 3"/>
+              <text x="225.5" y="384" fill="#fef3c7" font-size="12.5" font-weight="600">Pipeline Phase?</text>
+              <rect x="31" y="458" width="180" height="58" rx="8" fill="#1f1022" stroke="#fb7185"/>
+              <text x="121" y="484" fill="#ffe4e6" font-size="12.5"><tspan x="121">Filter 678 Corrupted</tspan><tspan x="121" dy="15">Targets (1.4%)</tspan></text>
+              <rect x="128.5" y="572" width="194" height="58" rx="8" fill="#0d1b38" stroke="#22d3ee"/>
+              <text x="225.5" y="598" fill="#e2e8f0" font-size="12.5"><tspan x="225.5">4-Fold Temporal CV +</tspan><tspan x="225.5" dy="15">8-Masked-City Holdout</tspan></text>
+              <rect x="235" y="458" width="185" height="58" rx="8" fill="#231a0d" stroke="#fbbf24"/>
+              <text x="327.5" y="484" fill="#fef3c7" font-size="12.5"><tspan x="327.5">Backfill Coords &amp;</tspan><tspan x="327.5" dy="15">Route 8 Unseen Cities</tspan></text>
+              <rect x="105" y="686" width="241" height="58" rx="8" fill="#09222c" stroke="#22d3ee" stroke-width="1.4"/>
+              <text x="225.5" y="712" fill="#f8fafc" font-size="12.5" font-weight="600"><tspan x="225.5">3-Stage Hybrid Model</tspan><tspan x="225.5" dy="15">Ridge+TPS + GBDT + LaneEB</tspan></text>
+              <rect x="140.5" y="800" width="170" height="42" rx="21" fill="#062825" stroke="#34d399" stroke-width="1.5"/>
+              <text x="225.5" y="818" fill="#f8fafc" font-size="12.5" font-weight="600"><tspan x="225.5">score.py PASS: 12k IDs</tspan><tspan x="225.5" dy="15">+ Dec Forecast Chart</tspan></text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Right: Expanding-Window Temporal Split + Random Split Trap -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">B. Two-Axis Validation Protocol vs. Random 80/20 Trap</div>
+            <div class="panel-sub">Each fold forecasts a strict 2-month future window pairing standard + EOQ surge months</div>
+          </div>
+          <span class="chip">Mean RMSE $43.15</span>
+        </div>
+
+        <div class="fold-rows mono">
+          <div class="fold-row">
+            <div class="fold-meta"><span>Fold 1 · Jan–Apr → <strong>May–Jun (Q2 EOQ)</strong></span><span style="color:var(--cyan)">RMSE $48.93 · MAPE 1.36%</span></div>
+            <div class="months-bar">
+              <div class="m-cell train">01</div><div class="m-cell train">02</div><div class="m-cell train">03</div><div class="m-cell train">04</div>
+              <div class="m-cell val">05</div><div class="m-cell val">06</div>
+              <div class="m-cell">07</div><div class="m-cell">08</div><div class="m-cell">09</div><div class="m-cell">10</div><div class="m-cell">11</div><div class="m-cell">12</div>
+            </div>
+          </div>
+          <div class="fold-row">
+            <div class="fold-meta"><span>Fold 2 · Jan–Jun → <strong>Jul–Aug (Zero-QS)</strong></span><span style="color:var(--cyan)">RMSE $41.14 · MAPE 1.22%</span></div>
+            <div class="months-bar">
+              <div class="m-cell train">01</div><div class="m-cell train">02</div><div class="m-cell train">03</div><div class="m-cell train">04</div><div class="m-cell train">05</div><div class="m-cell train">06</div>
+              <div class="m-cell val">07</div><div class="m-cell val">08</div>
+              <div class="m-cell">09</div><div class="m-cell">10</div><div class="m-cell">11</div><div class="m-cell">12</div>
+            </div>
+          </div>
+          <div class="fold-row">
+            <div class="fold-meta"><span>Fold 3 · Jan–Jul → <strong>Aug–Sep (Q3 EOQ)</strong></span><span style="color:var(--cyan)">RMSE $41.07 · MAPE 1.23%</span></div>
+            <div class="months-bar">
+              <div class="m-cell train">01</div><div class="m-cell train">02</div><div class="m-cell train">03</div><div class="m-cell train">04</div><div class="m-cell train">05</div><div class="m-cell train">06</div><div class="m-cell train">07</div>
+              <div class="m-cell val">08</div><div class="m-cell val">09</div>
+              <div class="m-cell">10</div><div class="m-cell">11</div><div class="m-cell">12</div>
+            </div>
+          </div>
+          <div class="fold-row">
+            <div class="fold-meta"><span>Fold 4 + 8 Masked Cities → <strong>Sep–Oct</strong></span><span style="color:var(--emerald)">All $41.46 · Unseen $56.56</span></div>
+            <div class="months-bar">
+              <div class="m-cell train">01</div><div class="m-cell train">02</div><div class="m-cell train">03</div><div class="m-cell train">04</div><div class="m-cell train">05</div><div class="m-cell train">06</div><div class="m-cell train">07</div><div class="m-cell train">08</div>
+              <div class="m-cell val">09</div><div class="m-cell val">10</div>
+              <div class="m-cell">11</div><div class="m-cell">12</div>
+            </div>
+          </div>
+          <div class="fold-row" style="border-color:rgba(251,191,36,0.5)">
+            <div class="fold-meta"><span>Production Fit · Jan–Oct → <strong>Nov–Dec (Q4 EOQ)</strong></span><span style="color:var(--amber)">12,000 Final Predictions</span></div>
+            <div class="months-bar">
+              <div class="m-cell train">01</div><div class="m-cell train">02</div><div class="m-cell train">03</div><div class="m-cell train">04</div><div class="m-cell train">05</div><div class="m-cell train">06</div><div class="m-cell train">07</div><div class="m-cell train">08</div><div class="m-cell train">09</div><div class="m-cell train">10</div>
+              <div class="m-cell final">11</div><div class="m-cell final">12</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rem-item" style="border-color:rgba(251,113,133,0.45)">
+          <div class="rem-title" style="color:var(--rose)">Why Random 80/20 Fails Out-of-Time:</div>
+          <div class="rem-desc">
+            Standalone Clean GBDT scores <strong class="mono" style="color:var(--fg)">$50.03</strong> on Random 80/20 but degrades <strong class="mono" style="color:var(--rose)">+28% to $64.18</strong> on Sep–Oct because trees plateau on forward temporal trends. Our Hybrid Model holds steady (<strong class="mono" style="color:var(--emerald)">$40.84 → $41.46</strong>) and cuts unfiltered Raw Temporal MAE from <strong class="mono">$110.38 → $84.80</strong>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 3: 3-STAGE HYBRID & DEC FORECAST ==================== -->
+  <section class="scene" id="scene-2" role="tabpanel">
+    <div class="grid-asym">
+      <!-- Left: Verified Dashmotion Architecture SVG -->
+      <div class="panel panel-grid-bg">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">A. 3-Stage Hybrid Model Architecture (Dashmotion)</div>
+            <div class="panel-sub">Cyan = 12k Load Scoring · Violet = Spatial TPS Unseen Cities · Orange = Macro MI Forecaster</div>
+          </div>
+          <span class="chip" style="color:var(--violet)">R² = 0.9990</span>
+        </div>
+        <div style="display:flex;justify-content:center;overflow:hidden">
+          <svg viewBox="0 0 640 695" style="width:100%;max-height:520px" role="img" aria-label="3-Stage Hybrid Model Architecture">
+            <defs>
+              <marker id="dm-arrow-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+            </defs>
+            <rect x="74" y="126" width="499" height="96" rx="12" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8 4" opacity="0.65"/>
+            <text x="88" y="143" fill="#fbbf24" font-size="11.5" class="mono">Feature Hygiene &amp; Macro Forecasting (src/features.py)</text>
+            <rect x="34" y="230" width="579" height="340" rx="12" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="8 4" opacity="0.65"/>
+            <text x="48" y="247" fill="#22d3ee" font-size="11.5" class="mono">3-Stage Hybrid Freight Rate Engine (src/model.py)</text>
+            <rect x="54" y="252" width="539" height="92" rx="8" fill="none" stroke="#fb7185" stroke-width="1" stroke-dasharray="4 4" opacity="0.65"/>
+            <text x="68" y="267" fill="#fb7185" font-size="11" class="mono">Stage 1: Trend &amp; 2D Thin-Plate Spline Spatial Generalization</text>
+
+            <g fill="none">
+              <path class="flow" d="M323.5 90 V118 H199.5 V142" stroke="#64748b" stroke-width="1.5" marker-end="url(#dm-arrow-a)"/>
+              <path class="flow-async" d="M323.5 90 V118 H449 V142" stroke="#fb923c" stroke-width="1.3" marker-end="url(#dm-arrow-a)"/>
+              <path class="flow" d="M199.5 202 V236 H173.5 V266" stroke="#64748b" stroke-width="1.5" marker-end="url(#dm-arrow-a)"/>
+              <path class="flow-async" d="M449 202 V236 H173.5 V266" stroke="#fb923c" stroke-width="1.3" marker-end="url(#dm-arrow-a)"/>
+              <path class="flow" d="M199.5 202 V236 H443 V266" stroke="#64748b" stroke-width="1.5" marker-end="url(#dm-arrow-a)"/>
+              <path class="flow" d="M173.5 326 V354 H323.5 V378" stroke="#64748b" stroke-width="1.5" marker-end="url(#dm-arrow-a)"/>
+              <path class="flow" d="M443 326 V354 H323.5 V378" stroke="#64748b" stroke-width="1.5" marker-end="url(#dm-arrow-a)"/>
+              <path class="flow" d="M323.5 438 V490" stroke="#64748b" stroke-width="1.5" marker-end="url(#dm-arrow-a)"/>
+              <path class="flow" d="M323.5 550 V578 H186.5 V602" stroke="#64748b" stroke-width="1.5" marker-end="url(#dm-arrow-a)"/>
+              <path class="flow" d="M323.5 550 V578 H455 V602" stroke="#64748b" stroke-width="1.5" marker-end="url(#dm-arrow-a)"/>
+            </g>
+
+            <g class="smil-dots">
+              <circle r="4" fill="#22d3ee"><animateMotion id="a0_0" dur="1.0s" begin="0s;a0_4.end+0.5s" fill="freeze" path="M323.5 90 V118 H199.5 V142"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="a0_1" dur="0.6s" begin="a0_0.end+0.2s" fill="freeze" path="M199.5 202 V236 H173.5 V266"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="a0_2" dur="1.1s" begin="a0_1.end+0.2s" fill="freeze" path="M173.5 326 V354 H323.5 V378"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="a0_3" dur="0.6s" begin="a0_2.end+0.2s" fill="freeze" path="M323.5 438 V490"/></circle>
+              <circle r="4" fill="#22d3ee"><animateMotion id="a0_4" dur="1.1s" begin="a0_3.end+0.2s" fill="freeze" path="M323.5 550 V578 H186.5 V602"/></circle>
+
+              <circle r="4" fill="#a78bfa"><animateMotion id="a1_0" dur="1.0s" begin="0.4s;a1_4.end+0.5s" fill="freeze" path="M323.5 90 V118 H199.5 V142"/></circle>
+              <circle r="4" fill="#a78bfa"><animateMotion id="a1_1" dur="1.5s" begin="a1_0.end+0.2s" fill="freeze" path="M199.5 202 V236 H443 V266"/></circle>
+              <circle r="4" fill="#a78bfa"><animateMotion id="a1_2" dur="1.0s" begin="a1_1.end+0.2s" fill="freeze" path="M443 326 V354 H323.5 V378"/></circle>
+              <circle r="4" fill="#a78bfa"><animateMotion id="a1_3" dur="0.6s" begin="a1_2.end+0.2s" fill="freeze" path="M323.5 438 V490"/></circle>
+              <circle r="4" fill="#a78bfa"><animateMotion id="a1_4" dur="1.0s" begin="a1_3.end+0.2s" fill="freeze" path="M323.5 550 V578 H455 V602"/></circle>
+
+              <circle r="3.5" fill="#fb923c"><animateMotion id="a2_0" dur="1.0s" begin="0.8s;a2_2.end+0.6s" fill="freeze" path="M323.5 90 V118 H449 V142"/></circle>
+              <circle r="3.5" fill="#fb923c"><animateMotion id="a2_1" dur="1.8s" begin="a2_0.end+0.2s" fill="freeze" path="M449 202 V236 H173.5 V266"/></circle>
+              <circle r="3.5" fill="#fb923c"><animateMotion id="a2_2" dur="1.1s" begin="a2_1.end+0.2s" fill="freeze" path="M173.5 326 V354 H323.5 V378"/></circle>
+            </g>
+
+            <g class="mono" text-anchor="middle">
+              <rect x="221.5" y="34" width="204" height="56" rx="8" fill="#0b1f2e" stroke="#22d3ee" stroke-width="1.5"/>
+              <text x="323.5" y="57" fill="#f8fafc" font-size="13" font-weight="600">Load Inputs</text>
+              <text x="323.5" y="77" fill="#94a3b8" font-size="11">validation.csv + Dec 31d</text>
+
+              <rect x="94" y="146" width="211" height="56" rx="8" fill="#2b0f22" stroke="#fb7185" stroke-width="1.5"/>
+              <text x="199.5" y="169" fill="#f8fafc" font-size="12.5" font-weight="600">FreightFeatureProcessor</text>
+              <text x="199.5" y="189" fill="#fda4af" font-size="11">abs(weight) + geodesic</text>
+
+              <rect x="345" y="146" width="208" height="56" rx="8" fill="#291a09" stroke="#fbbf24" stroke-width="1.5"/>
+              <text x="449" y="169" fill="#f8fafc" font-size="12.5" font-weight="600">MarketIndexForecaster</text>
+              <text x="449" y="189" fill="#fde68a" font-size="11">Harmonic + DoW fallback</text>
+
+              <rect x="74" y="270" width="199" height="56" rx="8" fill="#072922" stroke="#34d399" stroke-width="1.5"/>
+              <text x="173.5" y="293" fill="#f8fafc" font-size="12.5" font-weight="600">Structural Log-Ridge</text>
+              <text x="173.5" y="313" fill="#6ee7b7" font-size="11">B-splines + EOQ × Equip</text>
+
+              <rect x="313" y="270" width="260" height="56" rx="8" fill="#291a09" stroke="#fbbf24" stroke-width="1.5"/>
+              <text x="443" y="293" fill="#f8fafc" font-size="12.5" font-weight="600">2D Thin-Plate Spline</text>
+              <text x="443" y="313" fill="#fde68a" font-size="11">RBFInterpolator (Unseen Cities)</text>
+
+              <rect x="202.5" y="382" width="242" height="56" rx="8" fill="#072922" stroke="#34d399" stroke-width="1.5"/>
+              <text x="323.5" y="405" fill="#f8fafc" font-size="12.5" font-weight="600">Stage 2: 5-Fold OOF HistGBR</text>
+              <text x="323.5" y="425" fill="#6ee7b7" font-size="11">3-Seed 4D Corridor Residuals</text>
+
+              <rect x="215" y="494" width="217" height="56" rx="8" fill="#1f123d" stroke="#a78bfa" stroke-width="1.5"/>
+              <text x="323.5" y="517" fill="#f8fafc" font-size="12.5" font-weight="600">Stage 3: Lane EB + Duan</text>
+              <text x="323.5" y="537" fill="#ddd6fe" font-size="11">James-Stein + Smearing</text>
+
+              <rect x="75" y="606" width="223" height="56" rx="8" fill="#111c2d" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="186.5" y="629" fill="#f8fafc" font-size="12.5" font-weight="600">validation_predictions.csv</text>
+              <text x="186.5" y="649" fill="#94a3b8" font-size="11">12,000 Verified Load Rates</text>
+
+              <rect x="338" y="606" width="234" height="56" rx="8" fill="#111c2d" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="455" y="629" fill="#f8fafc" font-size="12.5" font-weight="600">candidate_december.png</text>
+              <text x="455" y="649" fill="#34d399" font-size="11">$847.84 → $884.03 Q4 Surge</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Right: Stacked Benchmark + December 2025 Interactive Forecast -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">B. Architecture Benchmark (Zero-Baseline RMSE $)</div>
+              <div class="panel-sub">55% lower error than Random Forest · 37% lower than standalone GBDT</div>
+            </div>
+            <div class="toggle-group" role="group" aria-label="Benchmark Metric Mode">
+              <button class="toggle-opt active" data-bench="cv">4-Fold Temporal CV</button>
+              <button class="toggle-opt" data-bench="unseen">8 Unseen Cities</button>
+            </div>
+          </div>
+          <div id="benchChartWrap" style="width:100%"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">C. December 2025 Forecast · Lexington → Fort Wayne</div>
+              <div class="panel-sub">360 mi | Dry Van | 32,000 lb · Solid = Daily Rate · Dashed = Q4 EOQ Surge Trend · ◆ = Thu Peak</div>
+            </div>
+            <span class="chip" style="color:var(--emerald)">$847.84 – $884.03</span>
+          </div>
+          <div id="decChartWrap" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 4: SEQUENCE & CODE WALKTHROUGH ==================== -->
+  <section class="scene" id="scene-3" role="tabpanel">
+    <div class="grid-asym">
+      <!-- Left: Interactive Animated Sequence Diagram -->
+      <div class="panel panel-grid-bg">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">A. End-to-End Execution Sequence (draw.io Parity)</div>
+            <div class="panel-sub">Click any lifeline or step to inspect the module · Animated packet traces active execution</div>
+          </div>
+          <span class="chip">6 Lifelines · 0 Crossings</span>
+        </div>
+        <div id="seqDiagramWrap" style="width:100%;overflow-x:auto"></div>
+      </div>
+
+      <!-- Right: Code Walkthrough Spotlight -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">B. Production Codebase Walkthrough</div>
+            <div class="panel-sub">Modular, zero C++/OpenMP system dependencies, 100% reproducible CLI</div>
+          </div>
+          <span class="chip" style="color:var(--emerald)">score.py PASS</span>
+        </div>
+
+        <div class="code-tabs mono" id="codeTabs">
+          <button class="code-tab active" data-file="features">src/features.py</button>
+          <button class="code-tab" data-file="model">src/model.py</button>
+          <button class="code-tab" data-file="train">train.py</button>
+          <button class="code-tab" data-file="predict">predict.py &amp; score.py</button>
+        </div>
+
+        <div id="codeDesc" style="font-size:12.5px;color:var(--muted)"></div>
+        <pre class="code-box mono" id="codeSnippet"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="tooltip" class="mono"></div>
+
+<aside class="teleprompter" id="teleprompterBar" aria-label="Speaker Teleprompter">
+  <div class="tp-inner">
+    <div class="tp-badge mono" id="tpStageLabel">CUE 01 (0:00–0:50)</div>
+    <div class="tp-script" id="tpScriptText"></div>
+  </div>
+</aside>
+
+<script>
+const DATA = {
+  qs: [{"m":"01","r":0.447,"split":"train"},{"m":"02","r":0.479,"split":"train"},{"m":"03","r":0.486,"split":"train"},{"m":"04","r":-0.472,"split":"train"},{"m":"05","r":-0.459,"split":"train"},{"m":"06","r":0.477,"split":"train"},{"m":"07","r":-0.468,"split":"train"},{"m":"08","r":-0.014,"split":"train"},{"m":"09","r":0.481,"split":"train"},{"m":"10","r":-0.434,"split":"train"},{"m":"11*","r":-0.017,"split":"val"},{"m":"12*","r":-0.005,"split":"val"}],
+  cities: [{"name":"Albany","lat":43.97,"lon":-71.06,"unseen":false},{"name":"Albuquerque","lat":35.4,"lon":-109.6,"unseen":false},{"name":"Allentown","lat":40.02,"lon":-73.81,"unseen":true},{"name":"Amarillo","lat":33.17,"lon":-104.37,"unseen":false},{"name":"Atlanta","lat":34.85,"lon":-86.29,"unseen":false},{"name":"Austin","lat":29.4,"lon":-99.7,"unseen":false},{"name":"Bakersfield","lat":33.29,"lon":-116.68,"unseen":false},{"name":"Baltimore","lat":38.17,"lon":-72.75,"unseen":false},{"name":"Baton Rouge","lat":30.5,"lon":-92.65,"unseen":false},{"name":"Birmingham","lat":33.46,"lon":-86.73,"unseen":false},{"name":"Boston","lat":39.27,"lon":-69.5,"unseen":false},{"name":"Buffalo","lat":41.68,"lon":-78.57,"unseen":false},{"name":"Charleston","lat":34.15,"lon":-79.74,"unseen":false},{"name":"Charlotte","lat":34.65,"lon":-81.47,"unseen":true},{"name":"Chattanooga","lat":35.3,"lon":-87.19,"unseen":false},{"name":"Chicago","lat":40.51,"lon":-86.87,"unseen":true},{"name":"Cincinnati","lat":37.16,"lon":-86.77,"unseen":false},{"name":"Columbia","lat":34.64,"lon":-83.29,"unseen":false},{"name":"Corpus Christi","lat":28.61,"lon":-95.9,"unseen":false},{"name":"Dallas","lat":31.83,"lon":-94.38,"unseen":false},{"name":"Dayton","lat":39.87,"lon":-85.63,"unseen":false},{"name":"Detroit","lat":43.62,"lon":-84.05,"unseen":false},{"name":"El Paso","lat":33.31,"lon":-110.31,"unseen":false},{"name":"Fort Wayne","lat":41.32,"lon":-85.36,"unseen":false},{"name":"Fresno","lat":33.08,"lon":-119.8,"unseen":false},{"name":"Grand Rapids","lat":43.44,"lon":-86.29,"unseen":false},{"name":"Green Bay","lat":44.3,"lon":-87.53,"unseen":false},{"name":"Greensboro","lat":35.98,"lon":-82.78,"unseen":false},{"name":"Harrisburg","lat":39.72,"lon":-78.12,"unseen":false},{"name":"Hartford","lat":39.55,"lon":-72.18,"unseen":false},{"name":"Houston","lat":30.71,"lon":-94.77,"unseen":false},{"name":"Indianapolis","lat":38.53,"lon":-88.86,"unseen":false},{"name":"Jackson","lat":32.08,"lon":-90.93,"unseen":true},{"name":"Jacksonville","lat":31.99,"lon":-84.49,"unseen":false},{"name":"Kansas City","lat":39.41,"lon":-91.12,"unseen":false},{"name":"Knoxville","lat":36.26,"lon":-86.03,"unseen":true},{"name":"Laredo","lat":25.5,"lon":-97.23,"unseen":true},{"name":"Las Vegas","lat":33.22,"lon":-115.25,"unseen":false},{"name":"Lexington","lat":36.99,"lon":-85.0,"unseen":false},{"name":"Little Rock","lat":34.28,"lon":-92.06,"unseen":false},{"name":"Los Angeles","lat":28.57,"lon":-116.7,"unseen":false},{"name":"Louisville","lat":37.37,"lon":-87.47,"unseen":false},{"name":"Lubbock","lat":29.88,"lon":-99.85,"unseen":false},{"name":"Madison","lat":41.7,"lon":-89.86,"unseen":false},{"name":"Memphis","lat":35.57,"lon":-89.53,"unseen":false},{"name":"Milwaukee","lat":39.62,"lon":-88.48,"unseen":false},{"name":"Mobile","lat":31.8,"lon":-88.25,"unseen":false},{"name":"Montgomery","lat":31.38,"lon":-86.11,"unseen":false},{"name":"Nashville","lat":35.29,"lon":-88.09,"unseen":false},{"name":"New Orleans","lat":32.53,"lon":-92.2,"unseen":false},{"name":"New York","lat":40.01,"lon":-73.8,"unseen":false},{"name":"Norfolk","lat":37.12,"lon":-75.87,"unseen":true},{"name":"Oklahoma City","lat":31.88,"lon":-98.58,"unseen":false},{"name":"Philadelphia","lat":39.22,"lon":-72.97,"unseen":false},{"name":"Phoenix","lat":28.76,"lon":-115.88,"unseen":false},{"name":"Providence","lat":37.37,"lon":-69.5,"unseen":false},{"name":"Raleigh","lat":35.37,"lon":-77.48,"unseen":false},{"name":"Reno","lat":39.55,"lon":-118.65,"unseen":false},{"name":"Richmond","lat":38.09,"lon":-76.79,"unseen":false},{"name":"Salt Lake City","lat":35.03,"lon":-113.19,"unseen":false},{"name":"San Antonio","lat":29.51,"lon":-98.4,"unseen":false},{"name":"San Diego","lat":32.01,"lon":-116.9,"unseen":true},{"name":"San Francisco","lat":35.2,"lon":-121.7,"unseen":false},{"name":"Savannah","lat":33.61,"lon":-82.3,"unseen":false},{"name":"Shreveport","lat":32.55,"lon":-92.32,"unseen":false},{"name":"St. Louis","lat":38.38,"lon":-89.89,"unseen":false},{"name":"Syracuse","lat":42.81,"lon":-76.9,"unseen":false},{"name":"Tampa","lat":28.36,"lon":-86.95,"unseen":false},{"name":"Toledo","lat":41.98,"lon":-84.46,"unseen":false},{"name":"Tucson","lat":30.93,"lon":-113.23,"unseen":false},{"name":"Tulsa","lat":33.46,"lon":-94.79,"unseen":false},{"name":"Washington","lat":38.88,"lon":-77.05,"unseen":false}],
+  dec: [{"d":"01","date":"2025-12-01","dow":"Mon","rate":847.84},{"d":"02","date":"2025-12-02","dow":"Tue","rate":854.93},{"d":"03","date":"2025-12-03","dow":"Wed","rate":862.52},{"d":"04","date":"2025-12-04","dow":"Thu","rate":865.77},{"d":"05","date":"2025-12-05","dow":"Fri","rate":862.57},{"d":"06","date":"2025-12-06","dow":"Sat","rate":855.9},{"d":"07","date":"2025-12-07","dow":"Sun","rate":850.65},{"d":"08","date":"2025-12-08","dow":"Mon","rate":851.53},{"d":"09","date":"2025-12-09","dow":"Tue","rate":858.73},{"d":"10","date":"2025-12-10","dow":"Wed","rate":866.83},{"d":"11","date":"2025-12-11","dow":"Thu","rate":869.58},{"d":"12","date":"2025-12-12","dow":"Fri","rate":865.79},{"d":"13","date":"2025-12-13","dow":"Sat","rate":859.27},{"d":"14","date":"2025-12-14","dow":"Sun","rate":854.29},{"d":"15","date":"2025-12-15","dow":"Mon","rate":856.19},{"d":"16","date":"2025-12-16","dow":"Tue","rate":863.3},{"d":"17","date":"2025-12-17","dow":"Wed","rate":871.09},{"d":"18","date":"2025-12-18","dow":"Thu","rate":874.4},{"d":"19","date":"2025-12-19","dow":"Fri","rate":871.31},{"d":"20","date":"2025-12-20","dow":"Sat","rate":864.33},{"d":"21","date":"2025-12-21","dow":"Sun","rate":859.24},{"d":"22","date":"2025-12-22","dow":"Mon","rate":860.99},{"d":"23","date":"2025-12-23","dow":"Tue","rate":868.67},{"d":"24","date":"2025-12-24","dow":"Wed","rate":876.5},{"d":"25","date":"2025-12-25","dow":"Thu","rate":879.89},{"d":"26","date":"2025-12-26","dow":"Fri","rate":876.67},{"d":"27","date":"2025-12-27","dow":"Sat","rate":870.5},{"d":"28","date":"2025-12-28","dow":"Sun","rate":866.3},{"d":"29","date":"2025-12-29","dow":"Mon","rate":868.44},{"d":"30","date":"2025-12-30","dow":"Tue","rate":875.76},{"d":"31","date":"2025-12-31","dow":"Wed","rate":884.03}]
+};
+
+const TELEPROMPTER = [
+  {
+    badge: "CUE 01 · EDA & DATA HYGIENE (0:00 – 0:50)",
+    text: "\"Comparing 48k Jan–Oct development loads vs. 12k Nov–Dec validation loads surfaced a strict 2-month future horizon, 8 unseen cities (12.1% of loads), a sign-flipping quote_signal trap that collapses to pure noise in validation, 1.4% corrupted rate outliers, and sign-flipped negative weights.\""
+  },
+  {
+    badge: "CUE 02 · VALIDATION & SPLIT DESIGN (0:50 – 1:25)",
+    text: "\"A random 80/20 split leaks same-day market_index and hides tree extrapolation plateaus ($50 → $64). Instead, we built a 2-axis protocol: 4-Fold Expanding-Window 2-Month Temporal CV pairing standard + EOQ months, plus an 8-Masked-City Spatio-Temporal Holdout.\""
+  },
+  {
+    badge: "CUE 03 · 3-STAGE HYBRID & DEC FORECAST (1:25 – 2:10)",
+    text: "\"Our 3-Stage Hybrid Model combines Structural Log-Ridge + 2D Thin-Plate Splines (95–98% LOCO R² on unseen cities), a 5-fold OOF HistGBR residual ensemble on 4D corridor geometry, and Empirical Bayes lane shrinkage—cutting CV RMSE to $43.15 (1.26% MAPE) and capturing December's mid-week peaks + Q4 EOQ surge.\""
+  },
+  {
+    badge: "CUE 04 · SEQUENCE & CODE WALKTHROUGH (2:10 – 2:45)",
+    text: "\"Walking through the repo: src/features.py runs MarketIndexForecaster and data hygiene; src/model.py fits the 3-stage OOF Hybrid engine; train.py --validate reproduces all CV metrics; predict.py generates the 12k & December CSVs; and score.py validates every output cleanly.\""
+  }
+];
+
+const CODE_MODULES = {
+  features: {
+    desc: "src/features.py — Drops sign-flipping quote_signal, fixes abs(weight), imputes daily market_index with harmonic MarketIndexForecaster fallback, and builds log(distance) B-splines + Equipment × EOQ surge ramps.",
+    code: `<span class="kw">class</span> <span class="fn">FreightFeatureProcessor</span>:
+    <span class="cm"># 1. Drop unstable quote_signal; repair negative payload weights</span>
+    w = w_raw.<span class="fn">abs</span>().<span class="fn">fillna</span>(self.weight_median_)
+    out[<span class="str">"w_is_cap"</span>] = (w &gt;= <span class="num">47500.0</span>).astype(float)
+
+    <span class="cm"># 2. Two-tier market_index: same-date batch mean -&gt; harmonic fallback</span>
+    mi_forecast = self.mi_forecaster_.<span class="fn">predict</span>(out[<span class="str">"dt"</span>])
+    mi_daily = np.<span class="fn">where</span>(day_cnt &gt;= <span class="num">5</span>, day_mean, mi_forecast)
+
+    <span class="cm"># 3. Geodesic circuity + Equipment-specific End-of-Quarter (EOQ) surge</span>
+    out[<span class="str">"circuity"</span>] = out[<span class="str">"distance"</span>] / np.<span class="fn">maximum</span>(out[<span class="str">"hav"</span>], <span class="num">1.0</span>)
+    out[<span class="str">"eoq_ramp"</span>] = out[<span class="str">"month"</span>].<span class="fn">isin</span>([<span class="num">3</span>, <span class="num">6</span>, <span class="num">9</span>, <span class="num">12</span>]) * ((dom - <span class="num">1</span>) / (dim - <span class="num">1</span>))`
+  },
+  model: {
+    desc: "src/model.py — Denoises 678 training outliers, fits Stage 1 Structural Ridge + 2D Thin-Plate Spline (RBFInterpolator), Stage 2 5-fold OOF HistGBR ensemble, and Stage 3 Empirical Bayes lane shrinkage + Duan smearing.",
+    code: `<span class="kw">class</span> <span class="fn">HybridFreightRateModel</span>:
+    <span class="cm"># Stage 1: Joint Structural Log-Ridge + 2D Thin-Plate Spline for unseen cities</span>
+    tps_p = <span class="fn">RBFInterpolator</span>(XY_p, p_fe, kernel=<span class="str">"thin_plate_spline"</span>, smoothing=<span class="num">0.005</span>)
+    p_eff = np.<span class="fn">where</span>(np.<span class="fn">isnan</span>(p_seen), tps_p(XY_query), p_seen)
+
+    <span class="cm"># Stage 2: 5-Fold Out-of-Fold Multi-Seed HistGradientBoosting Residuals</span>
+    self.trees_ = [self.<span class="fn">_make_gbdt</span>(seed).<span class="fn">fit</span>(X_tree_oof, y_log - oof_s1)
+                   <span class="kw">for</span> seed <span class="kw">in</span> (<span class="num">42</span>, <span class="num">102</span>, <span class="num">2025</span>)]
+
+    <span class="cm"># Stage 3: James-Stein Lane Shrinkage + Duan Non-Parametric Smearing</span>
+    lane_eb = (cnt / (cnt + <span class="num">6.0</span>)) * mean_rem
+    <span class="kw">return</span> self.smearing_ * np.<span class="fn">exp</span>(s1_pred + s2_pred + lane_eb)`
+  },
+  train: {
+    desc: "train.py — Reproduces Split Comparison, 8-Masked-City Spatio-Temporal Holdout, and 4-Fold Expanding-Window 2-Month CV before fitting the final artifact on 100% of development data.",
+    code: `<span class="cm"># Run full reproducible validation suite + final fit (~14s standalone)</span>
+$ python train.py --validate
+
+<span class="cm"># Output summary saved to reports/validation_metrics.json:</span>
+<span class="str">Split Comparison  :</span> Hybrid Temporal RMSE = <span class="num">$41.46</span> (Raw MAE <span class="num">$84.80</span> vs <span class="num">$110.38</span>)
+<span class="str">8-Unseen-City Hold:</span> All RMSE = <span class="num">$43.11</span> | Masked Unseen Cities = <span class="num">$56.56</span>
+<span class="str">4-Fold Temporal CV:</span> Mean RMSE = <span class="num">$43.15</span> | MAE = <span class="num">$29.77</span> | MAPE = <span class="num">1.26%</span>`
+  },
+  predict: {
+    desc: "predict.py & score.py — Aligns 12,000 validation predictions strictly to template IDs, predicts all 31 fixed December rows via standalone MI fallback, and passes Spotter AI's official scorer.",
+    code: `$ python predict.py
+<span class="cm"># -&gt; validation_predictions.csv (12,000 rows, mean=$2,413.07, median=$2,090.61)</span>
+<span class="cm"># -&gt; data/december_chart_inputs.csv ($847.84 Dec 1 -&gt; $884.03 Dec 31)</span>
+
+$ python score.py --predictions validation_predictions.csv \\
+                  --december-predictions data/december_chart_inputs.csv
+<span class="str">Validated 12,000 final predictions.</span>
+<span class="str">Validated 31 fixed December predictions.</span>
+<span class="str">Created chart: scorer_results/candidate_december.png</span>`
+  }
+};
+
+const tooltip = document.getElementById("tooltip");
+function showTip(evt, html) {
+  tooltip.innerHTML = html;
+  tooltip.style.display = "block";
+  const x = Math.min(window.innerWidth - 275, evt.clientX + 14);
+  const y = Math.max(12, evt.clientY - 36);
+  tooltip.style.left = x + "px";
+  tooltip.style.top = y + "px";
+}
+function hideTip() { tooltip.style.display = "none"; }
+
+/* Render Scene 1A: quote_signal Bar Chart */
+function renderQsChart() {
+  const W = 560, H = 250, padL = 48, padR = 18, padT = 22, padB = 38;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const zeroY = padT + plotH / 2;
+  const bw = (plotW / DATA.qs.length) * 0.66;
+  const step = plotW / DATA.qs.length;
+  const splitX = padL + step * 10 - step * 0.16;
+
+  let bars = "";
+  DATA.qs.forEach((d, i) => {
+    const x = padL + i * step + (step - bw) / 2;
+    const h = (Math.abs(d.r) / 0.6) * (plotH / 2);
+    const y = d.r >= 0 ? zeroY - h : zeroY;
+    const col = d.r > 0.1 ? "#22d3ee" : (d.r < -0.1 ? "#fb7185" : "#94a3b8");
+    const glyph = d.r > 0.1 ? "+" + d.r.toFixed(2) : (d.r < -0.1 ? d.r.toFixed(2) : "≈0");
+    const ly = d.r >= 0 ? y - 6 : y + h + 13;
+    bars += `
+      <g class="qs-bar" data-m="${d.m}" data-r="${d.r}" data-s="${d.split}" style="cursor:pointer">
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(3, h).toFixed(1)}" rx="4" fill="${col}" fill-opacity="${Math.abs(d.r)<0.1?0.45:0.88}" stroke="${col}"/>
+        <text x="${(x+bw/2).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${col}" font-size="11" class="mono" font-weight="600">${glyph}</text>
+        <text x="${(x+bw/2).toFixed(1)}" y="${H-12}" text-anchor="middle" fill="#94a3b8" font-size="11.5" class="mono">${d.m}</text>
+      </g>`;
+  });
+
+  document.getElementById("qsChartWrap").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Monthly correlation of quote_signal">
+      <line x1="${padL}" y1="${padT}" x2="${W-padR}" y2="${padT}" stroke="#1e293b" stroke-dasharray="3 3"/>
+      <line x1="${padL}" y1="${zeroY}" x2="${W-padR}" y2="${zeroY}" stroke="#475569" stroke-width="1.2"/>
+      <line x1="${padL}" y1="${padT+plotH}" x2="${W-padR}" y2="${padT+plotH}" stroke="#1e293b" stroke-dasharray="3 3"/>
+      <line x1="${splitX}" y1="${padT-6}" x2="${splitX}" y2="${padT+plotH+6}" stroke="#fbbf24" stroke-dasharray="5 4" stroke-width="1.4"/>
+      <text x="${splitX+6}" y="${padT+12}" fill="#fbbf24" font-size="11" class="mono">Nov-Dec Val (Noise)</text>
+      <text x="${padL-8}" y="${padT+4}" text-anchor="end" fill="#64748b" font-size="11" class="mono">+0.6</text>
+      <text x="${padL-8}" y="${zeroY+4}" text-anchor="end" fill="#94a3b8" font-size="11" class="mono">0.0</text>
+      <text x="${padL-8}" y="${padT+plotH+4}" text-anchor="end" fill="#64748b" font-size="11" class="mono">-0.6</text>
+      ${bars}
+    </svg>`;
+
+  document.querySelectorAll(".qs-bar").forEach(el => {
+    el.addEventListener("mousemove", e => {
+      const m = el.dataset.m, r = Number(el.dataset.r);
+      const regime = Math.abs(r) < 0.1 ? "Uncorrelated Gaussian Noise" : (r > 0 ? "Positive Proxy Regime" : "Inverted Sign Regime");
+      showTip(e, `<strong>2025-${m.replace("*","")}</strong> (${el.dataset.s.toUpperCase()})<br/>Correlation: <strong>${r >= 0 ? "+" : ""}${r.toFixed(3)}</strong><br/><span style="color:#94a3b8">${regime}</span>`);
+    });
+    el.addEventListener("mouseleave", hideTip);
+  });
+}
+
+/* Render Scene 1B: 72-City Spatial Shift Map */
+function renderCityMap() {
+  const W = 560, H = 335, pad = 34;
+  const minLon = -124, maxLon = -67, minLat = 24.2, maxLat = 45.8;
+  const xOf = lon => pad + ((lon - minLon) / (maxLon - minLon)) * (W - 2 * pad);
+  const yOf = lat => (H - pad) - ((lat - minLat) / (maxLat - minLat)) * (H - 2 * pad);
+
+  let seenMarks = "", unseenMarks = "";
+  const labelOffsets = {
+    "Chicago": [8, -6], "Allentown": [8, -4], "Norfolk": [8, 4],
+    "Charlotte": [8, 5], "Knoxville": [-8, -8], "Jackson": [8, 5],
+    "Laredo": [9, 4], "San Diego": [-8, 13]
+  };
+
+  DATA.cities.forEach(c => {
+    const cx = xOf(c.lon), cy = yOf(c.lat);
+    if (!c.unseen) {
+      seenMarks += `<circle class="city-pt" data-name="${c.name}" data-lat="${c.lat}" data-lon="${c.lon}" data-u="0" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2" fill="#22d3ee" fill-opacity="0.72" stroke="#083344" stroke-width="1" style="cursor:pointer"/>`;
+    } else {
+      const [dx, dy] = labelOffsets[c.name] || [8, -4];
+      const anchor = dx < 0 ? "end" : "start";
+      unseenMarks += `
+        <g class="city-pt" data-name="${c.name}" data-lat="${c.lat}" data-lon="${c.lon}" data-u="1" style="cursor:pointer">
+          <circle class="radar-pulse" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="none" stroke="#fbbf24" stroke-width="1.4"/>
+          <polygon points="${cx.toFixed(1)},${(cy-6.5).toFixed(1)} ${(cx-6).toFixed(1)},${(cy+5).toFixed(1)} ${(cx+6).toFixed(1)},${(cy+5).toFixed(1)}" fill="#fbbf24" stroke="#020617" stroke-width="1.2"/>
+          <text x="${(cx+dx).toFixed(1)}" y="${(cy+dy).toFixed(1)}" text-anchor="${anchor}" fill="#fde68a" font-size="11.5" font-weight="700" class="mono">${c.name}</text>
+        </g>`;
+    }
+  });
+
+  /* Highlight Lexington -> Fort Wayne December lane */
+  const lex = DATA.cities.find(c => c.name === "Lexington");
+  const fwa = DATA.cities.find(c => c.name === "Fort Wayne");
+  const laneLine = `<line x1="${xOf(lex.lon)}" y1="${yOf(lex.lat)}" x2="${xOf(fwa.lon)}" y2="${yOf(fwa.lat)}" stroke="#34d399" stroke-width="2" stroke-dasharray="5 5" class="flow"/>`;
+
+  document.getElementById("mapChartWrap").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" class="panel-grid-bg" style="border-radius:10px;border:1px solid #1e293b" role="img" aria-label="US Freight City Coordinates">
+      ${laneLine}
+      ${seenMarks}
+      ${unseenMarks}
+      <g transform="translate(16, ${H-24})" class="mono" font-size="11">
+        <circle cx="6" cy="-4" r="4.2" fill="#22d3ee"/>
+        <text x="16" y="0" fill="#cbd5e1">64 Seen Train Cities</text>
+        <polygon points="172,-9 166,1 178,1" fill="#fbbf24"/>
+        <text x="185" y="0" fill="#fde68a">8 Unseen Val Cities (2D TPS)</text>
+        <line x1="390" y1="-4" x2="412" y2="-4" stroke="#34d399" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="418" y="0" fill="#6ee7b7">Dec Fixed Lane</text>
+      </g>
+    </svg>`;
+
+  document.querySelectorAll(".city-pt").forEach(el => {
+    el.addEventListener("mousemove", e => {
+      const u = el.dataset.u === "1";
+      showTip(e, `<strong>${el.dataset.name}</strong> (${el.dataset.lat}°, ${el.dataset.lon}°)<br/>Status: <strong style="color:${u?'#fbbf24':'#22d3ee'}">${u ? "UNSEEN in Train → 2D TPS Interpolated" : "Seen Development City (Regularized FE)"}</strong>`);
+    });
+    el.addEventListener("mouseleave", hideTip);
+  });
+}
+
+/* Render Scene 3B: Benchmark Horizontal Bars */
+const BENCH_DATA = {
+  cv: [
+    { name: "Random Forest", rmse: 95.14, sub: "MAPE 2.79%", col: "#64748b" },
+    { name: "HistGBR (GBDT)", rmse: 68.12, sub: "MAPE 2.04%", col: "#38bdf8" },
+    { name: "Structural + TPS + LaneEB", rmse: 45.20, sub: "MAPE 1.29%", col: "#14b8a6" },
+    { name: "Hybrid Ensemble (Final)", rmse: 43.15, sub: "MAPE 1.26% · R² 0.9990", col: "#34d399", best: true }
+  ],
+  unseen: [
+    { name: "Random Forest", rmse: 116.39, sub: "8 Masked Cities", col: "#64748b" },
+    { name: "HistGBR (GBDT)", rmse: 81.54, sub: "8 Masked Cities", col: "#38bdf8" },
+    { name: "Structural + TPS + LaneEB", rmse: 60.24, sub: "2D Thin-Plate Spline", col: "#14b8a6" },
+    { name: "Hybrid Ensemble (Final)", rmse: 56.56, sub: "MAPE 1.45% · R² 0.9987", col: "#34d399", best: true }
+  ]
+};
+
+function renderBench(mode = "cv") {
+  const rows = BENCH_DATA[mode];
+  const maxVal = 130;
+  const W = 540, H = 178, padL = 178, padR = 95, padT = 10;
+  const barH = 26, gap = 14;
+  let svgRows = "";
+  rows.forEach((r, i) => {
+    const y = padT + i * (barH + gap);
+    const w = (r.rmse / maxVal) * (W - padL - padR);
+    svgRows += `
+      <g>
+        <text x="${padL - 10}" y="${y + 17}" text-anchor="end" fill="${r.best ? '#f8fafc' : '#cbd5e1'}" font-size="12" font-weight="${r.best ? '700' : '500'}">${r.name}</text>
+        <rect x="${padL}" y="${y}" width="${w.toFixed(1)}" height="${barH}" rx="5" fill="${r.col}" fill-opacity="${r.best ? '0.95' : '0.68'}"/>
+        <text x="${(padL + w + 8).toFixed(1)}" y="${y + 17}" fill="${r.best ? '#34d399' : '#e2e8f0'}" font-size="12.5" font-weight="700" class="mono">$${r.rmse.toFixed(2)}</text>
+      </g>`;
+  });
+  document.getElementById("benchChartWrap").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Model RMSE benchmark">${svgRows}</svg>`;
+}
+
+/* Render Scene 3C: December 2025 Interactive Line Chart */
+function renderDecChart() {
+  const W = 540, H = 225, padL = 48, padR = 18, padT = 18, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const minR = 840, maxR = 890;
+  const xOf = i => padL + (i / (DATA.dec.length - 1)) * plotW;
+  const yOf = r => padT + plotH - ((r - minR) / (maxR - minR)) * plotH;
+
+  const pts = DATA.dec.map((d, i) => `${xOf(i).toFixed(1)},${yOf(d.rate).toFixed(1)}`);
+  const lineD = "M" + pts.join(" L");
+  const areaD = `${lineD} L${xOf(30).toFixed(1)},${padT+plotH} L${xOf(0).toFixed(1)},${padT+plotH} Z`;
+
+  /* EOQ baseline drift line from Dec 1 weekly center (~856) to Dec 31 (~877) */
+  const trendD = `M${xOf(0).toFixed(1)},${yOf(856.5).toFixed(1)} L${xOf(30).toFixed(1)},${yOf(877.5).toFixed(1)}`;
+
+  let markers = "", xTicks = "";
+  DATA.dec.forEach((d, i) => {
+    const cx = xOf(i), cy = yOf(d.rate);
+    const isThu = d.dow === "Thu" || i === 30;
+    if (i % 6 === 0 || i === 30) {
+      xTicks += `<text x="${cx.toFixed(1)}" y="${H-10}" text-anchor="middle" fill="#94a3b8" font-size="11" class="mono">12-${d.d}</text>`;
+    }
+    markers += isThu
+      ? `<polygon class="dec-pt" data-i="${i}" points="${cx},${cy-5.5} ${cx-5},${cy} ${cx},${cy+5.5} ${cx+5},${cy}" fill="#34d399" stroke="#020617" stroke-width="1.2" style="cursor:pointer"/>`
+      : `<circle class="dec-pt" data-i="${i}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.2" fill="#22d3ee" style="cursor:pointer"/>`;
+  });
+
+  let yGrid = "";
+  [845, 860, 875, 890].forEach(v => {
+    const y = yOf(v);
+    yGrid += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#1e293b" stroke-width="1"/>
+              <text x="${padL-8}" y="${y+4}" text-anchor="end" fill="#94a3b8" font-size="11" class="mono">$${v}</text>`;
+  });
+
+  document.getElementById("decChartWrap").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="December 2025 Lexington to Fort Wayne Predicted Rate">
+      ${yGrid}
+      <path d="${areaD}" fill="rgba(34,211,238,0.10)"/>
+      <path d="${trendD}" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <path d="${lineD}" fill="none" stroke="#22d3ee" stroke-width="2.6" class="draw-line"/>
+      ${markers}
+      ${xTicks}
+    </svg>`;
+
+  document.querySelectorAll(".dec-pt").forEach(el => {
+    el.addEventListener("mousemove", e => {
+      const d = DATA.dec[Number(el.dataset.i)];
+      showTip(e, `<strong>${d.date} (${d.dow})</strong><br/>Predicted Rate: <strong style="color:#34d399">$${d.rate.toFixed(2)}</strong><br/><span style="color:#94a3b8">Lexington → Fort Wayne · 360 mi</span>`);
+    });
+    el.addEventListener("mouseleave", hideTip);
+  });
+}
+
+/* Render Scene 4A: Animated UML Sequence Diagram */
+function renderSequenceDiagram() {
+  const actors = [
+    { id: "cli", label: "Engineer CLI", file: "train" },
+    { id: "tr", label: "train.py", file: "train" },
+    { id: "fe", label: "features.py", file: "features" },
+    { id: "md", label: "model.py", file: "model" },
+    { id: "pr", label: "predict.py", file: "predict" },
+    { id: "sc", label: "score.py", file: "predict" }
+  ];
+  const msgs = [
+    { from: 0, to: 1, text: "1. python train.py --validate", file: "train", col: "#22d3ee" },
+    { from: 1, to: 2, text: "2. fit(48k) → drop QS, abs(w), MI Forecaster", file: "features", col: "#34d399" },
+    { from: 1, to: 3, text: "3. 4-Fold CV + 8-City Holdout ($43.15 RMSE)", file: "model", col: "#a78bfa" },
+    { from: 3, to: 1, text: "4. save freight_rate_model.joblib", file: "model", col: "#94a3b8", dashed: true },
+    { from: 0, to: 4, text: "5. python predict.py (12k val + 31 Dec)", file: "predict", col: "#fbbf24" },
+    { from: 4, to: 3, text: "6. Stage1 TPS + Stage2 GBDT + Stage3 LaneEB", file: "model", col: "#22d3ee" },
+    { from: 4, to: 5, text: "7. score.py → PASS + candidate_december.png", file: "predict", col: "#34d399" }
+  ];
+
+  const W = 680, H = 430;
+  const xs = actors.map((_, i) => 58 + i * 112);
+
+  let lifelines = "", arrows = "", packets = "";
+  actors.forEach((a, i) => {
+    lifelines += `
+      <g class="seq-click" data-file="${a.file}" style="cursor:pointer">
+        <line x1="${xs[i]}" y1="54" x2="${xs[i]}" y2="${H-20}" stroke="#334155" stroke-dasharray="4 4"/>
+        <rect x="${xs[i]-48}" y="14" width="96" height="36" rx="7" fill="#0f172a" stroke="#22d3ee" stroke-width="1.3"/>
+        <text x="${xs[i]}" y="36" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600" class="mono">${a.label}</text>
+      </g>`;
+  });
+
+  msgs.forEach((m, idx) => {
+    const y = 86 + idx * 46;
+    const x1 = xs[m.from], x2 = xs[m.to];
+    const dir = x2 > x1 ? 1 : -1;
+    const endX = x2 - dir * 5;
+    const pathD = `M${x1} ${y} L${endX} ${y}`;
+    const midX = (x1 + x2) / 2;
+    arrows += `
+      <g class="seq-click" data-file="${m.file}" style="cursor:pointer">
+        <path d="${pathD}" fill="none" stroke="${m.col}" stroke-width="1.6" ${m.dashed ? 'stroke-dasharray="5 4"' : 'class="flow"'} marker-end="url(#seq-arr)"/>
+        <rect x="${midX - 135}" y="${y - 19}" width="270" height="16" rx="3" fill="rgba(3,10,28,0.88)"/>
+        <text x="${midX}" y="${y - 7}" text-anchor="middle" fill="${m.col}" font-size="11.2" class="mono">${m.text}</text>
+      </g>`;
+    packets += `<circle r="3.8" fill="${m.col}" class="smil-dots"><animateMotion dur="1.6s" begin="${(idx*0.45).toFixed(2)}s" repeatCount="indefinite" path="${pathD}"/></circle>`;
+  });
+
+  document.getElementById("seqDiagramWrap").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="UML Execution Sequence Diagram">
+      <defs>
+        <marker id="seq-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      ${lifelines}
+      ${arrows}
+      ${packets}
+    </svg>`;
+
+  document.querySelectorAll(".seq-click").forEach(el => {
+    el.addEventListener("click", () => selectCodeTab(el.dataset.file));
+  });
+}
+
+function selectCodeTab(key) {
+  document.querySelectorAll(".code-tab").forEach(b => b.classList.toggle("active", b.dataset.file === key));
+  document.getElementById("codeDesc").textContent = CODE_MODULES[key].desc;
+  document.getElementById("codeSnippet").innerHTML = CODE_MODULES[key].code;
+}
+
+/* Scene Switching & 2:45 Auto-Play Loom Director */
+let activeScene = 0;
+function setScene(idx) {
+  activeScene = (idx + 4) % 4;
+  document.querySelectorAll(".scene").forEach((s, i) => s.classList.toggle("active", i === activeScene));
+  document.querySelectorAll(".scene-tab").forEach((b, i) => {
+    b.classList.toggle("active", i === activeScene);
+    b.setAttribute("aria-selected", String(i === activeScene));
+  });
+  document.getElementById("tpStageLabel").textContent = TELEPROMPTER[activeScene].badge;
+  document.getElementById("tpScriptText").textContent = TELEPROMPTER[activeScene].text;
+  if (activeScene === 2) renderDecChart();
+}
+
+document.querySelectorAll(".scene-tab").forEach(btn => {
+  btn.addEventListener("click", () => setScene(Number(btn.dataset.scene)));
+});
+
+document.querySelectorAll(".toggle-opt").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".toggle-opt").forEach(b => b.classList.toggle("active", b === btn));
+    renderBench(btn.dataset.bench);
+  });
+});
+
+document.querySelectorAll(".code-tab").forEach(btn => {
+  btn.addEventListener("click", () => selectCodeTab(btn.dataset.file));
+});
+
+/* Timer Director (165 seconds = 02:45) */
+const TOTAL_SEC = 165;
+let elapsed = 0, timerId = null;
+const fmt = s => `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+
+function updateTimerUI() {
+  document.getElementById("timerDisplay").textContent = `${fmt(elapsed)} / 02:45`;
+  document.getElementById("timelineFill").style.width = `${Math.min(100, (elapsed / TOTAL_SEC) * 100)}%`;
+  const targetScene = elapsed < 50 ? 0 : (elapsed < 85 ? 1 : (elapsed < 130 ? 2 : 3));
+  if (targetScene !== activeScene) setScene(targetScene);
+}
+
+const playBtn = document.getElementById("playDirectorBtn");
+function togglePlay() {
+  if (timerId) {
+    clearInterval(timerId);
+    timerId = null;
+    playBtn.textContent = "▶ Auto-Run";
+  } else {
+    if (elapsed >= TOTAL_SEC) elapsed = 0;
+    playBtn.textContent = "⏸ Pause";
+    timerId = setInterval(() => {
+      elapsed += 1;
+      updateTimerUI();
+      if (elapsed >= TOTAL_SEC) { clearInterval(timerId); timerId = null; playBtn.textContent = "▶ Replay"; }
+    }, 1000);
+  }
+}
+playBtn.addEventListener("click", togglePlay);
+document.getElementById("resetDirectorBtn").addEventListener("click", () => {
+  if (timerId) { clearInterval(timerId); timerId = null; playBtn.textContent = "▶ Auto-Run"; }
+  elapsed = 0;
+  setScene(0);
+  updateTimerUI();
+});
+
+const tpBar = document.getElementById("teleprompterBar");
+const tpBtn = document.getElementById("toggleTpBtn");
+function toggleTp() {
+  const hidden = tpBar.classList.toggle("hidden");
+  tpBtn.setAttribute("aria-pressed", String(!hidden));
+}
+tpBtn.addEventListener("click", toggleTp);
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") setScene(activeScene + 1);
+  else if (e.key === "ArrowLeft") setScene(activeScene - 1);
+  else if (e.key === " ") { e.preventDefault(); togglePlay(); }
+  else if (e.key === "t" || e.key === "T") toggleTp();
+  else if (["1","2","3","4"].includes(e.key)) setScene(Number(e.key) - 1);
+});
+
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.body.classList.add("motion-paused");
+  document.querySelectorAll(".smil-dots").forEach(el => el.remove());
+}
+
+/* Initial Render */
+renderQsChart();
+renderCityMap();
+renderBench("cv");
+renderDecChart();
+renderSequenceDiagram();
+selectCodeTab("features");
+setScene(0);
+</script>
+</body>
+</html>

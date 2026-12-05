@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="26.0.0">
+  <diagram id="spotter-ml-flow" name="Spotter AI ML Pipeline Flowchart">
+    <mxGraphModel dx="1420" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1040">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Start -->
+        <mxCell id="2" value="Raw Datasets&#xa;train_test.csv (48k, Jan-Oct)&#xa;validation.csv (12k, Nov-Dec)" style="ellipse;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="520" y="40" width="240" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Data Audit & Feature Hygiene -->
+        <mxCell id="3" value="Data Hygiene &amp; Audit (src/features.py)&#xa;• Drop sign-flipping quote_signal&#xa;• Fix negative weights via abs(weight)&#xa;• Two-tier market_index imputation + Forecaster" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="480" y="160" width="320" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Decision: Training vs Inference -->
+        <mxCell id="4" value="Training Mode?" style="rhombus;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="550" y="290" width="180" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Left Branch: Outlier Denoising & 2-Axis Validation -->
+        <mxCell id="5" value="Target Outlier Denoising&#xa;Filter 678 corrupted rows (~1.4%)&#xa;1.30 &lt; RPM &lt; 3.80 + 4.5-MAD screen" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="140" y="290" width="270" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="6" value="Two-Axis Validation Split&#xa;• 4-Fold Expanding 2-Mo Temporal CV&#xa;• 8-Masked-City Spatio-Temporal Holdout" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="140" y="430" width="270" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Right Branch: Unseen City & Standalone Fallback -->
+        <mxCell id="7" value="Inference Feature Alignment&#xa;• Backfill coords (december_chart_inputs)&#xa;• Route 8 Unseen Cities (12.1%) to 2D TPS" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="870" y="290" width="280" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Center Merge: 3-Stage Hybrid Model -->
+        <mxCell id="8" value="Stage 1: Structural Ridge + 2D Thin-Plate Spline&#xa;log(dist) B-splines + S-curve weight + EOQ × Equipment&#xa;95.4%–97.6% LOCO R² on unseen cities" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="450" width="340" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="9" value="Stage 2: 5-Fold OOF Multi-Seed HistGBR Ensemble&#xa;4D Origin-Destination Corridor &amp; Road Circuity Residuals" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="580" width="340" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="10" value="Stage 3: Empirical Bayes Lane Shrinkage + Duan Smearing&#xa;Unbiased Dollar Rate Prediction (CV RMSE = $43.15 | MAPE = 1.26%)" style="rounded=1;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="700" width="340" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- End Outputs -->
+        <mxCell id="11" value="Verified Deliverables (score.py PASS)&#xa;validation_predictions.csv (12,000 rows)&#xa;candidate_december.png ($847.84 – $884.03)" style="ellipse;whiteSpace=wrap;html=1;convertToSvg=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="490" y="830" width="300" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Legend Container -->
+        <mxCell id="12" value="Legend" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#666666;verticalAlign=top;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="730" width="230" height="174" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="" style="rounded=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="12">
+          <mxGeometry x="12" y="30" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="Data I/O &amp; Verified Outputs" style="text;html=1;align=left;verticalAlign=middle;" vertex="1" parent="12">
+          <mxGeometry x="52" y="28" width="168" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="12">
+          <mxGeometry x="12" y="56" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="Feature &amp; Hybrid Model Stages" style="text;html=1;align=left;verticalAlign=middle;" vertex="1" parent="12">
+          <mxGeometry x="52" y="54" width="168" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="" style="rounded=0;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="12">
+          <mxGeometry x="12" y="82" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="Mode Routing Decision" style="text;html=1;align=left;verticalAlign=middle;" vertex="1" parent="12">
+          <mxGeometry x="52" y="80" width="168" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="" style="rounded=0;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="12">
+          <mxGeometry x="12" y="108" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="Outlier Denoising Filter" style="text;html=1;align=left;verticalAlign=middle;" vertex="1" parent="12">
+          <mxGeometry x="52" y="106" width="168" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="" style="rounded=0;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="12">
+          <mxGeometry x="12" y="134" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="Validation Split Protocol" style="text;html=1;align=left;verticalAlign=middle;" vertex="1" parent="12">
+          <mxGeometry x="52" y="132" width="168" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Animated Connectors -->
+        <mxCell id="30" value="" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#064A56;" edge="1" parent="1" source="2" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="31" value="" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#064A56;" edge="1" parent="1" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="32" value="Yes (Fit)" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#b85450;" edge="1" parent="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="33" value="" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#9673a6;" edge="1" parent="1" source="5" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="34" value="Fit Stages" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#6c8ebf;" edge="1" parent="1" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="35" value="No (Predict)" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#d79b00;" edge="1" parent="1" source="4" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="36" value="Score" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#d79b00;" edge="1" parent="1" source="7" target="8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="490" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="37" value="" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#064A56;" edge="1" parent="1" source="8" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="38" value="" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#064A56;" edge="1" parent="1" source="9" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="39" value="" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=2;strokeColor=#82b366;" edge="1" parent="1" source="10" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

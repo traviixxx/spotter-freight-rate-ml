@@ -1,0 +1,288 @@
+{
+  "split_comparison": {
+    "Naive_GBDT_Raw_With_QuoteSignal": {
+      "random_80_20_clean": {
+        "RMSE": 81.35,
+        "MAE": 56.09,
+        "MAPE_pct": 2.52,
+        "R2": 0.99637
+      },
+      "temporal_sep_oct_clean": {
+        "RMSE": 82.64,
+        "MAE": 54.59,
+        "MAPE_pct": 2.39,
+        "R2": 0.99639
+      },
+      "temporal_sep_oct_raw": {
+        "RMSE": 632.79,
+        "MAE": 110.38,
+        "MAPE_pct": 4.92,
+        "R2": 0.82806
+      }
+    },
+    "Clean_GBDT_No_QuoteSignal": {
+      "random_80_20_clean": {
+        "RMSE": 50.03,
+        "MAE": 34.45,
+        "MAPE_pct": 1.51,
+        "R2": 0.99863
+      },
+      "temporal_sep_oct_clean": {
+        "RMSE": 64.18,
+        "MAE": 44.59,
+        "MAPE_pct": 1.91,
+        "R2": 0.99782
+      },
+      "temporal_sep_oct_raw": {
+        "RMSE": 632.48,
+        "MAE": 100.61,
+        "MAPE_pct": 4.41,
+        "R2": 0.82823
+      }
+    },
+    "Hybrid_Structural_TPS_GBDT_LaneEB": {
+      "random_80_20_clean": {
+        "RMSE": 40.84,
+        "MAE": 28.05,
+        "MAPE_pct": 1.2,
+        "R2": 0.99908
+      },
+      "temporal_sep_oct_clean": {
+        "RMSE": 41.46,
+        "MAE": 28.6,
+        "MAPE_pct": 1.22,
+        "R2": 0.99909
+      },
+      "temporal_sep_oct_raw": {
+        "RMSE": 628.27,
+        "MAE": 84.8,
+        "MAPE_pct": 3.76,
+        "R2": 0.83051
+      }
+    }
+  },
+  "spatio_temporal_holdout": {
+    "Raw_GBDT_Baseline": {
+      "all_sep_oct": {
+        "RMSE": 91.23,
+        "MAE": 60.11,
+        "MAPE_pct": 2.6,
+        "R2": 0.9956
+      },
+      "unseen_cities_only": {
+        "RMSE": 109.54,
+        "MAE": 72.95,
+        "MAPE_pct": 2.72,
+        "R2": 0.9951
+      }
+    },
+    "Random_Forest": {
+      "all_sep_oct": {
+        "RMSE": 98.76,
+        "MAE": 67.29,
+        "MAPE_pct": 2.81,
+        "R2": 0.99484
+      },
+      "unseen_cities_only": {
+        "RMSE": 116.39,
+        "MAE": 79.81,
+        "MAPE_pct": 2.77,
+        "R2": 0.99447
+      }
+    },
+    "HistGradientBoosting": {
+      "all_sep_oct": {
+        "RMSE": 66.41,
+        "MAE": 45.13,
+        "MAPE_pct": 1.9,
+        "R2": 0.99767
+      },
+      "unseen_cities_only": {
+        "RMSE": 81.54,
+        "MAE": 56.27,
+        "MAPE_pct": 2.01,
+        "R2": 0.99729
+      }
+    },
+    "Structural_Ridge_No_Spatial": {
+      "all_sep_oct": {
+        "RMSE": 53.78,
+        "MAE": 36.55,
+        "MAPE_pct": 1.56,
+        "R2": 0.99847
+      },
+      "unseen_cities_only": {
+        "RMSE": 75.66,
+        "MAE": 54.18,
+        "MAPE_pct": 2.05,
+        "R2": 0.99766
+      }
+    },
+    "Structural_Ridge_TPS_LaneEB": {
+      "all_sep_oct": {
+        "RMSE": 45.51,
+        "MAE": 30.75,
+        "MAPE_pct": 1.31,
+        "R2": 0.9989
+      },
+      "unseen_cities_only": {
+        "RMSE": 60.24,
+        "MAE": 41.01,
+        "MAPE_pct": 1.5,
+        "R2": 0.99852
+      }
+    },
+    "Hybrid_Ensemble_Final": {
+      "all_sep_oct": {
+        "RMSE": 43.11,
+        "MAE": 29.48,
+        "MAPE_pct": 1.26,
+        "R2": 0.99902
+      },
+      "unseen_cities_only": {
+        "RMSE": 56.56,
+        "MAE": 39.17,
+        "MAPE_pct": 1.45,
+        "R2": 0.99869
+      }
+    }
+  },
+  "expanding_temporal_cv": {
+    "Random_Forest": {
+      "folds": {
+        "Fold1_JanApr_to_MayJun": {
+          "RMSE": 125.54,
+          "MAE": 88.9,
+          "MAPE_pct": 3.71,
+          "R2": 0.99198
+        },
+        "Fold2_JanJun_to_JulAug": {
+          "RMSE": 77.48,
+          "MAE": 53.3,
+          "MAPE_pct": 2.33,
+          "R2": 0.99667
+        },
+        "Fold3_JanJul_to_AugSep": {
+          "RMSE": 81.08,
+          "MAE": 54.06,
+          "MAPE_pct": 2.34,
+          "R2": 0.99642
+        },
+        "Fold4_JanAug_to_SepOct": {
+          "RMSE": 96.44,
+          "MAE": 66.35,
+          "MAPE_pct": 2.78,
+          "R2": 0.99508
+        }
+      },
+      "mean": {
+        "RMSE": 95.14,
+        "MAE": 65.65,
+        "MAPE_pct": 2.79,
+        "R2": 0.995
+      }
+    },
+    "HistGradientBoosting": {
+      "folds": {
+        "Fold1_JanApr_to_MayJun": {
+          "RMSE": 88.04,
+          "MAE": 61.42,
+          "MAPE_pct": 2.52,
+          "R2": 0.99606
+        },
+        "Fold2_JanJun_to_JulAug": {
+          "RMSE": 67.5,
+          "MAE": 48.45,
+          "MAPE_pct": 2.15,
+          "R2": 0.99748
+        },
+        "Fold3_JanJul_to_AugSep": {
+          "RMSE": 52.77,
+          "MAE": 36.28,
+          "MAPE_pct": 1.6,
+          "R2": 0.99848
+        },
+        "Fold4_JanAug_to_SepOct": {
+          "RMSE": 64.18,
+          "MAE": 44.59,
+          "MAPE_pct": 1.91,
+          "R2": 0.99782
+        }
+      },
+      "mean": {
+        "RMSE": 68.12,
+        "MAE": 47.69,
+        "MAPE_pct": 2.04,
+        "R2": 0.9975
+      }
+    },
+    "Structural_Ridge_TPS_LaneEB": {
+      "folds": {
+        "Fold1_JanApr_to_MayJun": {
+          "RMSE": 53.14,
+          "MAE": 35.8,
+          "MAPE_pct": 1.42,
+          "R2": 0.99856
+        },
+        "Fold2_JanJun_to_JulAug": {
+          "RMSE": 42.64,
+          "MAE": 29.12,
+          "MAPE_pct": 1.24,
+          "R2": 0.99899
+        },
+        "Fold3_JanJul_to_AugSep": {
+          "RMSE": 42.15,
+          "MAE": 29.02,
+          "MAPE_pct": 1.26,
+          "R2": 0.99903
+        },
+        "Fold4_JanAug_to_SepOct": {
+          "RMSE": 42.85,
+          "MAE": 29.38,
+          "MAPE_pct": 1.26,
+          "R2": 0.99903
+        }
+      },
+      "mean": {
+        "RMSE": 45.2,
+        "MAE": 30.83,
+        "MAPE_pct": 1.29,
+        "R2": 0.9989
+      }
+    },
+    "Hybrid_Ensemble_Final": {
+      "folds": {
+        "Fold1_JanApr_to_MayJun": {
+          "RMSE": 48.93,
+          "MAE": 33.53,
+          "MAPE_pct": 1.36,
+          "R2": 0.99878
+        },
+        "Fold2_JanJun_to_JulAug": {
+          "RMSE": 41.14,
+          "MAE": 28.43,
+          "MAPE_pct": 1.22,
+          "R2": 0.99906
+        },
+        "Fold3_JanJul_to_AugSep": {
+          "RMSE": 41.07,
+          "MAE": 28.51,
+          "MAPE_pct": 1.23,
+          "R2": 0.99908
+        },
+        "Fold4_JanAug_to_SepOct": {
+          "RMSE": 41.46,
+          "MAE": 28.6,
+          "MAPE_pct": 1.22,
+          "R2": 0.99909
+        }
+      },
+      "mean": {
+        "RMSE": 43.15,
+        "MAE": 29.77,
+        "MAPE_pct": 1.26,
+        "R2": 0.999
+      }
+    }
+  }
+}
