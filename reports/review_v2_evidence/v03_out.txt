@@ -1,0 +1,4 @@
+MISMATCH {'p50_usd': 1000.0, 'quote_usd': 1942.0, 'event_id': 'now', 'event_probability': 0.5, 'resolved_events': 1, 'market_as_of': '2025-11-01T08:00:00Z', 'min_margin': 0.1, 'market_source': 's', 'market_cohort': 'c', 'margin_quality_pct': 60.0, 'floor_usd': 1968.89, 'floor_multiplier': 1.96889, 'decision': 'REVIEW', 'reason': 'BELOW_MARGIN_TARGET'} (0.5, 60.0, 2200.0, False)
+MISMATCH {'p50_usd': 1000.0, 'quote_usd': 935.0, 'event_id': 'now', 'event_probability': 0.5, 'resolved_events': 1, 'market_as_of': '2025-11-01T08:00:00Z', 'min_margin': 0.1, 'market_source': 's', 'market_cohort': 'c', 'margin_quality_pct': 64.0, 'floor_usd': 1306.67, 'floor_multiplier': 1.30667, 'decision': 'REVIEW', 'reason': 'BELOW_MARGIN_TARGET'} (0.5, 64.0, 1832.23, False)
+cases 20000: UNKNOWN (no resolved case) 5997; mismatches versus exact reference 2
+invariant violations: {'quality(floor)<95': 0, 'quality(floor-0.01)>=95': 11, 'not monotone in price': 0}

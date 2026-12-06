@@ -805,6 +805,11 @@
 
   <!-- ==================== SCENE 4: SEQUENCE & CODE WALKTHROUGH ==================== -->
   <section class="scene" id="scene-3" role="tabpanel">
+    <div class="panel" style="margin-bottom:16px;padding:12px">
+      <h2>Quyết định giá của Sales</h2>
+      <p><a style="color:var(--emerald)" href="hybrid_architecture_dashmotion.html">Xem cách tính P50, q và giá sàn</a> · <a href="pipeline_flow_dashmotion.html">Quality và duyệt giá</a></p>
+      <iframe src="sales_negotiation_dashmotion.html" loading="lazy" title="Đàm phán giá ask và tải" style="border:0;width:100%;height:600px"></iframe>
+    </div>
     <div class="grid-asym">
       <!-- Left: Interactive Animated Sequence Diagram -->
       <div class="panel panel-grid-bg">
@@ -873,7 +878,7 @@ const TELEPROMPTER = [
   },
   {
     badge: "CUE 04 · SEQUENCE & CODE WALKTHROUGH (2:10 – 2:45)",
-    text: "\"contracts.py gates inputs and labels, features.py builds idempotent features, model.py fits Ridge + TPS + lane EB, train.py --validate reproduces every number and writes the manifest, predict.py verifies it before scoring, and 7 invariant tests guard the price.\""
+    text: "Chọn ngày hoặc tuần vận chuyển. Với mỗi mức P49, P50, P51 và ask, trừ khoản giảm trừ để lấy NET, rồi trừ giá vốn để tính lãi. Nếu lỗ, Sales xem giá hòa vốn, phản giá đủ biên hoặc giảm tải. Bảng kỳ cộng NET và lãi của các chuyến đã ghi. V2 chờ lịch sử bid/ask để dự báo 30 ngày."
   }
 ];
 
@@ -910,14 +915,16 @@ Set2_Convex_Hull_Edges  : Unseen MAPE w/ TPS=1.39% (RMSE=$58.22) vs no-TPS MAPE=
 Saved artifact models/freight_rate_model.joblib (alpha=0.1, lane_k=2.29, clean=47,323/48,000, fit=0.77s)`
   },
   predict: {
-    desc: "predict.py & score.py — Verifies the manifest (artifact hash, library versions, scoring dates inside the validated horizon), scores with tiered 90% bands and the envelope guardrail, then passes the official scorer.",
-    code: `<span class="cm"># 1. Verify artifact manifest (SHA-256, library versions, valid horizon) before scoring</span>
-manifest = verify_manifest(Path(args.manifest), as_of_dates=dates, check_data=True)
-$ python predict.py
-<span class="cm"># -&gt; 12,000 predictions (mean $2,414.31, median $2,090.61), Dec $844.23 -&gt; $884.05</span>
-$ python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
-Validated 12,000 final predictions.
-Validated 31 fixed December predictions.`
+    desc: "predict_quotes xuất giá nền, giá Sales, Quality và lý do chuyển duyệt theo từng load_id.",
+    code: `$ python predict.py --sales-market examples/sales_market.json
+<span class="cm"># TE-000001 · dữ liệu thị trường minh họa</span>
+quote_usd          1000.00
+event_probability     0.40
+margin_quality_pct   60.00
+floor_usd          1166.67
+decision            REVIEW
+reason              BELOW_MARGIN_TARGET`
+
   }
 };
 

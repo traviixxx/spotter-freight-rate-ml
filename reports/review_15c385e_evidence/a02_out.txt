@@ -1,0 +1,31 @@
+{
+  "query_n": 9523,
+  "filters": "exact directional lane, same equipment, distance \u00b120%, weight/index unrestricted",
+  "all_10_months": {
+    "eligible": 47323,
+    "occupied_cells": 10763,
+    "median_rows_per_cell": 3.0
+  },
+  "support": {
+    "D1": {
+      "zero_pct": 98.04683398088837,
+      "at_least3_pct": 0.0,
+      "median_n": 0.0
+    },
+    "D7": {
+      "zero_pct": 98.18334558437468,
+      "at_least3_pct": 0.010500892575868948,
+      "median_n": 0.0
+    },
+    "prior7": {
+      "zero_pct": 87.30442087577444,
+      "at_least3_pct": 0.10500892575868949,
+      "median_n": 0.0
+    },
+    "prior30": {
+      "zero_pct": 58.27995379607267,
+      "at_least3_pct": 3.8538275753439044,
+      "median_n": 0.0
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "quotes": {
+    "TE-000001": {
+      "source": "Sales demo",
+      "event_id": "demo-capacity-current",
+      "cohort": "dispatch|Gulf Coast|Flatbed|shortage|7d",
+      "available_at": "2025-11-01T07:00:00Z",
+      "as_of": "2025-11-01T08:00:00Z",
+      "expires_at": "2025-11-02T07:00:00Z",
+      "half_life_days": 30,
+      "min_margin": 0.10,
+      "quote_usd": 1000,
+      "usual_costs": [[900, 1]],
+      "event_costs": [[1050, 1]]
+    }
+  },
+  "outcomes": [
+    {
+      "event_id": "demo-capacity-earlier",
+      "cohort": "dispatch|Gulf Coast|Flatbed|shortage|7d",
+      "reported_at": "2025-10-02T08:00:00Z",
+      "resolved_at": "2025-10-09T08:00:00Z",
+      "occurred": false
+    }
+  ]
+}

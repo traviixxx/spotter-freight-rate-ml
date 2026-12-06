@@ -1,0 +1,14 @@
+Clean-room run of the v2 working tree (branch v2/bid-ask-forecast, HEAD 15c385e + uncommitted changes)
+Export: git ls-files -co --exclude-standard (153 files; 1 tracked file deleted in the working tree skipped). Venv built only from requirements.lock (Python 3.13.12).
+
+[python -m unittest discover -s tests]   7 tests OK
+[python tests/test_invariants.py]        7/7 PASS
+[predict.py, committed artifact]         exit 0; validation_predictions.csv, december_chart_inputs.csv, validation_pricing_decisions.csv, inference_summary.json byte-identical to the working tree
+[predict.py --sales-market examples/sales_market.json] exit 0; predicted_rate identical; margin decisions: REVIEW 12000
+   reason counts: NO_MARKET_REPORT 10132, NO_HISTORICAL_REFERENCE 1867, BELOW_MARGIN_TARGET 1
+[train.py --validate]                    exit 0: Saved artifact models/freight_rate_model.joblib (sha256=9a7e5678a4d9..., alpha=0.1, lane_k=2.29, clean=47,323/48,000, fit=0.68s, total=65.8s).
+[predict.py after retrain]               predictions, December file and decisions CSV byte-identical; 749/751 metrics identical (fit seconds and artifact hash differ)
+[score.py]                               Validated 12,000 + 31 rows
+[src.generate_sales_reference / evaluate_tabular_mlp / generate_pricing_dashboard / generate_report] all exit 0; sales_reference.js and pricing_dashboard_data.js byte-identical
+[reports/model_explainer/build_model_explainer.py] exit 0: wrote reports/AI_Model_Explained_VI.pdf (729 KB)
+[tests/test_sales_net.cjs]               no Node on this machine; run under JavaScriptCore with a CommonJS shim (v05): all assertions passed

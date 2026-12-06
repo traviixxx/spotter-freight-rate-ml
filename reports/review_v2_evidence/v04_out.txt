@@ -1,0 +1,48 @@
+====================================================================================================
+1. POOLED OVER 7 CUTOFFS, BY DAYS AHEAD (score = 100*(1-WAPE); MAPE %; bias %)
+
+score:
+               n  observed index  calendar forecast  persistence  lane P50
+days ahead                                                                
+1-7         7745           98.35              97.98        97.90     95.66
+8-14        7482           98.17              97.60        97.67     95.58
+15-21       7713           97.82              97.34        97.58     95.31
+22-30       9642           97.55              96.62        96.95     95.04
+
+MAPE:
+               n  observed index  calendar forecast  persistence  lane P50
+days ahead                                                                
+1-7         7745            1.67               2.05         2.10      4.32
+8-14        7482            1.86               2.45         2.35      4.43
+15-21       7713            2.20               2.70         2.43      4.68
+22-30       9642            2.50               3.43         3.08      4.92
+
+bias:
+               n  observed index  calendar forecast  persistence  lane P50
+days ahead                                                                
+1-7         7745            0.45               0.30         0.65     -1.72
+8-14        7482            0.73               0.41         0.96     -1.94
+15-21       7713            1.10               0.48         1.13     -2.59
+22-30       9642            1.28               1.04         1.81     -2.78
+
+====================================================================================================
+2. BY CUTOFF, ALL 30 DAYS: the error of index-blind forecasts is a level error that changes sign with the market regime
+               n  index error (persistence)  observed index score  observed index bias%  calendar forecast score  calendar forecast bias%  persistence score  persistence bias%  lane P50 score  lane P50 bias%
+cutoff                                                                                                                                                                                                         
+2025-03-31  4753                      -0.12                 93.15                  6.85                    94.20                     5.80              95.74               4.24           95.13           -3.34
+2025-04-30  4674                      -0.08                 98.66                 -0.53                    96.05                     3.81              97.74              -2.13           94.39           -4.74
+2025-05-31  4720                       0.01                 98.71                  0.17                    98.28                    -1.21              98.63               0.42           93.60           -5.90
+2025-06-30  4684                       0.08                 98.77                  0.12                    98.39                    -0.76              97.81               1.73           95.62           -2.24
+2025-07-31  4545                       0.20                 98.81                 -0.09                    98.68                     0.01              96.11               3.88           96.16            1.20
+2025-08-31  4606                       0.08                 98.80                  0.08                    98.40                    -1.25              98.09               1.64           96.22           -0.66
+2025-09-30  4600                      -0.06                 98.79                 -0.27                    97.44                    -2.43              98.22              -1.39           96.35           -0.73
+
+====================================================================================================
+3. SPREAD ACROSS CUTOFFS OF THE 30-DAY SCORE AND BIAS (what a single backtest window would hide)
+   observed index     score 93.15 .. 98.81 (mean 97.96) | bias -0.53% .. +6.85% | coverage 100.0%
+   calendar forecast  score 94.20 .. 98.68 (mean 97.35) | bias -2.43% .. +5.80% | coverage 100.0%
+   persistence        score 95.74 .. 98.63 (mean 97.48) | bias -2.13% .. +4.24% | coverage 100.0%
+   lane P50           score 93.60 .. 96.35 (mean 95.35) | bias -5.90% .. +1.20% | coverage 87.6%
+   MAE persistence minus observed index: +11.39 [+8.63, +14.32] USD/load (paired day-block bootstrap, 210 days)
+   MAE persistence minus calendar forecast: -3.32 [-6.61, +0.06] USD/load (paired day-block bootstrap, 210 days)
+   MAE lane P50 minus persistence: +50.87 [+47.60, +54.15] USD/load (paired day-block bootstrap, 210 days)

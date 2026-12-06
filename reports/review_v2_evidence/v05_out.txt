@@ -1,0 +1,2 @@
+tests/test_sales_net.cjs: all assertions passed
+property checks: 200000 random cases, violations: 0

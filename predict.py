@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -9,8 +10,7 @@ import numpy as np
 import pandas as pd
 
 from src.contracts import filter_training_labels
-from src.decision import envelope_guardrail
-from src.manifest_utils import verify_manifest
+from src.manifest_utils import sha256_file, verify_manifest
 
 
 def main() -> None:
@@ -27,6 +27,7 @@ def main() -> None:
     parser.add_argument("--summary-out", default="reports/inference_summary.json")
     parser.add_argument("--december-inputs", default="data/december_chart_inputs.csv")
     parser.add_argument("--december-output", default="data/december_chart_inputs.csv")
+    parser.add_argument("--sales-market", type=Path, help="JSON snapshot of Sales reports and resolved events")
     args = parser.parse_args()
 
     val_df = pd.read_csv(args.validation)
@@ -38,16 +39,22 @@ def main() -> None:
         as_of_dates=pd.concat([val_df["date"], dec_df["date"]], ignore_index=True),
         check_data=True,
     )
+    for file_path, section in ((args.model, "artifact"), (args.train_data, "training_data")):
+        if sha256_file(Path(file_path)) != manifest[section]["sha256"]:
+            raise SystemExit(f"Manifest mismatch for selected {section}: {file_path}")
     conformal_q = manifest["conformal_q_by_tier"]
     model = joblib.load(args.model)
 
     # 2. Score validation.csv (100% single-row idempotent) with tiered conformal bands & decomposition
-    val_details = model.predict_with_details(val_df, strict=True, conformal_q_by_tier=conformal_q)
-    val_preds = np.round(val_details["predicted_rate"].to_numpy(dtype=float), 2)
-
-    # Envelope guardrail against clean training history
     train_clean = filter_training_labels(pd.read_csv(args.train_data)).clean_frame
-    env_flags, env_counts = envelope_guardrail(train_clean, val_df, val_preds, tol=0.10, min_n=30)
+    market_bytes = args.sales_market.read_bytes() if args.sales_market else None
+    market = json.loads(market_bytes) if market_bytes is not None else None
+    if market_bytes is not None and (not isinstance(market, dict) or
+                                    not isinstance(market.get("quotes"), dict) or
+                                    not isinstance(market.get("outcomes"), list)):
+        raise ValueError("Sales snapshot requires quotes object and outcomes list")
+    val_details, env_counts = model.predict_quotes(val_df, train_clean, conformal_q, market)
+    val_preds = np.round(val_details["predicted_rate"].to_numpy(dtype=float), 2)
 
     template_df = pd.read_csv(args.template)
     pred_map = pd.Series(val_preds, index=val_df["load_id"].astype(str))
@@ -69,7 +76,6 @@ def main() -> None:
         [
             val_df[["load_id", "date", "pickup", "delivery", "distance", "equipment"]].reset_index(drop=True),
             val_details.reset_index(drop=True),
-            env_flags.reset_index(drop=True),
         ],
         axis=1,
     )
@@ -90,6 +96,8 @@ def main() -> None:
     max_idx = int(np.argmax(dec_preds))
     summary = {
         "manifest_sha256": manifest["artifact"]["sha256"],
+        "sales_snapshot_sha256": hashlib.sha256(market_bytes).hexdigest() if market_bytes is not None else None,
+        "margin_decisions": val_details["decision"].value_counts().to_dict(),
         "validation_n": int(len(submission)),
         "validation_mean_usd": round(float(submission["predicted_rate"].mean()), 2),
         "validation_median_usd": round(float(submission["predicted_rate"].median()), 2),

@@ -1,0 +1,7 @@
+working-tree fingerprint: 153 files, sha256 658ff5c4289eeb3c (HEAD 15c385e)
+validation covered loads 10133: sum model $24,473,135, sum P50 $23,882,603, difference $-590,532 (-2.41%)
+   P50 below model by >5%: 28.0% of loads; above by >5%: 5.8%; by month mean: {'2025-11': -0.86, '2025-12': -3.63}
+   uncovered loads: 1867 worth $4,498,537 by the model (15.5% of the book)
+backtest covered rows 33698: actual $79,423,827; P50 total error $-1,319,292 (-1.66%), model $-176,202 (-0.22%)
+   |error| P90: P50 9.3% vs model 2.6%; >10% off: P50 7.7% vs model 0.10%
+v01_rows.csv.gz bytes: 1453194

@@ -1,4 +1,4 @@
-"""Build reports/Spotter_AI_Model_Explained_VI.pdf: what the model is, why it works, where it stops.
+"""Build reports/AI_Model_Explained_VI.pdf: what the model is, why it works, where it stops.
 
 Run from the repo root:  python reports/model_explainer/build_model_explainer.py
 Numbers about the production model come from reports/validation_metrics.json; data
@@ -32,7 +32,7 @@ from reportlab.platypus import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT_PDF = ROOT / "reports" / "Spotter_AI_Model_Explained_VI.pdf"
+OUT_PDF = ROOT / "reports" / "AI_Model_Explained_VI.pdf"
 FIG = ROOT / "reports" / "model_explainer" / "figures"
 FIG.mkdir(parents=True, exist_ok=True)
 
@@ -194,6 +194,30 @@ def fig_dec():
     return save(fig, "fig6_december.png")
 
 
+def fig_sales_curve():
+    export = (ROOT / "reports/sales_reference.js").read_text().strip()
+    desk = json.loads(export.removeprefix("globalThis.salesReference=").removesuffix(";"))
+    load = next(row for row in desk["loads"] if row[0] == "TE-000001")
+    _, pickup, delivery, equipment, _, day, price, tier, lo, hi, cents = load
+    dates = pd.to_datetime(desk["dates"])
+    curve = np.array(cents) / 100
+    q = desk["q"][tier]
+    lower, upper = curve * np.exp(-q), curve * np.exp(q)
+    idx = dates.get_loc(day)
+    lower[idx], upper[idx] = lo, hi
+    p50 = desk["book"]["|".join([pickup, delivery, equipment])]["p50_usd"]
+    fig, ax = plt.subplots(figsize=(6.5, 1.9))
+    ax.fill_between(dates, lower, upper, color="#d4e7f9", label="Khoảng dự báo mục tiêu 90%")
+    ax.plot(dates, curve, color=S1, lw=2, label="Advanced")
+    ax.axhline(p50, color="#83501c", ls="--", lw=1.5, label="P50 lịch sử")
+    ax.plot(dates[idx], price, "D", color="#153c60", markersize=4)
+    ax.xaxis.set_major_locator(matplotlib.dates.DayLocator(bymonthday=[1, 15]))
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%d/%m"))
+    ax.set_ylabel("USD/chuyến")
+    ax.legend(loc="upper left", bbox_to_anchor=(0, 1.25), ncol=3, frameon=False, fontsize=8)
+    return save(fig, "sales_advanced_curve.png")
+
+
 def formula(tex: str, name: str, size: int = 12) -> Path:
     fig = plt.figure(figsize=(0.1, 0.1))
     fig.text(0, 0, f"${tex}$", fontsize=size, color=INK)
@@ -228,8 +252,8 @@ EQP = {k: formula(v, k) for k, v in EQ.items()}
 ST = {
     "title": ParagraphStyle("t", fontName="DV-B", fontSize=19, leading=24, textColor=INK, spaceAfter=6),
     "sub": ParagraphStyle("s", fontName="DV", fontSize=10.5, leading=15, textColor=INK2, spaceAfter=10),
-    "h1": ParagraphStyle("h1", fontName="DV-B", fontSize=14, leading=18, textColor=INK, spaceBefore=10, spaceAfter=6),
-    "h2": ParagraphStyle("h2", fontName="DV-B", fontSize=11.5, leading=15, textColor=INK, spaceBefore=8, spaceAfter=4),
+    "h1": ParagraphStyle("h1", keepWithNext=True, fontName="DV-B", fontSize=14, leading=18, textColor=INK, spaceBefore=10, spaceAfter=6),
+    "h2": ParagraphStyle("h2", keepWithNext=True, fontName="DV-B", fontSize=11.5, leading=15, textColor=INK, spaceBefore=8, spaceAfter=4),
     "p": ParagraphStyle("p", fontName="DV", fontSize=9.6, leading=14, textColor=INK, spaceAfter=5, alignment=TA_LEFT),
     "small": ParagraphStyle("sm", fontName="DV", fontSize=8.2, leading=11, textColor=INK2, spaceAfter=4),
     "cell": ParagraphStyle("c", fontName="DV", fontSize=8.4, leading=11, textColor=INK),
@@ -281,7 +305,7 @@ def on_page(canvas, doc):
     canvas.saveState()
     canvas.setFont("DV", 7.5)
     canvas.setFillColor(colors.HexColor(INK2))
-    canvas.drawString(2 * cm, 1.2 * cm, "Spotter AI · Mô tả model dự báo giá cước · nhánh baseline-f913a36")
+    canvas.drawString(2 * cm, 1.2 * cm, "Mô hình giá cước và quyết định của Sales · v2/bid-ask-forecast")
     canvas.drawRightString(A4[0] - 2 * cm, 1.2 * cm, f"Trang {doc.page}")
     canvas.restoreState()
 
@@ -298,22 +322,16 @@ model_logsd = f4c["log_sd_pct"]
 share_above = 100 * max(0.0, 1 - (NOISE["sigma_pct"] / model_logsd) ** 2)
 
 # ---- cover
-s += [P("Model dự báo giá cước theo chuyến", "title"),
-      P("Công thức, cơ sở xác suất thống kê, phân tích dữ liệu, bằng chứng và tech debt · Spotter AI Freight Rate Assessment · "
-        "model <font name='DV-M'>FreightRateModel</font> (Log-Ridge chuẩn hoá + 2D Thin-Plate Spline + Lane Empirical Bayes)", "sub")]
-s.append(P(
-    "<b>Kết luận.</b> Model giải quyết được bài toán <b>trong miền đã kiểm định</b>: dự báo hai tháng tới với sai số "
-    f"MAPE {POOL['MAPE_pct']:.2f}% (score {POOL['score']:.2f}, MAE ${POOL['MAE']:.2f}/chuyến) trên 4 fold ngoài mẫu, "
-    f"{SP['Set2_Convex_Hull_Edges']['with_tps_unseen_only']['MAPE_pct']:.2f}–{SP['Set3_Midwest_South_Hubs']['with_tps_unseen_only']['MAPE_pct']:.2f}% "
-    "trên thành phố chưa từng thấy, và an toàn khi phục vụ. Nó <b>không giải quyết bài toán một cách tuyệt đối</b>, "
-    "và không model nào làm được: khoảng 1.45% nhiễu theo từng chuyến không thể dự báo, nhãn tháng 11–12 chưa có, "
-    "và có những chế độ đã đo là model kém hơn (mục 7). Tài liệu trình bày cả hai mặt bằng số liệu.", "box"))
+s += [P("Giá nền và quyết định báo giá", "title"),
+      P("Giá thị trường theo chuyến • Quality theo biên lợi nhuận • phê duyệt của Sales", "sub"),
+      P("Sales dùng Advanced để so giá chào với thị trường ngày vận chuyển và P50 để so với lịch sử của tuyến. "
+        "Khi khách trả giá, Sales thử mức đó với tải và chi phí của chuyến để biết nên nhận, phản giá hay đổi tải. Mục 5 giải một cuộc đàm phán mẫu từ đầu đến cuối.", "box")]
 s.append(table([
     ["Câu hỏi", "Trả lời ngắn", "Mục"],
     ["Model là gì?", "Hồi quy Ridge trên log giá với feature chuẩn hoá, hiệu ứng thành phố nội suy bằng TPS, hiệu chỉnh tuyến co theo Empirical Bayes; thêm tầng quyết định (dải conformal, chốt chặn).", "3"],
     ["Dữ liệu nói gì?", "Giá tỷ lệ với quãng đường; 1.4% nhãn hỏng theo bội số; quote_signal là bản sao nhãn; thị trường dịch mức giữa train và kỳ chấm; 12% chuyến đi qua thành phố mới.", "2"],
-    ["Bằng chứng nó chạy?", f"Score {POOL['score']:.2f} trên 37,785 chuyến ngoài mẫu; ngang hybrid phức tạp khi có ≥ 6 tháng dữ liệu (RMSE F2–F4 ${f2f4_ref:.2f} vs ${f2f4_hyb:.2f}); mọi thành phần có ablation với khoảng tin cậy.", "4–6"],
-    ["Giới hạn?", "Nhiễu không giảm được; kém hơn khi chỉ có 4 tháng train; phụ thuộc nguồn market_index; bias trôi theo horizon; chưa có nhãn Nov–Dec.", "7"],
+    ["Bằng chứng nó chạy?", f"Score {POOL['score']:.2f} trên 37.785 lượt chấm ngoài mẫu; ngang hybrid phức tạp khi có ≥ 6 tháng dữ liệu (RMSE F2–F4 ${f2f4_ref:.2f} vs ${f2f4_hyb:.2f}); mọi thành phần có ablation với khoảng tin cậy.", "4–6"],
+    ["Giới hạn?", "Phân tán giá giữa chuyến; kém hơn khi chỉ có 4 tháng train; phụ thuộc nguồn market_index; bias trôi theo horizon; chưa có nhãn Nov–Dec.", "7"],
     ["Nợ kỹ thuật?", "Chặn horizon chỉ ở CLI, fallback index yếu, chốt chặn bucket thô, CUSUM chưa hiệu chuẩn, lưới alpha chạm biên, artifact không ổn định byte…", "8"],
 ], [0.2, 0.7, 0.1]))
 
@@ -452,17 +470,64 @@ s += [P("4. Kiểm định thống kê", "h1"),
 
 # ---- 5 decision layer
 pol = DM_["quantile_quote_policy_f4"]
-s += [P("5. Tầng quyết định: từ dự báo đến giá", "h1"),
+s += [P("5. Từ giá đăng đến quyết định nhận chuyến", "h1"),
+      P("Sales có hai câu hỏi trước khi nhận đơn. Giá đưa ra cao hay thấp so với thị trường ngày chạy? Nếu hai bên chốt mức ấy, chuyến còn lãi bao nhiêu? Model dự báo giá đăng để trả lời câu đầu. Câu sau cần giá đàm phán, khấu trừ và chi phí."),
+      table([["Mức giá", "Nguồn và ý nghĩa đối với Sales"],
+             ["P50 lịch sử (H)", "Trung vị giá đăng đã qua kiểm tra, cùng chiều tuyến và loại xe từ tháng 1 đến tháng 10/2025. Với tập này, H cố định. P49 và P51 là hai phân vị sát H. Khi thiếu nhóm, mốc lịch sử để trống."],
+             ["Advanced (Gₜ)", "Giá đăng model ước lượng cho chuyến ở ngày t. Đường theo ngày giữ nguyên đặc điểm chuyến và chỉ số thị trường nếu đã có. Khi thiếu chỉ số, model ước lượng nó theo ngày."],
+             ["Ask (A) và bid (B)", "Ask là giá Sales chào bán dịch vụ. Bid là giá khách trả cho cùng chuyến, cùng tải và điều kiện. A − B là khoảng cách hai bên còn phải đàm phán."],
+             ["Giá chốt (P) và NET (N)", "Khi hai bên đã thống nhất P, lấy N = P − D với D là khoản giảm trừ doanh thu. Trước khi chốt, thử P = A hoặc P = B để tính NET giả định. Chi phí mua vận tải thuộc giá vốn."]],
+            [0.25, 0.75]),
+      P("Với Gₜ dương, markdown theo ngày = 100 × (1 − P/Gₜ). Để giảm r% từ Advanced, đặt ask A = Gₜ × (1 − r/100). Mốc lịch sử cho phép tính thêm 100 × (1 − P/H). Khi chỉ kéo ask, cả H và Gₜ vẫn cố định."),
+      P("Qua 33.698 lượt chấm ngoài mẫu có cả hai mốc, MAPE của model là 1,29% và của P50 là 4,50%. Đó là sai số dự báo giá đăng. Lịch sử hiện có giá đăng đến 31/10/2025. Các chuyến tháng 11–12 chỉ có đầu vào để dự báo."),
+      P("Một cuộc đàm phán trên tuyến Baton Rouge → Mobile", "h2"),
+      P("TE-000001 chạy ngày 01/11/2025 bằng xe Flatbed, tải 19.958 lb. Năm chuyến lịch sử cho P50 bằng 946,26 USD. Advanced ngày chạy là 855,16 USD với khoảng dự báo mục tiêu 90% từ 834,61 đến 876,22 USD."),
+      img(fig_sales_curve()),
+      caption("Hình thoi đánh dấu ngày chạy của TE-000001. Các ngày còn lại là kịch bản đổi ngày của cùng chuyến. Dải xanh mô tả bất định của giá đăng."),
+      P("Giả định đàm phán", "h2"),
+      P("Sales chào 900 USD, khách trả 850 USD. Giả sử khấu trừ D = 20 USD, chi phí cố định F = 550 USD và chi phí tải v = 15 USD/1.000 lb. Ở tải w = 19.958 lb, giá vốn C(w) = F + vw/1.000 = 849,37 USD. Các giá đàm phán và chi phí này dùng để minh họa."),
+      table([["Nếu chốt ở mức", "Giá P", "Markdown so Advanced", "NET", "Lãi gộp", "Biên gộp"],
+             ["P50 lịch sử", "946,26", "−10,65%", "926,26", "+76,89", "+8,30%"],
+             ["Advanced", "855,16", "0,00%", "835,16", "−14,21", "−1,70%"],
+             ["Ask của Sales", "900,00", "−5,24%", "880,00", "+30,63", "+3,48%"],
+             ["Bid của khách", "850,00", "+0,60%", "830,00", "−19,37", "−2,33%"],
+             ["Phản giá đủ 10%", "963,75", "−12,70%", "943,75", "+94,38", "+10,00%"]],
+            [0.23, 0.13, 0.19, 0.14, 0.15, 0.16]),
+      caption("Đơn vị tiền là USD/chuyến. Lãi gộp = N − C(w). Biên gộp = 100 × (N − C(w))/N khi N dương. Bảng có thể tái hiện bằng cách lần lượt nhập các mức giá vào ô ask mô phỏng."),
+      P("Ask 900 thấp hơn P50 4,89% nhưng cao hơn Advanced 5,24%. Nếu nhận bid 850, chênh lệch đàm phán 50 USD làm NET và lãi cùng giảm 50 USD do tải, khấu trừ và chi phí giữ nguyên. Bid nằm trong dải dự báo giá đăng mà chuyến vẫn lỗ 19,37 USD.", "box"),
+      P("Ba cách xử lý bid 850 USD", "h2"),
+      P("Giữ tải và chi phí. Giá hòa vốn là D + C = 869,37 USD. Muốn biên m = 10%, phản giá tối thiểu D + C/(1 − m) = 963,75 USD sau khi làm tròn lên cent. Giá này cao hơn ask ban đầu 63,75 USD. Khả năng khách chấp nhận còn phụ thuộc đàm phán."),
+      P("Giữ bid và tải. Ngân sách chi phí là (1 − m)N = 747 USD. Cần thương lượng giảm chi phí ít nhất 102,37 USD để giữ biên 10%."),
+      P("Giữ bid và đơn giá chi phí. Với cùng giá trọn chuyến và xe đủ tải, tải tối đa là phần nguyên của 1.000 × (747 − 550)/15, tức 13.133 lb. Nếu khách yêu cầu đủ 19.958 lb thì cần thỏa thuận lại giá, chi phí hoặc phương án vận chuyển."),
+      P("Phạm vi giải quyết", "h2"),
+      P("Bàn Sales dự báo giá đăng, tính markdown, NET, biên và tải có lãi theo kịch bản. Bảng ngày hoặc tuần chỉ cộng các chuyến Sales đã ghi trong phiên. Biên kỳ bằng tổng lãi chia tổng NET khi tổng NET dương. Khi một mã chuyến được ghi lại, bảng dùng kịch bản mới nhất."),
+      P("Hiện Sales thử bid bằng cách nhập vào ô ask mô phỏng. Để xác định lãi thực hiện, cần ghi giá chốt, khấu trừ và chi phí thực tế. Dự báo bid/ask 1–30 ngày ở V2 chờ nhật ký từng lần báo giá có thời điểm, bên đưa giá, điều kiện tải, kết quả thắng/thua và giá chốt."),
+      P("Quality của giá Sales", "h2"),
+      P("Lệnh predict.py nhận snapshot JSON qua --sales-market. Với mỗi chuyến, predict_quotes lấy trung vị USD/chuyến qua gate trên cùng tuyến có hướng và loại xe "
+        "làm P50. Thiếu nhóm thì chuyển duyệt. Giá bán thuần p do Sales cung cấp. Thiếu giá thì để trống giá chào và Quality. "
+        "Khi thiếu báo cáo, trạng thái REVIEW ghi lý do và Quality để trống."),
+      P("Với sự kiện cùng nhóm, mỗi kết quả đã về có trọng số w = 2^(−tuổi/H). Từ prior Beta(1,1), "
+        "q = (1 + Σw·z)/(2 + Σw), với z bằng 1 khi sự kiện xảy ra. H là số ngày bán rã. "
+        "Hệ thống loại sự kiện hiện tại và kết quả biết sau thời điểm báo giá. Báo cáo hết hạn cần duyệt lại."),
+      P("Chi phí thường và chi phí khi có sự kiện được biểu diễn bằng các cặp (USD, xác suất). "
+        "Với biên tối thiểu m, Quality = 100 × [(1−q) F₀((1−m)p) + q F₁((1−m)p)]. "
+        "Giá sàn là phân vị 95% của chi phí hỗn hợp chia (1−m), làm tròn lên cent. K sàn = giá sàn / P50."),
+      P("Ví dụ sales_market.json có một case âm cách 30 ngày, H = 30. Trọng số 0,5 cho q = 40%. "
+        "Ở giá 1.000 USD, margin 10%, chi phí 900 hoặc 1.050 USD, Quality = 60%. "
+        "Giá sàn 1.166,67 USD. Sales có thể giữ giá và thương lượng lại chi phí, tăng giá hoặc xin duyệt.", "box"),
+      P("MARGIN_PASS yêu cầu Q ≥ 95% và cả giá nền lẫn giá chào qua envelope. Quyết định xuất hiện trong bảng CSV. "
+        "Dữ liệu lịch sử hiện chỉ có giá đăng. Xác suất đạt margin và ảnh hưởng đến tỷ lệ thắng đơn cần kiểm định khi có chi phí và kết quả chốt thực tế."),
+      P("Với chi phí tải dương, dashboard làm tròn chi phí lên cent, ngân sách xuống cent và giới hạn tải tối đa ở sức chở xe. Với chi phí tải bằng 0, có thể nhận tới sức chở nếu ngân sách đủ trả chi phí cố định. Khi biên yêu cầu bằng 0, phương án có lãi phải còn ít nhất một cent."),
       P("5.1 Dải dự báo conformal theo nhóm tin cậy", "h2"), eq("conformal"),
       P("Đảm bảo độ phủ ≥ 1 − a chỉ đúng khi dữ liệu kiểm tra đổi chỗ được với dữ liệu hiệu chuẩn; dưới drift thời gian, độ phủ phải được đo lại. "
         "Hiệu chuẩn và kiểm tra rời nhau về mã chuyến, ngày và thành phố."),
-      table([["Nhóm", "Nửa độ rộng 90%", "Độ phủ đo được", "n hiệu chuẩn / kiểm tra", "Duyệt tự động?"],
+      table([["Nhóm", "Nửa độ rộng 90%", "Độ phủ đo được", "n hiệu chuẩn / kiểm tra", "Đủ 200 nhãn kiểm tra?"],
              ["Chuẩn", f"±{std_tier['half_width_pct']:.2f}%", f"{100*std_tier['test_coverage']:.1f}%", f"{std_tier['n_cal']:,} / {std_tier['n_test']:,}", "Có"],
              ["Thành phố mới", f"±{uns_tier['half_width_pct']:.2f}%", f"{100*uns_tier['test_coverage']:.1f}%", f"{uns_tier['n_cal']} / {uns_tier['n_test']}", "Có"],
              ["Thiếu feature", f"±{mis_tier['half_width_pct']:.2f}%", f"{100*mis_tier['test_coverage']:.1f}%", f"{mis_tier['n_cal']} / {mis_tier['n_test']}", "Chưa: dưới 200 nhãn kiểm tra"]],
             [0.2, 0.17, 0.17, 0.23, 0.23]),
       P("5.2 Chọn mức giá chào theo chi phí bất đối xứng", "h2"), eq("newsvendor"),
-      P("c<sub>u</sub> là chi phí khi chào thấp hơn thị trường, c<sub>o</sub> khi chào cao hơn. Chi phí bằng nhau cho trung vị (P50)."),
+      P("c<sub>u</sub> là chi phí khi chào thấp hơn thị trường, c<sub>o</sub> khi chào cao hơn. Chi phí bằng nhau cho trung vị của phân phối dự báo có điều kiện. P50 hiển thị trên bàn Sales được tính riêng từ giá đăng lịch sử của tuyến và loại xe."),
       table([["Phân vị", "Hệ số nhân", "Tăng giá", "Thị trường cao hơn giá chào", "Hụt TB / thừa TB (USD)"]]
             + [[f"P{int(r['quantile']*100)}", f"{r['multiplier']:.4f}", f"{r['uplift_pct']:+.2f}%", f"{r['market_exceeds_quote_pct']:.1f}%",
                 f"{r['mean_shortfall_usd']:.2f} / {r['mean_overage_usd']:.2f}"] for r in pol],
@@ -541,6 +606,7 @@ s += [KeepTogether([P("Phụ lục. Tái lập và nguồn số liệu", "h1"),
       P("Nguồn: <font name='DV-M'>reports/validation_metrics.json</font> (mọi số của model), <font name='DV-M'>data/*.csv</font> (phân tích dữ liệu), "
         "<font name='DV-M'>reports/compare_baseline_vs_main_evidence/</font> (so với hybrid f913a36, kiểm tra phục vụ), "
         "<font name='DV-M'>reports/critique_f913a36_evidence/a05_out.txt</font> (proxy nhiễu). Thời gian fit là của một lần chạy trên máy thử nghiệm."),
+      P("Đối chiếu mục 5 với báo cáo validation_pricing_decisions.csv (giá của TE-000001), sales_reference.js (đường theo ngày), review_v2_evidence/v01_out.txt (so sánh ngoài mẫu) và sales_economics.js (công thức đàm phán). Các tệp này nằm trong thư mục reports.", "small"),
       P("Tài liệu tham khảo: Hyndman & Athanasopoulos, <i>Forecasting: Principles and Practice</i> (đánh giá ngoài mẫu); Hoerl & Kennard (1970) Ridge regression; "
         "Duchon (1977), Wahba (1990) thin-plate splines; Efron & Morris (1975) Empirical Bayes; Fuller (1987) <i>Measurement Error Models</i>; "
         "Künsch (1989) block bootstrap; Diebold & Mariano (1995), Harvey–Leybourne–Newbold (1997); Vovk et al. (2005), Angelopoulos & Bates (2023) conformal prediction; "

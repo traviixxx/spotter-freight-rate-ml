@@ -1,0 +1,27 @@
+/Users/trav/Downloads/spotterai/.venv/lib/python3.13/site-packages/joblib/externals/loky/backend/context.py:134: UserWarning: Could not find the number of physical cores for the following reason:
+invalid literal for int() with base 10: ''
+Returning the number of logical cores instead. You can silence this warning by setting LOKY_MAX_CPU_COUNT to the number of cores you want to use.
+  warnings.warn(
+  File "/Users/trav/Downloads/spotterai/.venv/lib/python3.13/site-packages/joblib/externals/loky/backend/context.py", line 264, in _count_physical_cores
+    cpu_count_physical = _count_physical_cores_darwin()
+  File "/Users/trav/Downloads/spotterai/.venv/lib/python3.13/site-packages/joblib/externals/loky/backend/context.py", line 420, in _count_physical_cores_darwin
+    return int(cpu_info)
+Loaded 48,000 rows from data/train_test.csv
+1/6 Running 4-Fold Expanding-Window Rolling-Origin CV & Ablations...
+  Ablation Ablation_Add_HGB_Residual   : dMAE=-0.14 [-0.22, -0.05] | dRMSE=-0.17 [-0.29, -0.04]
+  Ablation Ablation_No_Lane_EB         : dMAE=+3.83 [+3.58, +4.11] | dRMSE=+5.48 [+5.08, +5.94]
+  Ablation Ablation_No_EIV_Denoise     : dMAE=+4.69 [+3.88, +5.48] | dRMSE=+5.44 [+4.48, +6.32]
+  Ablation Ablation_With_Smearing      : dMAE=-0.03 [-0.03, -0.02] | dRMSE=-0.03 [-0.03, -0.02]
+  Ablation Ablation_No_Harmonics       : dMAE=+2.29 [+1.90, +2.67] | dRMSE=+3.06 [+2.55, +3.57]
+2/6 Checking Seed Spread (5 seeds on HGB challenger vs 0 variance on Production)...
+3/6 Computing F4 Segment Tables, Horizon Bias & Input-Repair Verification...
+4/6 Running Multi-Set Unseen-City Spatial Holdout (3 sets including geographic edges)...
+  Set1_Geographic_Mix     : Unseen MAPE w/ TPS=1.42% (RMSE=$56.00) vs no-TPS MAPE=2.01%
+  Set2_Convex_Hull_Edges  : Unseen MAPE w/ TPS=1.39% (RMSE=$58.22) vs no-TPS MAPE=2.14%
+  Set3_Midwest_South_Hubs : Unseen MAPE w/ TPS=1.43% (RMSE=$41.71) vs no-TPS MAPE=1.88%
+5/6 Calibrating Tiered Conformal Intervals on Strictly Disjoint Splits...
+6/6 Running Decision Policy, 7-Day Online Recalibration, Monitoring & MI Fallback Audit...
+
+Training final FreightRateModel on 100% of development data...
+Saved validation metrics to reports/validation_metrics.json
+Saved artifact models/freight_rate_model.joblib (sha256=3cc03dcbc92f..., alpha=0.1, lane_k=2.29, clean=47,323/48,000, fit=0.72s, total=60.3s).

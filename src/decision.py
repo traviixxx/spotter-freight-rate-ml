@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -136,6 +137,35 @@ def quantile_policy_table(
     return rows
 
 
+def _envelope_groups(frame: pd.DataFrame) -> pd.Series:
+    return frame["equipment"].astype(str) + "|" + distance_bucket(frame["distance"])
+
+
+@dataclass
+class PriceEnvelope:
+    """Historical RPM limits aligned to the loads in one pricing batch."""
+    limits: pd.DataFrame
+    distance: np.ndarray
+
+    @classmethod
+    def for_loads(cls, history: pd.DataFrame, loads: pd.DataFrame) -> PriceEnvelope:
+        rates = history["posted_rate"].astype(float) / history["distance"].astype(float)
+        limits = rates.groupby(_envelope_groups(history)).agg(["count", "min", "max"])
+        aligned = limits.reindex(_envelope_groups(loads)).set_axis(loads.index)
+        return cls(aligned, loads["distance"].to_numpy(dtype=float))
+
+    def flags(self, prices: np.ndarray, tol: float = 0.10, min_n: int = 30) -> pd.Series:
+        rpm = np.asarray(prices, dtype=float) / self.distance
+        limits = self.limits
+        flags = np.select(
+            [~np.isfinite(rpm), limits["count"].isna(), limits["count"] < min_n,
+             rpm < limits["min"] * (1 - tol), rpm > limits["max"] * (1 + tol)],
+            ["REJECTED", "UNSEEN_GROUP", "SPARSE_COMPARABLE", "BELOW_ENVELOPE", "ABOVE_ENVELOPE"],
+            default="OK",
+        )
+        return pd.Series(flags, index=limits.index, name="envelope_flag")
+
+
 def envelope_guardrail(
     history_clean_df: pd.DataFrame,
     new_df: pd.DataFrame,
@@ -143,37 +173,9 @@ def envelope_guardrail(
     tol: float = 0.10,
     min_n: int = 30,
 ) -> tuple[pd.Series, dict[str, int]]:
-    """Historical RPM envelope guardrail by (equipment, distance_bucket).
-
-    Flags quotes that fall >tol below historical min RPM (likely defect -> human review),
-    >tol above historical max RPM (extrapolation -> review), or belong to sparse groups.
-    """
-    h = history_clean_df.copy()
-    h["_grp"] = h["equipment"].astype(str) + "|" + distance_bucket(h["distance"])
-    h["_rpm"] = h["posted_rate"].to_numpy(dtype=float) / h["distance"].to_numpy(dtype=float)
-    env = h.groupby("_grp")["_rpm"].agg(["count", "min", "max"])
-
-    n_grp = new_df["equipment"].astype(str) + "|" + distance_bucket(new_df["distance"])
-    n_rpm = np.asarray(new_preds, dtype=float) / new_df["distance"].to_numpy(dtype=float)
-
-    flags: list[str] = []
-    for grp, rpm in zip(n_grp, n_rpm):
-        if not np.isfinite(rpm):
-            flags.append("REJECTED")
-        elif grp not in env.index:
-            flags.append("UNSEEN_GROUP")
-        elif int(env.loc[grp, "count"]) < min_n:
-            flags.append("SPARSE_COMPARABLE")
-        elif rpm < float(env.loc[grp, "min"]) * (1.0 - tol):
-            flags.append("BELOW_ENVELOPE")
-        elif rpm > float(env.loc[grp, "max"]) * (1.0 + tol):
-            flags.append("ABOVE_ENVELOPE")
-        else:
-            flags.append("OK")
-
-    ser = pd.Series(flags, index=new_df.index, name="envelope_flag")
-    counts = {str(k): int(v) for k, v in ser.value_counts().items()}
-    return ser, counts
+    """Check one price vector against historical bounds by equipment and distance."""
+    flags = PriceEnvelope.for_loads(history_clean_df, new_df).flags(new_preds, tol, min_n)
+    return flags, flags.value_counts().to_dict()
 
 
 def online_level_recalibration(

@@ -9,6 +9,7 @@ from sklearn.model_selection import KFold
 
 from src.contracts import filter_training_labels
 from src.features import FreightFeatureProcessor
+from src.quote_decisions import sales_decisions
 
 
 def estimate_variance_components(groups: np.ndarray, values: np.ndarray) -> dict[str, float]:
@@ -406,6 +407,11 @@ class FreightRateModel:
         for k, v in factors.items():
             res[k] = v
         return res
+
+    def predict_quotes(self, loads, clean_history, conformal_q_by_tier, market=None):
+        """Return baseline predictions, historical guardrails and conditional margin decisions."""
+        details = self.predict_with_details(loads, strict=True, conformal_q_by_tier=conformal_q_by_tier)
+        return sales_decisions(loads, clean_history, details, market)
 
     def predict(
         self,

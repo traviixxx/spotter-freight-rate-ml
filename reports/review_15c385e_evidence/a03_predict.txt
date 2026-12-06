@@ -1,0 +1,3 @@
+Saved 12,000 predictions -> validation_predictions.csv (mean=$2,414.31, median=$2,090.61, range=$196.83-$7,136.23)
+Envelope guardrail counts: {'OK': 12000}
+Saved 31 December predictions -> data/december_chart_inputs.csv (min=$844.23 on 2025-12-01, max=$884.05 on 2025-12-31)

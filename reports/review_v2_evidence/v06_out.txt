@@ -1,0 +1,20 @@
+inline scripts compiled: 1
+scope: 2025-11-01 → 2025-11-01 · 221 chuyến · kịch bản theo ngày vận chuyển.
+route: Baton Rouge → Mobile · Flatbed · 2025-11-01 · P50  946,26 US$
+proof: n = 5 · Dòng trung vị: TR-038982 · P49–P51: 944,67 US$ – 947,38 US$
+--- ask = P50, example cost profile
+P49 | 944,67 US$ | 944,67 US$ | 245,30 US$ | 25.97% | 30.013
+P50 | 946,26 US$ | 946,26 US$ | 246,89 US$ | 26.09% | 30.108
+P51 | 947,38 US$ | 947,38 US$ | 248,01 US$ | 26.18% | 30.176
+Ask | 946,26 US$ | 946,26 US$ | 246,89 US$ | 26.09% | 30.108
+offer: Lãi 246,89 US$ tại tải yêu cầu, biên 26.09%. Giữ ask này: tối đa 30108 lb có lãi và đạt biên.
+--- ask = 757.01 (P50 -20%)
+Ask | 757,01 US$ | 757,01 US$ | 57,64 US$ | 7.61% | 18.753
+offer: Lãi 57,64 US$ tại tải yêu cầu, biên 7.61%. Giữ tải: phản giá ít nhất 777,08 US$ (tăng 20,07 US$) để có lãi và đạt biên. Giữ ask và tải: cần giảm tổng chi phí ít nhất 18,07 US$. Giữ ask này: tối đa 18753 lb có lãi và đạt biên. | shift=-19.999788641599558
+saved: Đã ghi TE-000001 vào kỳ. · 1 / 221 chuyến trong kỳ đã có kịch bản. Biên kỳ = tổng lãi / tổng NET.
+P49 | 1 | 944,67 US$ | 944,67 US$ | 245,30 US$ | 25.97%
+P50 | 1 | 946,26 US$ | 946,26 US$ | 246,89 US$ | 26.09%
+P51 | 1 | 947,38 US$ | 947,38 US$ | 248,01 US$ | 26.18%
+Ask | 1 | 757,01 US$ | 757,01 US$ | 57,64 US$ | 7.61%
+--- load without a historical group: TE-000010
+proof: Chưa có nhóm lịch sử tương ứng. Có thể nhập ask và chi phí đã biết để tính riêng. · P50 — · rows=0

@@ -1,0 +1,28 @@
+{
+  "same_bytes": {
+    "validation_predictions.csv": true,
+    "data/december_chart_inputs.csv": true,
+    "models/freight_rate_model.joblib": false
+  },
+  "metric_differences": [
+    [
+      "/manifest_artifact_sha256",
+      "373ad89ee5a0d51627f6a2e5dfe4d61076e471e795a4ee7b91ad121152bd6395",
+      "3cc03dcbc92f563ef8b291cf763626872aac5a0613481fbe9dc4ce82fbbf8b8e"
+    ],
+    [
+      "/final_model_meta/final_fit_seconds_this_run",
+      0.736,
+      0.716
+    ]
+  ],
+  "invariants_exit_code": 0,
+  "scorer_exit_code": 0,
+  "alternate_model": {
+    "exit_code": 0,
+    "actual_artifact_sha256": "80614326ccb29d86b6207cda1de7c67331beee75804e465364394bb2f3e96883",
+    "reported_artifact_sha256": "3cc03dcbc92f563ef8b291cf763626872aac5a0613481fbe9dc4ce82fbbf8b8e",
+    "median_price_ratio": 2.0,
+    "hash_matches_loaded_file": false
+  }
+}

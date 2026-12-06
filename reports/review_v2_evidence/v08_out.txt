@@ -1,0 +1,6 @@
+Submission: 12000 matched IDs, all forecasts finite and positive
+Historical references: 10133/12000
+No Sales snapshot: 0 supplied NETs, 0 margin-quality estimates
+Paired backtest: 33698 load/fold rows, 25266 distinct loads
+p50: MAPE 4.50%, within 5% 62.5%
+model: MAPE 1.29%, within 5% 99.6%

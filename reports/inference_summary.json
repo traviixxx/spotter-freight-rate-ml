@@ -1,5 +1,9 @@
 {
   "manifest_sha256": "373ad89ee5a0d51627f6a2e5dfe4d61076e471e795a4ee7b91ad121152bd6395",
+  "sales_snapshot_sha256": null,
+  "margin_decisions": {
+    "REVIEW": 12000
+  },
   "validation_n": 12000,
   "validation_mean_usd": 2414.31,
   "validation_median_usd": 2090.61,

@@ -1,0 +1,14 @@
+cases 20000: UNKNOWN (no resolved case) 5997; mismatches versus exact reference 2
+invariant violations: {'quality(floor)<95': 0, 'quality(floor-0.01)>=95': 11, 'not monotone in price': 0}
+flagged cases at floor - 0.01 (displayed Quality, decision, reason, q, half-life):
+   (95.0, 'REVIEW', 'BELOW_MARGIN_TARGET', 0.5, 1)
+   (95.0, 'REVIEW', 'BELOW_MARGIN_TARGET', 0.5, 1)
+   (95.0, 'REVIEW', 'BELOW_MARGIN_TARGET', 0.5000000000000007, 1)
+   (95.0, 'MARGIN_PASS', 'MARGIN_TARGET_MET', 0.5, 1)
+   (95.0, 'REVIEW', 'BELOW_MARGIN_TARGET', 0.5, 1)
+   (95.0, 'MARGIN_PASS', 'MARGIN_TARGET_MET', 0.5, 1)
+   (95.0, 'REVIEW', 'BELOW_MARGIN_TARGET', 0.5, 1)
+   (95.0, 'REVIEW', 'BELOW_MARGIN_TARGET', 0.5000000000000004, 1)
+   (95.0, 'REVIEW', 'BELOW_MARGIN_TARGET', 0.5, 1)
+   (95.0, 'REVIEW', 'BELOW_MARGIN_TARGET', 0.4999999999999999, 1)
+   (95.0, 'REVIEW', 'BELOW_MARGIN_TARGET', 0.5, 1)

@@ -1,0 +1,30 @@
+const assert = require('node:assert/strict');
+const {markdown} = require('../reports/sales_economics.js');
+assert.equal(markdown(85516, 855.16), 0);
+assert.equal(markdown(0, 855.16), 100);
+assert.equal(markdown(90000, 855.16).toFixed(2), '-5.24');
+assert.equal(markdown(90000, 946.26).toFixed(2), '4.89');
+assert.equal(markdown(90000, null), null);
+assert.equal(markdown(NaN, 855.16), null);
+const {loadEconomics, periodBounds} = require('../reports/sales_negotiation.js');
+const quote = loadEconomics(80000,40000,1500,42000,30000,1000,2000);
+assert.deepEqual([quote.net,quote.profit,quote.breakEven,quote.floor,quote.maxLoad], [78000,-7000,87000,96445,20133]);
+assert.equal(loadEconomics(quote.floor-1,40000,1500,42000,30000,1000,2000).maxLoad,29999);
+assert.ok(loadEconomics(quote.floor,40000,1500,42000,30000,1000,2000).maxLoad>=30000);
+assert.equal(loadEconomics(40000,40000,0,42000,1,0).maxLoad,0);
+assert.equal(loadEconomics(40001,40000,0,42000,1,0).maxLoad,42000);
+assert.equal(loadEconomics(100,0,0,100,1,1000,200).marginPct,null);
+assert.deepEqual(periodBounds('2025-11-01','week'),['2025-10-27','2025-11-02']);
+assert.deepEqual(periodBounds('2025-12-31','week'),['2025-12-29','2026-01-04']);
+
+const {quoteScenarios, summarizePeriod} = require('../reports/sales_economics.js');
+const reference = {p49_usd: 944.67, p50_usd: 946.26, p51_usd: 947.38};
+const terms = {cargo: 'Dry goods', fixed: 40000, rate: 1500, capacity: 42000,
+  requested: 30000, margin: 1000, deduction: 2000};
+const first = quoteScenarios(reference, 80000, terms);
+assert.deepEqual(first.map(line => line.price), [94467, 94626, 94738, 80000]);
+const second = quoteScenarios(null, 100000, {...terms, deduction: 0});
+const totals = summarizePeriod([{lines: second}, {lines: first}]);
+assert.deepEqual(totals.map(line => [line.name, line.count]), [['P49',1],['P50',1],['P51',1],['Ask',2]]);
+assert.equal(totals[3].net, 178000);
+assert.equal(totals[3].marginPct, 100 * 8000 / 178000);

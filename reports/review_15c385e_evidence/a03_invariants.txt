@@ -1,0 +1,7 @@
+test_prices_finite_positive_and_plausible                  PASS
+test_continuous_across_cycle_boundaries                    PASS
+test_malformed_inputs_are_refused                          PASS
+test_batch_fault_isolation                                 PASS
+test_same_row_same_price_regardless_of_batch               PASS
+test_deterministic_repeat_call                             PASS
+test_multiplicative_decomposition_reconstructs_prediction  PASS

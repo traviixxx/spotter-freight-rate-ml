@@ -1,6 +1,8 @@
 # Freight Rate Prediction — Spotter AI ML Engineer Assessment (Refactored v2.0)
 
-Production-grade, 100% single-row idempotent truckload spot freight rate pricing system engineered with strict train/serve contracts, Errors-in-Variables (EIV) macro-index denoising, 2D Thin-Plate Spline spatial generalization, variance-components Empirical Bayes lane shrinkage, disjoint tiered conformal intervals, envelope guardrails, manifest verification, and automated invariant tests.
+Truckload spot freight rate assessment and offline Sales desk engineered with strict train/serve contracts, Errors-in-Variables (EIV) macro-index denoising, 2D Thin-Plate Spline spatial generalization, variance-components Empirical Bayes lane shrinkage, disjoint tiered conformal intervals, envelope guardrails, manifest verification, and automated invariant tests.
+
+[Đánh giá bản v2 so với yêu cầu ban đầu](reports/V2.md)
 
 ## Repository Structure
 
@@ -32,7 +34,7 @@ Production-grade, 100% single-row idempotent truckload spot freight rate pricing
 │   ├── Spotter_AI_Freight_Rate_Report.pdf  # Submission PDF report (includes candidate_december.png)
 │   ├── Spotter_AI_Freight_Rate_Report.docx # Submission DOCX report
 │   ├── Spotter_AI_Refactored_Report_VI.md  # Detailed Vietnamese technical report
-│   ├── Spotter_AI_Model_Explained_VI.pdf   # Model formulas, statistics, data analysis, limits & tech debt (Vietnamese)
+│   ├── AI_Model_Explained_VI.pdf   # Model formulas, statistics, data analysis, limits & tech debt (Vietnamese)
 │   ├── model_explainer/                    # Script + figures that build the PDF above from reports/*.json and data/
 │   ├── validation_metrics.json             # Single source of truth for all reported numbers
 │   ├── inference_summary.json              # Validation & December prediction diagnostics
@@ -96,3 +98,19 @@ python -m src.generate_pricing_dashboard
    - **Parsimonious & Deterministic:** Standardized inner-tuned Log-Ridge + 2D Thin-Plate Splines (`1.39%–1.43%` MAPE across 3 disjoint 8-city holdouts including convex-hull edges) + data-estimated ANOVA variance-components Lane EB (`k = 2.29`, out-of-sample calibration slope `1.022`). Adding Stage-2 HGB only changed 4-fold MAE by `$0.14` (`0.006%`) while adding seed variance and losing exact multiplicative price explainability, so it was pruned.
 3. **Decision & MLOps Layer (`src/decision.py`, `src/manifest_utils.py`, `tests/test_invariants.py`):**
    - Strictly disjoint 90% tiered conformal bands (`standard`, `missing_feature`, `unseen_city`), newsvendor quote policy multipliers (`P50–P90`), 7-day rolling level recalibration (`lag = 1, 3, 7`), NIST two-sided CUSUM + `shift_sensitivity`, SHA-256/horizon manifest verification, and 7/7 passing invariant tests.
+
+## Quyết định giá theo chi phí thị trường
+
+Chạy `python predict.py --sales-market examples/sales_market.json` để tính quyết định cho từng chuyến trong `reports/validation_pricing_decisions.csv`. File ví dụ chứa giả định minh họa. Khi bỏ tùy chọn này, mọi chuyến chuyển `REVIEW`. Mã lý do là `NO_MARKET_REPORT` nếu có nhóm lịch sử hoặc `NO_HISTORICAL_REFERENCE` nếu thiếu nhóm. Submission giá đăng dùng cột `predicted_rate`.
+
+Mỗi load_id có một báo cáo kèm thời điểm có tin, thời điểm đánh giá, hạn hiệu lực, nguồn và nhóm sự kiện. Dùng timestamp ISO có múi giờ. Nhóm phải mô tả cùng nguồn, thị trường, loại xe, sự kiện và horizon. Trong `outcomes`, mỗi sự kiện đã kết thúc có một kết quả boolean và thời điểm xác nhận. Để trống kết quả khi chưa xác minh. Cập nhật snapshot rồi chạy lại để tính q tại thời điểm mới. Hai danh sách chi phí là các cặp [tổng chi phí USD, xác suất] có tổng xác suất bằng 1 cho từng kịch bản.
+
+`p50_usd` là trung vị posted_rate (USD/chuyến) sau gate của các chuyến cùng điểm đi, điểm đến và loại xe từ 01/01 đến 31/10/2025. Thiếu nhóm cho kết quả trống và REVIEW. predicted_rate là dự báo ML riêng. `quote_usd` là giá bán thuần. `floor_usd` là giá sàn đã làm tròn lên cent để đạt margin yêu cầu với xác suất ít nhất 95% theo giả định. `floor_multiplier` lấy giá sàn chia P50. `MARGIN_PASS` xác nhận điều kiện margin và envelope. Sales chịu trách nhiệm quyết định thương mại. Quality trống đi cùng mã lý do khi thiếu căn cứ. Xem [tài liệu Model](reports/AI_Model_Explained_VI.pdf) và [animation quyết định](reports/loom_animations/pipeline_flow_dashmotion.html).
+
+Mở `reports/Spotter_AI_Pricing_Dashboard.html` để đổi giá ask theo hai chiều và nhập chi phí cố định F, chi phí v trên 1.000 lb, tải giới hạn L, margin m theo loại hàng. Với giá ask A, giảm trừ D và tải w, NET = A − D, lãi = NET − F − vw/1000. Trường quote_usd trong snapshot CLI nhận giá đã quy đổi sang NET. Bảng tính tải lớn nhất còn đạt margin (lb nguyên), giá phản hồi tối thiểu và khoản chi phí cần thương lượng. Chi phí tính lên cent, ngân sách tính xuống cent. Đây là kịch bản chi phí xác định do Sales nhập. Chính sách xác suất Quality dùng phân phối chi phí trong snapshot CLI. Tạo lại dữ liệu trang bằng `python -m src.generate_sales_reference`. Nhấn “Replay kỹ thuật” để xem benchmark theo dữ liệu có sẵn trước ngày từng chuyến.
+
+Đường Advanced biểu diễn giá đăng dự báo cho cùng một chuyến ở từng ngày từ 01/11 đến 31/12/2025. Chỉ thay ngày phục vụ, giữ các đầu vào còn lại của chuyến. Model ước lượng chỉ số thị trường theo ngày nếu chuyến thiếu chỉ số này. Khoảng dự báo mục tiêu 90% áp dụng cho từng ngày theo nhóm của chuyến. Mốc Advanced dùng cho markdown là điểm đúng ngày vận chuyển. Markdown (%) = 100 × (1 − ask / Advanced). P50 cố định và các giá đăng quan sát cùng tuyến, cùng loại xe nằm trong chế độ xem cả năm.
+
+Khi mở chuyến mới, ô ask để trống. Model ước lượng giá đăng của chuyến. Sales có thể thử mức đó làm ask hoặc nhập giá riêng. Các biên ở P49/P50/P51 giả định bán đúng mức giá tương ứng và chịu chi phí đã nhập. Khi thiếu giá bán thuần, luồng xuất quyết định để trống `quote_usd` và Quality.
+
+Sales chọn ngày phục vụ hoặc tuần (thứ Hai–Chủ nhật) và so P49, P50, P51 lịch sử với ask. Mỗi lần ghi một chuyến, bảng kỳ cộng NET và lợi nhuận theo từng phương án. Biên kỳ bằng tổng lãi chia tổng NET dương. Kịch bản được giữ trong phiên mở trang. V2 dự báo bid/ask 30 ngày đang chờ dữ liệu quan sát hai chiều.

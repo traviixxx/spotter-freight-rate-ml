@@ -128,6 +128,18 @@
     .calendar [data-grade="high"] { background:#cbece2; color:#134c42; }
     .calendar [data-grade="empty"] { background:#eef1f1; color:#4b5959; }
     .history [role="alert"]:empty { display:none; }
+  #sales-desk {margin:24px 0} #sales-desk label input {display:block;width:100%;padding:7px}
+    .mitigation {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+    .mitigation>div {border-left:3px solid #a7b5ba;padding:12px;background:#f5f8f9}
+    #sales-desk[data-direction="up"] .mitigation>div:last-child,#sales-desk[data-direction="down"] .mitigation>div:first-child {border-color:#146b60;background:#dfefe8}
+    #historic-replay>summary {cursor:pointer;padding:15px}
+    .adv-chart {margin:16px 0;padding-block:12px;border-block:1px solid var(--line)}
+    .adv-chart svg {display:block;width:100%;height:235px}
+    .adv-chart select {width:auto}
+    .adv-chart figcaption,.adv-chart details {margin-block:8px}
+    .adv-chart summary {cursor:pointer}
+    .adv-chart details>div {max-height:260px;overflow:auto}
+    .adv-chart th {position:sticky;top:0;background:var(--paper)}
   </style>
 </head>
 <body>
@@ -135,11 +147,65 @@
     <div class="wrap">
       <span class="brand">Spotter AI</span>
       <nav aria-label="Các phần dashboard">
-        <a href="#quote">Báo giá</a><a href="#monitor">Chất lượng mô hình</a><a href="#pipeline">ML Pipeline</a><a href="#trace">Truy vết</a>
+        <a href="#sales-desk">Báo giá</a><a href="#quote">Replay</a><a href="#monitor">Chất lượng mô hình</a><a href="#pipeline">ML Pipeline</a><a href="#trace">Truy vết</a>
       </nav>
     </div>
   </header>
   <main class="wrap">
+    <section id="sales-desk" class="card">
+      <h1>Giá NET và tải trọng có lãi</h1>
+      <div class="filters"><label>Kỳ xem<select id="sales-period"><option value="day">Ngày</option><option value="week">Tuần (thứ Hai–Chủ nhật)</option></select></label>
+      <label>Ngày trong kỳ<input type="date" id="sales-date" value="2025-11-01" min="2025-11-01" max="2025-12-31"></label></div>
+      <p id="sales-scope"></p>
+      <label for="sales-load">Mã chuyến tháng 11–12</label>
+      <input id="sales-load" list="sales-loads" value="TE-000001"><datalist id="sales-loads"></datalist>
+      <p id="sales-route"></p><strong id="sales-forecast" class="price"></strong>
+      <p><button type="button" id="sales-use-forecast" disabled>Thử ask bằng giá dự báo</button></p>
+      <strong id="sales-base"></strong><p id="sales-proof"></p>
+      <p>P49, P50 và P51 là các phân vị giá đăng của cùng chiều tuyến và loại xe trong tháng 1–10/2025. Dải này chỉ mô tả các mức sát trung vị lịch sử.</p>
+      <figure class="adv-chart">
+        <h2>Đường giá Advanced và P50</h2>
+        <label>Khoảng hiển thị <select id="sales-zoom"><option value="forecast">Tháng 11–12</option><option value="all">Cả năm 2025</option></select></label>
+        <svg id="sales-chart" role="img" aria-label="Đường giá đăng dự báo theo ngày và P50 cố định, USD mỗi chuyến" aria-describedby="sales-chart-key sales-comparison"></svg>
+        <figcaption id="sales-chart-key">Nét liền là Advanced, vùng tô là khoảng dự báo mục tiêu 90% cho từng ngày, nét đứt là P50. Chấm tròn là giá đăng đã quan sát khi xem cả năm. Hình thoi đánh dấu ngày vận chuyển.</figcaption>
+        <p class="subtle">Mỗi điểm Advanced tính lại cho cùng chuyến khi chỉ đổi ngày. Chỉ số thị trường giữ theo chuyến nếu có, hoặc do model ước lượng theo ngày nếu thiếu. Dữ liệu giá đăng quan sát kết thúc ngày 31/10/2025.</p>
+        <p id="sales-comparison"></p>
+        <p class="subtle">Sai số phần trăm tuyệt đối trung bình trên 33.698 lượt kiểm định lịch sử có đủ hai mốc là 1,29% cho model và 4,50% cho P50. Đây là kết quả gộp theo chuyến và kỳ kiểm định.</p>
+        <details><summary>Số liệu trên biểu đồ</summary><div><table><thead><tr><th>Ngày</th><th>Loại giá</th><th>USD/chuyến</th></tr></thead><tbody id="sales-chart-rows"></tbody></table></div></details>
+      </figure>
+      <div class="filters">
+        <label>Ask mô phỏng trước khấu trừ (USD/chuyến)<input id="sales-ask" type="number" min="0" step="0.01"></label>
+        <label>Markdown so với Advanced (%)<input id="sales-shift" type="range" min="-50" max="100" step="0.1" value="0"><output id="sales-delta"></output></label>
+        <label>Loại hàng<input id="sales-cargo" placeholder="Nhập theo đơn hàng" list="sales-kinds"><datalist id="sales-kinds"></datalist></label>
+        <label>Khấu trừ doanh thu (USD/chuyến)<input id="sales-deduction" type="number" min="0" step=".01" placeholder="Nhập 0 nếu không có"></label>
+        <label>Chi phí cố định (USD/chuyến)<input id="sales-fixed" type="number" min="0" step=".01"></label>
+        <label>Chi phí tải (USD/1.000 lb)<input id="sales-rate" type="number" min="0" step=".01"></label>
+        <label>Giới hạn tải thực tế (lb)<input id="sales-cap" type="number" min="1" step="1"></label>
+        <label>Tải muốn bán (lb)<input id="sales-loadweight" type="number" min="1" step="1"></label>
+        <label>Biên tối thiểu (%)<input id="sales-margin" type="number" min="0" max="99.99" step=".01"></label>
+      </div>
+      <p id="sales-markdown-history" class="subtle"></p>
+      <p>NET bán = giá chào − chiết khấu, phí hoặc khoản giảm trừ do Sales nhập. Biên = (NET bán − tổng chi phí) / NET bán. Nhập chi phí và tải cho từng loại hàng. Các bộ giả định được giữ theo loại hàng của chuyến trong phiên đang mở.</p>
+      <button type="button" id="sales-example">Thử kịch bản hàng khô minh họa</button>
+      <h2>Ảnh hưởng khi đổi ask</h2><a href="loom_animations/sales_negotiation_dashmotion.html">Mở lược đồ đàm phán hai chiều</a>
+      <div class="mitigation" aria-label="Lược đồ dòng tiền và tải trọng">
+        <div><strong>Giảm ask ↓</strong><p>Ngân sách chi phí giảm → giảm tải cam kết hoặc đàm phán giảm giá mua.</p></div>
+        <div><strong>Tăng ask ↑</strong><p>Ngân sách chi phí tăng → có thể nhận thêm tải đến giới hạn xe, hoặc giữ tải để tăng margin.</p></div>
+      </div>
+      <p id="sales-offer" aria-live="polite"></p>
+      <div style="overflow-x:auto"><table><caption id="sales-caption">So sánh các mức ask</caption>
+      <thead><tr><th>Mức giá</th><th>Giá chào</th><th>NET bán</th><th>Lãi ở tải yêu cầu</th><th>Biên (%)</th><th>Tải tối đa đủ biên (lb)</th></tr></thead>
+      <tbody id="sales-rows"></tbody></table></div>
+      <button type="button" id="sales-save" disabled>Ghi kịch bản chuyến vào kỳ</button>
+      <span id="sales-saved" role="status"></span>
+      <h2>Giá NET của kỳ</h2>
+      <p id="sales-coverage"></p>
+      <div style="overflow-x:auto"><table><caption>Các chuyến Sales đã ghi trong phiên · mỗi mã chuyến lấy kịch bản gần nhất</caption>
+      <thead><tr><th>Mức giá</th><th>Số chuyến</th><th>Tổng NET</th><th>NET bình quân/chuyến</th><th>Tổng lãi</th><th>Biên trên tổng NET</th></tr></thead><tbody id="sales-period-rows"></tbody></table></div>
+      <p>V2 · Dự báo bid/ask 30 ngày đang chờ lịch sử báo giá hai chiều có thời điểm, tuyến, loại hàng, tải và kết quả chốt.</p>
+    </section>
+    <details id="historic-replay"><summary>Replay kỹ thuật tháng 9–10 · mốc mô phỏng tính trước kỳ chấm</summary>
+
     <div class="section-head">
       <div><h1>Đánh giá giá cước</h1><p class="subtle">So giá đề xuất với giá đã đăng trên cùng tuyến và giám sát sai số theo thời gian.</p></div>
       <span class="pill">Replay lịch sử · 2025</span>
@@ -207,6 +273,7 @@
         <dl class="rules" aria-label="Quy tắc báo giá đang áp dụng">
           <div><dt><code>filter.condition</code></dt><dd id="condition"></dd></div>
           <div><dt><code>reference.condition</code></dt><dd id="reference-condition"></dd></div>
+          <div><dt>Quality biên lợi nhuận</dt><dd>Chưa xác định · replay thiếu chi phí</dd></div>
           <div><dt>Luồng Sales</dt><dd id="action"></dd></div>
         </dl>
       </section>
@@ -304,7 +371,12 @@
       </div>
     </section>
     <footer class="subtle"><a href="Spotter_AI_V1_Review.md">Phương pháp, giả định và kế hoạch retrain</a></footer>
+    </details>
   </main>
+  <script src="sales_reference.js"></script>
+  <script src="sales_economics.js"></script>
+  <script src="sales_price_chart.js"></script>
+  <script src="sales_negotiation.js"></script>
   <script src="pricing_dashboard_data.js"></script>
   <script>
     "use strict";
@@ -514,7 +586,7 @@
 
     function renderPrice(valid = true) {
       const [low, , high] = quote.band;
-      let policy = ["balanced", "Trong dải P49–P51", "Cho phép báo giá", "ok"];
+      let policy = ["balanced", "Trong dải P49–P51", "Cần dữ liệu chi phí để duyệt margin", "ok"];
       if (!valid || currentPrice <= 0) policy = ["invalid_price", "Giá chưa hợp lệ", "Chặn báo giá", "fail"];
       else if (currentPrice < low) policy = ["below_p49", "Dưới P49", "Duyệt giảm giá", "warn"];
       else if (currentPrice > high) policy = ["above_p51", "Trên P51", "Duyệt giá cao", "warn"];

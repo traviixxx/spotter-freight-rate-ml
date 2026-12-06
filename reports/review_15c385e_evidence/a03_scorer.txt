@@ -1,0 +1,7 @@
+Validated 12,000 final predictions.
+Validated 31 fixed December predictions.
+Created chart: scorer_results/candidate_december.png
+Final validation metrics are calculated by Spotter after submission.
+/Users/trav/.matplotlib is not a writable directory
+Matplotlib created a temporary cache directory at /var/folders/ns/9flx756n3ybc38l6hqqspj2m0000gn/T/matplotlib-k3x3bl4v because there was an issue with the default path (/Users/trav/.matplotlib); it is highly recommended to set the MPLCONFIGDIR environment variable to a writable directory, in particular to speed up the import of Matplotlib and to better support multiprocessing.
+Matplotlib is building the font cache; this may take a moment.
