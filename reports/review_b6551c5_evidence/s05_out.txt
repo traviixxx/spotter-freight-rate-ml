@@ -1,0 +1,22 @@
+=== S05: POST-FIX VERIFICATION SUITE ===
+  [SHA-256 parity] validation_predictions.csv                 identical=True (1243d49d9b14f4a7...)
+  [SHA-256 parity] data/december_chart_inputs.csv             identical=True (dd48920db9e7ec0c...)
+  [SHA-256 parity] models/freight_rate_model.joblib           identical=True (373ad89ee5a0d516...)
+  [SHA-256 parity] models/freight_rate_model.manifest.json    identical=True (cec7cc47114aff66...)
+
+  [D1 fix] Missing-P50 loads evaluated: 1867/1867
+  [D1 fix] Decision counts across ALL 12,000 loads (in-band profitable quotes): {'MARGIN_PASS': 12000}
+  [D2 fix] TE-000001 quote=$629.64 (model=$855.16): decision=REVIEW, reason=OUTSIDE_MODEL_BAND, band_flag=BELOW_MODEL_BAND
+  [D2 fix] TE-000001 quote=$700.00 (model=$855.16): decision=REVIEW, reason=OUTSIDE_MODEL_BAND, band_flag=BELOW_MODEL_BAND
+  [D2 fix] Ancient 1yr outcome -> reason=NO_RESOLVED_CASES, q=None
+  [M1 fix] predict_with_details(date=2025-10-31): status=REJECTED, reasons=INPUT_DATE_BEFORE_HORIZON
+  [M1 fix] predict_with_details(date=2015-01-01): status=REJECTED, reasons=INPUT_DATE_BEFORE_HORIZON
+  [M1 fix] predict_with_details(date=2026-01-01): status=REJECTED, reasons=INPUT_DATE_BEYOND_HORIZON
+  [M1 fix] predict_quotes 3-row batch w/ 1 history-dated row: reasons=['NO_MARKET_REPORT', 'NO_MARKET_REPORT', 'INPUT_CONTRACT_REJECTED']
+  [M2 fix] 4 adversarial rows: replay_accepted=0/4, serving_valid=0/4
+[G1/JS test] PASS tests/test_sales_net.cjs
+[G1/JS test] PASS tests/test_sales_chart.cjs
+  [G1/G2 smoke] compiled: 1 inline dashboard script(s), sales_price_chart.js, 3 mitigation script(s); mitigation embeds sales_economics.js verbatim: true
+  [M3 fix] V2.md & README.md synchronized with 14 unit tests, 9 invariant tests, and 2 JS suites.
+
+ALL POST-FIX VERIFICATIONS PASSED.

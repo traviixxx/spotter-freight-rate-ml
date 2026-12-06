@@ -57,6 +57,8 @@ MALFORMED = {
     "delivery": None,           # missing destination with valid coordinates
 }
 BEYOND_HORIZON_DATE = "2027-01-01"
+BEFORE_HORIZON_DATE = "2025-10-31"
+ANCIENT_DATE = "2015-01-01"
 LAST_VALIDATED_DATE = "2025-12-31"
 
 
@@ -120,17 +122,41 @@ def test_malformed_inputs_are_refused() -> None:
 
 
 def test_dates_beyond_validated_horizon_are_refused() -> None:
-    """A direct model call must refuse dates the manifest horizon does not cover."""
+    """A direct model call must refuse dates outside (cutoff, valid_until]."""
     row = sample_rows().iloc[[0]]
     assert _refused(row.assign(**{DATE_COL: BEYOND_HORIZON_DATE}))
-    rows = pd.concat([row.assign(**{DATE_COL: LAST_VALIDATED_DATE}),
-                      row.assign(**{DATE_COL: BEYOND_HORIZON_DATE})], ignore_index=True)
+    assert _refused(row.assign(**{DATE_COL: BEFORE_HORIZON_DATE}))
+    assert _refused(row.assign(**{DATE_COL: ANCIENT_DATE}))
+    rows = pd.concat(
+        [
+            row.assign(**{DATE_COL: LAST_VALIDATED_DATE}),
+            row.assign(**{DATE_COL: BEYOND_HORIZON_DATE}),
+            row.assign(**{DATE_COL: BEFORE_HORIZON_DATE}),
+        ],
+        ignore_index=True,
+    )
     det = _get_model().predict_with_details(rows, strict=False)
     assert det.loc[0, "status"] != "REJECTED" and np.isfinite(det.loc[0, "predicted_rate"])
     assert det.loc[1, "status"] == "REJECTED" and np.isnan(det.loc[1, "predicted_rate"])
     assert "INPUT_DATE_BEYOND_HORIZON" in det.loc[1, "reject_reasons"]
+    assert det.loc[2, "status"] == "REJECTED" and np.isnan(det.loc[2, "predicted_rate"])
+    assert "INPUT_DATE_BEFORE_HORIZON" in det.loc[2, "reject_reasons"]
     research = predict(row.assign(**{DATE_COL: BEYOND_HORIZON_DATE}), enforce_horizon=False)
-    assert np.isfinite(research).all()
+    past_research = predict(row.assign(**{DATE_COL: BEFORE_HORIZON_DATE}), enforce_horizon=False)
+    assert np.isfinite(research).all() and np.isfinite(past_research).all()
+
+
+def test_replay_gate_input_parity_with_serving_contract() -> None:
+    """Replay gate must enforce the same physical and coordinate bounds as serving."""
+    from src.data_quality import gate_replay_data
+
+    base = pd.read_csv(REPO_ROOT / "data" / "train_test.csv", nrows=4).copy()
+    base.loc[0, ["pickup_lat", "pickup_lon"]] = [0.0, 0.0]
+    base.loc[1, "distance"] = 6_000.0
+    base.loc[2, "weight"] = 500_000.0
+    base.loc[3, "market_index"] = 10.5
+    accepted, rep = gate_replay_data(base)
+    assert len(accepted) == 0 and rep["inputQuarantined"] == 4
 
 
 def test_batch_fault_isolation() -> None:

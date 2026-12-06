@@ -1,0 +1,66 @@
+=== AUDIT 3A: JS SALES_ECONOMICS SCENARIO & PERIOD SUMMARY AUDIT ===
+{
+  "levels_in_quoteScenarios_seen": [
+    "P49",
+    "P50",
+    "P51",
+    "Ask"
+  ],
+  "levels_in_quoteScenarios_unseen_no_ask": [],
+  "levels_in_quoteScenarios_unseen_with_ask": [
+    "Ask"
+  ],
+  "mixed_period_summary": [
+    {
+      "name": "P49",
+      "count": 1,
+      "net": 94467,
+      "profit": 1967,
+      "averageNet": 94467,
+      "marginPct": 2.082208601945653
+    },
+    {
+      "name": "P50",
+      "count": 1,
+      "net": 94626,
+      "profit": 2126,
+      "averageNet": 94626,
+      "marginPct": 2.2467397966732188
+    },
+    {
+      "name": "P51",
+      "count": 1,
+      "net": 94738,
+      "profit": 2238,
+      "averageNet": 94738,
+      "marginPct": 2.3623044607232577
+    },
+    {
+      "name": "Ask",
+      "count": 2,
+      "net": 410000,
+      "profit": 225000,
+      "averageNet": 205000,
+      "marginPct": 54.8780487804878
+    }
+  ]
+}
+
+=== AUDIT 3B: TRUCKLOAD WEIGHT ELASTICITY IN DATA & MODEL VS LINEAR WEIGHT COST ASSUMPTION ===
+Weight sweep on TE-000001 (Baton Rouge -> Mobile, Flatbed, 319.3 mi) vs Demo JS Cost (fixed=$400 + $15/1000lb):
+  weight= 5,000 lb | model_pred=$ 847.41 ( -7.26% vs 40k) | factor_weight=0.9540 | demo_JS_cost=$ 475.00 (-52.50% vs 40k)
+  weight=10,000 lb | model_pred=$ 849.18 ( -7.06% vs 40k) | factor_weight=0.9560 | demo_JS_cost=$ 550.00 (-45.00% vs 40k)
+  weight=20,000 lb | model_pred=$ 855.21 ( -6.40% vs 40k) | factor_weight=0.9627 | demo_JS_cost=$ 700.00 (-30.00% vs 40k)
+  weight=30,000 lb | model_pred=$ 885.05 ( -3.14% vs 40k) | factor_weight=0.9963 | demo_JS_cost=$ 850.00 (-15.00% vs 40k)
+  weight=40,000 lb | model_pred=$ 913.70 ( +0.00% vs 40k) | factor_weight=1.0286 | demo_JS_cost=$1000.00 ( +0.00% vs 40k)
+  weight=42,000 lb | model_pred=$ 915.80 ( +0.23% vs 40k) | factor_weight=1.0310 | demo_JS_cost=$1030.00 ( +3.00% vs 40k)
+  weight=48,000 lb | model_pred=$ 919.15 ( +0.60% vs 40k) | factor_weight=1.0347 | demo_JS_cost=$1120.00 (+12.00% vs 40k)
+
+Empirical clean train_test.csv (n=47,026 with non-null weight):
+  Weight P10..P90 range: 21,096 lb .. 41,908 lb (median=31,508 lb)
+  R^2(log distance, log posted_rate) = 0.9871
+  R^2(|weight|, log RPM)             = 0.0388
+
+=== AUDIT 3C: ADVANCED 61-DAY CURVE AMPLITUDE (PRESENT MI VS MISSING MI) ===
+  Loads WITH shipment MI (n=11,751): median 61-day max-min span = 4.72% (FROZEN shipment MI across all 61 days)
+  Loads MISSING shipment MI (n=249): median 61-day max-min span = 5.85% (USES daily MarketIndexForecaster across 61 days)

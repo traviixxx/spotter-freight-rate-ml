@@ -54,13 +54,14 @@ def validate_serving_inputs(
     city_lon: dict[str, float] | None = None,
     strict: bool = False,
     valid_until: pd.Timestamp | None = None,
+    valid_after: pd.Timestamp | None = None,
 ) -> InputGateResult:
     """Serving-time input contract (strictly independent of target labels).
 
     Enforces closed categories, positive distance, valid US coordinates,
     plausible weight / market_index ranges, named pickup / delivery, and parseable dates.
-    When `valid_until` is given, rows dated after it are rejected: the model was not
-    validated that far ahead and its trend terms extrapolate.
+    When `valid_after` / `valid_until` are given, rows dated on/before the training cutoff
+    or beyond the validated forward horizon are rejected.
     - Hard violations -> row rejected (raises ValueError if strict=True, else
       marked invalid so bad rows return NaN without crashing a batch).
     - Auto-repaired / degraded fields -> accepted with explicit per-row flags.
@@ -89,6 +90,8 @@ def validate_serving_inputs(
     dt = pd.to_datetime(out["date"], errors="coerce")
     out["_dt"] = dt
     _add(dt.isna().to_numpy(), "INPUT_DATE_INVALID", is_reject=True)
+    if valid_after is not None:
+        _add((dt <= valid_after).to_numpy(), "INPUT_DATE_BEFORE_HORIZON", is_reject=True)
     if valid_until is not None:
         _add((dt > valid_until).to_numpy(), "INPUT_DATE_BEYOND_HORIZON", is_reject=True)
 

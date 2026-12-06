@@ -1,0 +1,54 @@
+=== STUDY 4A: RCA OF F1 (4-MONTH TRAIN) +$4.42 MAE GAP (OPEN QUESTION IN V2.MD) ===
+  F1_4m_JanApr_to_MayJun    : cond_num=    44.2 | VIF={'trend_yr': 421.6, 'cos_1yr': 242.4, 'sin_1yr': 36.6}
+  F2_6m_JanJun_to_JulAug    : cond_num=    17.0 | VIF={'trend_yr': 72.4, 'cos_1yr': 72.4, 'sin_1yr': 1.0}
+  F3_7m_JanJul_to_AugSep    : cond_num=    12.2 | VIF={'trend_yr': 35.2, 'cos_1yr': 31.5, 'sin_1yr': 1.8}
+  F4_8m_JanAug_to_SepOct    : cond_num=     8.7 | VIF={'trend_yr': 18.6, 'cos_1yr': 12.3, 'sin_1yr': 3.5}
+  Full_10m_JanOct           : cond_num=     4.8 | VIF={'trend_yr': 6.2, 'sin_1yr': 4.6, 'cos_1yr': 2.0}
+
+  Exact F1 (Jan-Apr -> May-Jun, n=9,571) Root-Cause Decomposition:
+    f913_Hybrid_Batch (uses peer test mi_daily)           : MAE=$ 33.53 | RMSE=$ 48.93 | bias= -0.68% | level_share=0.49
+    f913_Hybrid_SingleRow (no batch leak)                 : MAE=$ 76.79 | RMSE=$108.62 | bias= +2.94% | level_share=0.93
+    f913_NoHGB_Batch (unstd Ridge alpha=1 + mi_daily)     : MAE=$ 35.80 | RMSE=$ 53.14 | bias= -0.82% | level_share=0.56
+    f913_NoHGB_SingleRow (unstd Ridge alpha=1, idempotent): MAE=$ 72.85 | RMSE=$103.45 | bias= +2.70% | level_share=0.90
+    v2_Prod_SingleRow (StdRidge alpha=0.1, idempotent)    : MAE=$ 37.94 | RMSE=$ 61.18 | bias= -0.85% | level_share=0.54
+    v2_Prod_with_TestBatch_MI (adds peer test mi_daily)   : MAE=$ 36.39 | RMSE=$ 53.83 | bias= -0.93% | level_share=0.62
+    v2_Add_HGB_SingleRow                                  : MAE=$ 37.21 | RMSE=$ 59.90 | bias= -0.77% | level_share=0.50
+    v2_Prod_with_7d_Recal_lag1d (operational fix)         : MAE=$ 32.87 | RMSE=$ 55.43 | bias= -0.21% | level_share=0.15
+
+  Stepwise Decomposition of the $4.41 F1 Gap (v2_Prod_SingleRow -> f913_Hybrid_Batch):
+    v2_Prod_SingleRow                                     : MAE=$ 37.94 | step_reduction=$ +0.00 (  base)
+    f913_NoHGB_SingleRow (unstd calendar L2 shrinkage)    : MAE=$ 72.85 | step_reduction=$-34.91 (-790.2%)
+    f913_Hybrid_SingleRow (+HGB & equip*log_d)            : MAE=$ 76.79 | step_reduction=$ -3.94 (-89.3%)
+    f913_Hybrid_Batch (+test-batch mi_daily leak)         : MAE=$ 33.53 | step_reduction=$+43.27 (979.5%)
+
+=== STUDY 4B: IN-SUPPORT GAP DECOMPOSITION OF MARKET_INDEX ON F4 (SEP-OCT) ===
+  Support check of replacement market_index values against Sep-Oct observed MI:
+    train_median_MI                                   : val=1.1203 | daily_SepOct_range=[0.7667, 1.0686] | outside_daily=100%
+    last_train_day_MI (2025-08-31)                    : val=0.8433 | daily_SepOct_range=[0.7667, 1.0686] | outside_daily=0%
+    trailing_14d_MI (Aug 18-31, point-in-time)        : val=0.9604 | daily_SepOct_range=[0.7667, 1.0686] | outside_daily=0%
+    sep_oct_period_mean_MI (in-support counterfactual): val=0.9257 | daily_SepOct_range=[0.7667, 1.0686] | outside_daily=0%
+
+  F4 Market-Index Information-Set Chain & Gap Decomposition:
+    PointInTime_Calendar_MI   : MAE=$ 63.94 | MAPE=2.76% | bias=-2.51% | level_share=0.93 | step_red=$ +0.00 (  base)
+    PointInTime_Trail14d_MI   : MAE=$ 44.08 | MAPE=1.84% | bias=+0.58% | level_share=0.31 | step_red=$+19.86 ( 56.3%)
+    InSupport_PeriodMean_MI   : MAE=$ 42.84 | MAPE=1.80% | bias=-0.09% | level_share=0.05 | step_red=$ +1.24 (  3.5%)
+    Oracle_ShipmentDay_MI     : MAE=$ 28.70 | MAPE=1.23% | bias=-0.11% | level_share=0.09 | step_red=$+14.14 ( 40.1%)
+
+=== STUDY 4C: 1-30 DAY AHEAD POSTED-RATE FEASIBILITY ACROSS 6 CUTOFFS (>=4M HISTORY) ===
+  30-day bias (%) per cutoff (strictly point-in-time <= cutoff):
+    cutoff=2025-04-30 (train_span=119d): v2_CalMI= +3.71% | v2_Trail14= -1.15% | +PreCutoff7dCal= -1.00%
+    cutoff=2025-05-31 (train_span=150d): v2_CalMI= -1.24% | v2_Trail14= +0.56% | +PreCutoff7dCal= +0.58%
+    cutoff=2025-06-30 (train_span=180d): v2_CalMI= -0.75% | v2_Trail14= +1.55% | +PreCutoff7dCal= +1.50%
+    cutoff=2025-07-31 (train_span=211d): v2_CalMI= +0.05% | v2_Trail14= +2.74% | +PreCutoff7dCal= +0.93%
+    cutoff=2025-08-31 (train_span=242d): v2_CalMI= -1.19% | v2_Trail14= +1.40% | +PreCutoff7dCal= +1.33%
+    cutoff=2025-09-30 (train_span=272d): v2_CalMI= -2.37% | v2_Trail14= -1.80% | +PreCutoff7dCal= -1.86%
+
+  Pooled 6-cutoff MAPE & MAE by horizon bucket (all point-in-time <= cutoff except OracleMI):
+    h= 1- 7d (n=6,605): OracleMI=1.23% ($29.1) | v2_CalMI=1.61% ($38.0) | v2_Trail14=1.89% ($45.1) | +Pre7dCal=1.74% ($41.4) | LaneP50=4.35% ($102.7, cov=89.1%)
+    h= 8-14d (n=6,400): OracleMI=1.23% ($29.3) | v2_CalMI=1.83% ($43.4) | v2_Trail14=2.03% ($48.7) | +Pre7dCal=1.88% ($45.1) | LaneP50=4.45% ($104.9, cov=89.7%)
+    h=15-21d (n=6,556): OracleMI=1.26% ($29.9) | v2_CalMI=2.16% ($50.8) | v2_Trail14=2.15% ($51.6) | +Pre7dCal=1.96% ($47.0) | LaneP50=4.61% ($109.3, cov=89.8%)
+    h=22-30d (n=8,268): OracleMI=1.26% ($30.0) | v2_CalMI=2.71% ($64.3) | v2_Trail14=2.67% ($63.9) | +Pre7dCal=2.44% ($58.3) | LaneP50=4.84% ($115.7, cov=89.9%)
+
+  6-Cutoff 30d Paired Block Bootstrap dMAE (shared day weights across overlapping windows):
+    v2_Trail14 minus v2_CalMI (all 27,829 loads): +3.09 USD [-1.59, +7.44]
+    v2_CalMI minus LaneP50 (24,949 seen loads):   -59.67 USD [-63.13, -56.04]

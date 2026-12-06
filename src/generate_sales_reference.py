@@ -26,7 +26,7 @@ def main():
     if training["cutoff_date"] != END:
         raise ValueError("Review the frozen reference period when changing the training cutoff")
     model = joblib.load(ROOT / manifest["artifact"]["path"])
-    dates = pd.date_range(pd.Timestamp(END) + pd.Timedelta(days=1), training["valid_until"]).strftime("%Y-%m-%d")
+    dates = pd.date_range(pd.Timestamp(END) + pd.DateOffset(days=1), training["valid_until"]).strftime("%Y-%m-%d")
     # Vary only service date. Keep the shipment's own market index when supplied.
     cents = np.column_stack([
         np.rint(model.predict(loads.assign(date=day)) * 100).astype(int) for day in dates

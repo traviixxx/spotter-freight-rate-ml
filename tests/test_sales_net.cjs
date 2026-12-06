@@ -21,10 +21,11 @@ const {quoteScenarios, summarizePeriod} = require('../reports/sales_economics.js
 const reference = {p49_usd: 944.67, p50_usd: 946.26, p51_usd: 947.38};
 const terms = {cargo: 'Dry goods', fixed: 40000, rate: 1500, capacity: 42000,
   requested: 30000, margin: 1000, deduction: 2000};
-const first = quoteScenarios(reference, 80000, terms);
-assert.deepEqual(first.map(line => line.price), [94467, 94626, 94738, 80000]);
-const second = quoteScenarios(null, 100000, {...terms, deduction: 0});
+const first = quoteScenarios(reference, 80000, terms, 855.16);
+assert.deepEqual(first.map(line => line.price), [94467, 94626, 94738, 85516, 80000]);
+const second = quoteScenarios(null, 100000, {...terms, deduction: 0}, 920.00);
 const totals = summarizePeriod([{lines: second}, {lines: first}]);
-assert.deepEqual(totals.map(line => [line.name, line.count]), [['P49',1],['P50',1],['P51',1],['Ask',2]]);
-assert.equal(totals[3].net, 178000);
-assert.equal(totals[3].marginPct, 100 * 8000 / 178000);
+assert.deepEqual(totals.map(line => [line.name, line.count]), [['P49',1],['P50',1],['P51',1],['Advanced',2],['Ask',2]]);
+assert.equal(totals[3].net, 85516 - 2000 + 92000);
+assert.equal(totals[4].net, 178000);
+assert.equal(totals[4].marginPct, 100 * 8000 / 178000);

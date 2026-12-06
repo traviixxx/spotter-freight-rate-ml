@@ -27,7 +27,7 @@ Truckload spot freight rate assessment and offline Sales desk engineered with st
 │   ├── generate_pricing_dashboard.py       # Offline replay data for the pricing dashboard (FreightRateModel)
 │   └── evaluate_tabular_mlp.py             # MLP challenger study (base vs D-1 market index), not used in production
 ├── tests/
-│   └── test_invariants.py                  # 8 automated CI invariant & contract refusal tests
+│   └── test_invariants.py                  # 9 automated CI invariant, horizon & replay-parity tests
 ├── models/
 │   ├── freight_rate_model.joblib           # Serialized deterministic model artifact
 │   ├── freight_rate_model.manifest.json    # SHA-256 hashes, library versions, horizon & conformal quantiles
@@ -60,7 +60,7 @@ Truckload spot freight rate assessment and offline Sales desk engineered with st
 
 ## Setup & Run Instructions
 
-Use Python 3.13 and install the lock file: `predict.py` compares the installed library
+Use Python 3.13 (plus Node.js 18+ or macOS `jsc` for `.cjs` UI tests) and install the lock file: `predict.py` compares the installed library
 versions with the model manifest and refuses to score on a mismatch.
 
 ```bash
@@ -101,7 +101,7 @@ python -m src.generate_pricing_dashboard
    - **Collinearity-free distance basis:** Removing collinear `log(haversine)` eliminates the `-24%` short-coordinate defect on `New York ↔ Allentown` (`12,000 / 12,000` validation quotes pass the historical RPM envelope guardrail).
    - **Parsimonious & Deterministic:** Standardized inner-tuned Log-Ridge + 2D Thin-Plate Splines (`1.39%–1.43%` MAPE across 3 disjoint 8-city holdouts including convex-hull edges) + data-estimated ANOVA variance-components Lane EB (`k = 2.29`, out-of-sample calibration slope `1.022`). Adding Stage-2 HGB only changed 4-fold MAE by `$0.14` (`0.006%`) while adding seed variance and losing exact multiplicative price explainability, so it was pruned.
 3. **Decision & MLOps Layer (`src/decision.py`, `src/manifest_utils.py`, `tests/test_invariants.py`):**
-   - Strictly disjoint 90% tiered conformal bands (`standard`, `missing_feature`, `unseen_city`), newsvendor quote policy multipliers (`P50–P90`), 7-day rolling level recalibration (`lag = 1, 3, 7`), NIST two-sided CUSUM + `shift_sensitivity`, SHA-256/horizon manifest verification, and 7/7 passing invariant tests.
+   - Strictly disjoint 90% tiered conformal bands (`standard`, `missing_feature`, `unseen_city`), newsvendor quote policy multipliers (`P50–P90`), 7-day rolling level recalibration (`lag = 1, 3, 7`), NIST two-sided CUSUM + `shift_sensitivity`, SHA-256/horizon manifest verification, and 9/9 passing invariant tests + 14/14 unit tests + 2 JS suites.
 
 ## Quyết định giá theo chi phí thị trường
 
@@ -109,7 +109,7 @@ Chạy `python predict.py --sales-market examples/sales_market.json` để tính
 
 Mỗi load_id có một báo cáo kèm thời điểm có tin, thời điểm đánh giá, hạn hiệu lực, nguồn và nhóm sự kiện. Dùng timestamp ISO có múi giờ. Nhóm phải mô tả cùng nguồn, thị trường, loại xe, sự kiện và horizon. Trong `outcomes`, mỗi sự kiện đã kết thúc có một kết quả boolean và thời điểm xác nhận. Để trống kết quả khi chưa xác minh. Cập nhật snapshot rồi chạy lại để tính q tại thời điểm mới. Hai danh sách chi phí là các cặp [tổng chi phí USD, xác suất] có tổng xác suất bằng 1 cho từng kịch bản.
 
-Biên tối thiểu (10%), thời gian bán rã của bằng chứng (30 ngày) và ngưỡng Quality (95%) là chính sách của hệ thống, đặt tại `DEFAULT_POLICY` trong `src/market_quality.py`. Báo cáo của Sales không được mang `min_margin`, `half_life_days` hay `target_quality`; nếu có, chuyến đó nhận `INVALID_MARKET_DATA` và chuyển `REVIEW`. Ba giá trị mặc định là giả định minh họa, cần được người có thẩm quyền xác nhận trước khi dùng thật.
+Biên tối thiểu (10%), thời gian bán rã của bằng chứng (30 ngày), ngưỡng Quality (95%) và trọng số bằng chứng tối thiểu (0,10) là chính sách của hệ thống, đặt tại `DEFAULT_POLICY` trong `src/market_quality.py`. Báo cáo của Sales không được mang các trường chính sách này; nếu có, chuyến đó nhận `INVALID_MARKET_DATA` và chuyển `REVIEW`. Các chuyến trên tuyến mới hoặc thành phố mở rộng chưa có `P50` lịch sử vẫn được đánh giá đầy đủ `quote_usd`, `margin_quality_pct` và `floor_usd` (`floor_multiplier` để trống). Mọi báo giá nằm ngoài dải dự báo 90% của model (`OUTSIDE_MODEL_BAND`) hoặc ngoài envelope lịch sử (`ENVELOPE_REVIEW`) đều tự động chuyển `REVIEW`.
 
 `p50_usd` là trung vị posted_rate (USD/chuyến) sau gate của các chuyến cùng điểm đi, điểm đến và loại xe từ 01/01 đến 31/10/2025. Thiếu nhóm cho kết quả trống và REVIEW. predicted_rate là dự báo ML riêng. `quote_usd` là giá bán thuần. `floor_usd` là giá sàn đã làm tròn lên cent để đạt margin yêu cầu với xác suất ít nhất 95% theo giả định. `floor_multiplier` lấy giá sàn chia P50. `MARGIN_PASS` xác nhận điều kiện margin và envelope. Sales chịu trách nhiệm quyết định thương mại. Quality trống đi cùng mã lý do khi thiếu căn cứ. Xem [tài liệu Model](reports/AI_Model_Explained_VI.pdf) và [animation quyết định](reports/loom_animations/pipeline_flow_dashmotion.html).
 

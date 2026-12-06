@@ -28,7 +28,7 @@ if (typeof document !== 'undefined') {
   function renderPeriod() {
     const entries = [...saved].filter(([id]) => choices.has(id)).map(([, entry]) => entry);
     by('coverage').textContent = entries.length + ' / ' + choices.size +
-      ' chuyến trong kỳ đã có kịch bản. Biên kỳ = tổng lãi / tổng NET.';
+      ' chuyến trong kỳ đã có kịch bản. Biên kỳ = tổng lãi / tổng NET (Advanced & Ask phủ đủ mọi chuyến đã ghi; P49–P51 chỉ tính trên chuyến có lịch sử tuyến).';
     const body = by('period-rows');
     body.replaceChildren();
     for (const {name, count, net, averageNet, profit, marginPct} of summarizePeriod(entries)) {
@@ -73,7 +73,7 @@ if (typeof document !== 'undefined') {
     body.replaceChildren();
     by('caption').textContent = 'NET và lãi giả định nếu bán ở từng mức giá' +
       (terms.cargo ? ' · ' + terms.cargo : '');
-    lines = load ? quoteScenarios(reference, ask, terms) : [];
+    lines = load ? quoteScenarios(reference, ask, terms, load.forecast) : [];
     for (const line of lines) {
       rowOf(body, [line.name, usd(line.price), usd(line.net), usd(line.profit),
         fmtMargin(line.marginPct), line.maxLoad?.toLocaleString('vi-VN') ?? '—']);

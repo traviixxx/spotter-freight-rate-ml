@@ -1,0 +1,76 @@
+=== S01: CLEAN SNAPSHOT VERIFICATION (/private/tmp/snap_b6551c5) ===
+Python executable: /Users/trav/Downloads/spotterai/.venv/bin/python (3.13.12)
+node_in_path: None
+jsc_available: True
+
+[unittest_discover] rc=0 elapsed=0.48s lines=13
+  test_exactly_95_percent_passes (test_market_quality.MarketQualityTests.test_exactly_95_percent_passes) ... ok
+  test_ignore_unavailable_results_and_expired_report (test_market_quality.MarketQualityTests.test_ignore_unavailable_results_and_expired_report) ... ok
+  test_margin_and_decay_come_from_system_policy (test_market_quality.MarketQualityTests.test_margin_and_decay_come_from_system_policy) ... ok
+  test_missing_quote_keeps_reference_out_of_margin_decision (test_market_quality.MarketQualityTests.test_missing_quote_keeps_reference_out_of_margin_decision) ... ok
+  test_new_event_outcome_updates_quality (test_market_quality.MarketQualityTests.test_new_event_outcome_updates_quality) ... ok
+  test_policy_fields_in_sales_report_are_rejected (test_market_quality.MarketQualityTests.test_policy_fields_in_sales_report_are_rejected) ... ok
+  test_price_floor_at_cent_boundary (test_market_quality.MarketQualityTests.test_price_floor_at_cent_boundary) ... ok
+  test_unknown_impact_and_duplicates (test_market_quality.MarketQualityTests.test_unknown_impact_and_duplicates) ... ok
+  test_group_alignment_sparse_and_inclusive_bounds (test_quote_envelope.QuoteEnvelopeTests.test_group_alignment_sparse_and_inclusive_bounds) ... ok
+  ----------------------------------------------------------------------
+  Ran 10 tests in 0.018s
+  OK
+
+[invariant_tests] rc=0 elapsed=1.35s lines=8
+  test_prices_finite_positive_and_plausible                  PASS
+  test_continuous_across_cycle_boundaries                    PASS
+  test_malformed_inputs_are_refused                          PASS
+  test_dates_beyond_validated_horizon_are_refused            PASS
+  test_batch_fault_isolation                                 PASS
+  test_same_row_same_price_regardless_of_batch               PASS
+  test_deterministic_repeat_call                             PASS
+  test_multiplicative_decomposition_reconstructs_prediction  PASS
+[tests/test_sales_net.cjs via jsc_shim] rc=0 elapsed=0.01s out='PASS tests/test_sales_net.cjs'
+[tests/test_sales_chart.cjs via jsc_shim] rc=0 elapsed=0.01s out='PASS tests/test_sales_chart.cjs'
+
+[predict_default] rc=0 elapsed=1.32s
+  Saved 12,000 predictions -> validation_predictions.csv (mean=$2,414.31, median=$2,090.61, range=$196.83-$7,136.23)
+  Envelope guardrail counts: {'OK': 12000}
+  Saved 31 December predictions -> data/december_chart_inputs.csv (min=$844.23 on 2025-12-01, max=$884.05 on 2025-12-31)
+
+[score_py] rc=0 elapsed=0.52s
+  Validated 12,000 final predictions.
+  Validated 31 fixed December predictions.
+  Created chart: scorer_results/candidate_december.png
+  Final validation metrics are calculated by Spotter after submission.
+
+[gen_sales_ref] rc=0 elapsed=4.65s
+  /private/tmp/snap_b6551c5/src/generate_sales_reference.py:29: DeprecationWarning: The 'generic' unit for NumPy timedelta is deprecated, and will raise an error in the future. This includes implicit conversion of bare integers (e.g. `+ 1`). Please use a specific unit instead.
+    dates = pd.date_range(pd.Timestamp(END) + pd.Timedelta(days=1), training["valid_until"]).strftime("%Y-%m-%d")
+
+[gen_mitigation] rc=0 elapsed=0.28s
+
+=== SHA-256 PARITY AFTER RE-RUNNING PIPELINE ON COMMITTED ARTIFACT ===
+  validation_predictions.csv                   match=True sha256=1243d49d9b14f4a7...
+  data/december_chart_inputs.csv               match=True sha256=dd48920db9e7ec0c...
+  reports/validation_pricing_decisions.csv     match=True sha256=64decd0c14197895...
+  reports/inference_summary.json               match=True sha256=3bbd12db3105a007...
+  reports/sales_reference.js                   match=True sha256=3511467b3db88aad...
+  reports/Sales_Mitigation_Dashboard.html      match=True sha256=c5f376618ce084e0...
+
+=== DOCUMENTATION & VERSION DRIFT AUDIT ===
+  V2_md_modified_in_worktree: True
+  V2_md_stale_claim_direct_model_bypasses_horizon: True
+  V2_md_stale_claim_daily_90_band: True
+  V2_md_stale_test_counts_8_and_7: True
+  README_stale_7_of_7_invariant_tests_line104: True
+  manifest_git_sha: f913a36f7a67c39482a774696b4cc059224f3bef
+  manifest_schema_version: 2.0.0
+  manifest_gate_version: 2.0.0
+  manifest_created_utc: 2026-12-05T16:10:08Z
+
+=== ARTIFACT & STATIC PAYLOAD SIZES (MB) ===
+  reports/sales_reference.js                     8.523 MB
+  reports/validation_pricing_decisions.csv       3.714 MB
+  reports/ml_load_table.csv.gz                   2.382 MB
+  reports/pricing_dashboard_data.js              1.984 MB
+  reports/Sales_Mitigation_Dashboard.html        1.250 MB
+  models/freight_rate_model.joblib               0.538 MB
+  models/mlp_d1_challenger.joblib                0.162 MB
+  total_listed_mb:                              18.553 MB

@@ -1,0 +1,42 @@
+=== PROBE 2A: NO_HISTORICAL_REFERENCE LOCKOUT IN CLI MARGIN QUALITY GATE ===
+Total validation loads: 12000
+Loads WITH historical P50:    10133 (84.44%)
+Loads WITHOUT historical P50: 1867 (15.56%)
+  tier=missing_feature : total=  360 | missing_P50=   20 (5.56%)
+  tier=standard        : total=10193 | missing_P50=  400 (3.92%)
+  tier=unseen_city     : total= 1447 | missing_P50= 1447 (100.00%)
+
+Decision reason counts when valid profitable Sales reports exist for ALL 12,000 loads:
+  MARGIN_TARGET_MET           :  9109
+  NO_HISTORICAL_REFERENCE     :  1867
+  ENVELOPE_REVIEW             :  1024
+On 1867 missing-P50 loads despite valid quote_usd & costs supplied:
+  quote_usd non-null count:          0
+  margin_quality_pct non-null count: 0
+  floor_usd non-null count:          0
+  quote_envelope_flag values:        {'NO_QUOTE': 1867}
+
+=== PROBE 2B: REFERENCE_FLAG VS QUOTE_FLAG COUPLING IN quote_decisions.py ===
+Validation p50_envelope_flag on 10,133 seen-lane loads: {'OK': 10131, 'ABOVE_ENVELOPE': 2}
+Sparse-bucket check (n_bucket<30): decision=REVIEW, reason=ENVELOPE_REVIEW, p50_flag=SPARSE_COMPARABLE
+
+=== PROBE 2C: LOWER-BOUND DATE GATE ASYMMETRY & BATCH CRASH IN sales_decisions ===
+  model.predict_with_details(date=2025-11-01, enforce_horizon=True): status=OK         pred=855.1609699345244 reasons=
+  model.predict_with_details(date=2025-10-31, enforce_horizon=True): status=OK         pred=849.8601441236799 reasons=
+  model.predict_with_details(date=2025-01-01, enforce_horizon=True): status=OK         pred=797.9538446693902 reasons=
+  model.predict_with_details(date=2020-01-01, enforce_horizon=True): status=OK         pred=560.1623567337932 reasons=
+  model.predict_with_details(date=2015-01-01, enforce_horizon=True): status=OK         pred=392.43807765420786 reasons=
+  model.predict_with_details(date=2026-01-01, enforce_horizon=True): status=REJECTED   pred=nan          reasons=INPUT_DATE_BEYOND_HORIZON
+  sales_decisions 3-row batch with 1 seen-lane row at 2025-10-31:   ValueError: A frozen reference requires a load after the history cutoff
+  sales_decisions 3-row batch with 1 unseen-lane row at 2025-10-31: NO_CRASH (row 2 reason=NO_HISTORICAL_REFERENCE)
+
+=== PROBE 2D: ENVELOPE WIDTH VS MODEL BAND, SELF-DECLARED COSTS, DECAYED EVIDENCE & 95.0% ROUNDING ===
+TE-000001: predicted=$855.16, 90%_band=[$834.61, $876.22], p50=$946.26, envelope_OK_range=[$629.63, $1164.77]
+Across 12,000 loads: PriceEnvelope allows quotes down to median -27.0% (p05=-33.4%) and up to +27.9% (p95=+39.7%) vs predicted_rate!
+Lowest MARGIN_PASS quote on TE-000001 (model=$855.16, P50=$946.26): quote_usd=$629.64 (-26.4% vs model, -33.5% vs P50) -> decision=MARGIN_PASS, flag=OK
+Ancient 1-year-old single outcome (weight=2^(-365/30)=2.17e-4): resolved_events=1, q=0.49994563 (prior=0.5), decision=MARGIN_PASS
+Boundary 18 recent false cases (1s age): margin_quality_pct=94.99999879661935 (formatted 1dp=95.0%), decision=REVIEW, reason=BELOW_MARGIN_TARGET
+
+=== PROBE 2E: REPLAY GATE (data_quality.py) VS PRODUCTION GATES (contracts.py) ===
+train_test.csv label gate parity: replay_eligible=47323, prod_6MAD_kept=47323, only_in_replay=0, only_in_prod=0, total_disagreements=0
+4 adversarial rows ([0,0] coords, 6000mi, 500k lb, MI=10.5): replay_accepted=4/4 (eligible=4/4) vs serving_contract_valid=0/4

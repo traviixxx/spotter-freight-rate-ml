@@ -24,14 +24,14 @@ table{border-collapse:collapse;width:100%;font-size:.91rem;text-align:right}th,t
 <section><h2>Điều kiện đàm phán</h2><p id="source" class="note"></p><div class="fields" id="fields"></div><output id="feedback" aria-live="polite"></output></section>
 <div class="kpis" id="kpis"></div>
 <section><h2>So sánh ở tải đang xét</h2><div class="wide"><table><thead><tr><th>Mức giá</th><th>USD/chuyến</th><th>Markdown / Advanced</th><th>NET (USD)</th><th>Lãi (USD)</th><th>Biên</th><th>Tải đủ biên (lb)</th></tr></thead><tbody id="prices"></tbody></table></div>
-<p class="note">P49, P50 và P51 lấy từ giá đăng cùng chiều tuyến và loại xe tháng 1–10/2025. Advanced là giá đăng dự báo cho ngày chạy. Markdown dương khi giá đang xét thấp hơn Advanced.</p></section>
+<p class="note">P49, P50 và P51 lấy từ giá đăng cùng chiều tuyến và loại xe tháng 1–10/2025. Advanced là giá đăng dự báo cho ngày chạy. Markdown dương khi giá đang xét thấp hơn Advanced. Lưu ý FTL: nếu mua xe trọn chuyến theo dặm, đặt Chi phí tải = 0 và nhập giá mua trọn chuyến vào Chi phí cố định (chỉ dùng Chi phí tải &gt; 0 và cột Tải đủ biên cho hợp đồng tính phí theo lb/tấn).</p></section>
 <section><h2>Phương án xử lý bid</h2><p id="verdict" aria-live="polite"></p><div class="wide"><table id="plans"><thead><tr><th>Giữ nguyên</th><th>Điều chỉnh để đạt biên mục tiêu</th></tr></thead><tbody></tbody></table></div></section>
 <section><h2>Lãi gộp theo giá và tải</h2><p class="note">Mỗi ô ghi lãi gộp bằng USD và trạng thái so với biên mục tiêu. Mỗi hàng giả định cùng một giá trọn chuyến ở các mức tải.</p><div class="wide"><table id="matrix"><thead></thead><tbody></tbody></table></div></section>
 <noscript>Bật JavaScript để tính các phương án.</noscript></main>
 <script>// Prices in cents per trip, variable cost in cents per 1,000 lb, margin in basis points.
 (function () {
   const referenceLevels = ['P49', 'P50', 'P51'];
-  const allLevels = [...referenceLevels, 'Ask'];
+  const allLevels = [...referenceLevels, 'Advanced', 'Ask'];
 
   function markdown(askCents, anchorUsd) {
     if (!Number.isFinite(askCents) || !(anchorUsd > 0)) return null;
@@ -56,11 +56,12 @@ table{border-collapse:collapse;width:100%;font-size:.91rem;text-align:right}th,t
     };
   }
 
-  function quoteScenarios(reference, ask, terms) {
+  function quoteScenarios(reference, ask, terms, forecast) {
     const prices = referenceLevels.flatMap(name => {
       const price = reference?.[name.toLowerCase() + '_usd'];
       return Number.isFinite(price) ? [[name, Math.round(100 * price)]] : [];
     });
+    if (Number.isFinite(forecast) && forecast > 0) prices.push(['Advanced', Math.round(100 * forecast)]);
     if (Number.isFinite(ask)) prices.push(['Ask', ask]);
 
     const {fixed, rate, capacity, requested, margin, deduction} = terms;

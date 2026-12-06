@@ -209,7 +209,7 @@ class FreightRateModel:
             use_eiv_train_denoise=self.use_eiv_train_denoise,
         ).fit(train_df)
 
-        gate = self.featurizer_.gate_inputs(train_df, strict=False)
+        gate = self.featurizer_.gate_inputs(train_df, strict=False, enforce_horizon=False)
         self.train_input_gate_counts_ = gate.rule_counts
         valid_df = gate.frame.loc[gate.valid_mask].reset_index(drop=True)
         proc, X_struct = self.featurizer_.transform_valid(valid_df, is_train=True)
@@ -413,9 +413,11 @@ class FreightRateModel:
             res[k] = v
         return res
 
-    def predict_quotes(self, loads, clean_history, conformal_q_by_tier, market=None):
+    def predict_quotes(
+        self, loads, clean_history, conformal_q_by_tier, market=None, strict: bool = True
+    ):
         """Return baseline predictions, historical guardrails and conditional margin decisions."""
-        details = self.predict_with_details(loads, strict=True, conformal_q_by_tier=conformal_q_by_tier)
+        details = self.predict_with_details(loads, strict=strict, conformal_q_by_tier=conformal_q_by_tier)
         return sales_decisions(loads, clean_history, details, market)
 
     def predict(

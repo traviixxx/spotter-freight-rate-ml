@@ -111,11 +111,17 @@ class FreightFeatureProcessor:
         self, df: pd.DataFrame, strict: bool = False, enforce_horizon: bool = True
     ) -> InputGateResult:
         """Apply the serving contract. `enforce_horizon=False` is for backtests and diagnostics only."""
+        valid_after = self.train_max_date_ if enforce_horizon else None
         valid_until = (
-            self.train_max_date_ + pd.Timedelta(days=VALIDATED_HORIZON_DAYS) if enforce_horizon else None
+            self.train_max_date_ + pd.DateOffset(days=VALIDATED_HORIZON_DAYS) if enforce_horizon else None
         )
         return validate_serving_inputs(
-            df, self.city_lat_, self.city_lon_, strict=strict, valid_until=valid_until
+            df,
+            self.city_lat_,
+            self.city_lon_,
+            strict=strict,
+            valid_until=valid_until,
+            valid_after=valid_after,
         )
 
     def _enrich_valid_frame(

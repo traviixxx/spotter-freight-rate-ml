@@ -1,7 +1,7 @@
 // Prices in cents per trip, variable cost in cents per 1,000 lb, margin in basis points.
 (function () {
   const referenceLevels = ['P49', 'P50', 'P51'];
-  const allLevels = [...referenceLevels, 'Ask'];
+  const allLevels = [...referenceLevels, 'Advanced', 'Ask'];
 
   function markdown(askCents, anchorUsd) {
     if (!Number.isFinite(askCents) || !(anchorUsd > 0)) return null;
@@ -26,11 +26,12 @@
     };
   }
 
-  function quoteScenarios(reference, ask, terms) {
+  function quoteScenarios(reference, ask, terms, forecast) {
     const prices = referenceLevels.flatMap(name => {
       const price = reference?.[name.toLowerCase() + '_usd'];
       return Number.isFinite(price) ? [[name, Math.round(100 * price)]] : [];
     });
+    if (Number.isFinite(forecast) && forecast > 0) prices.push(['Advanced', Math.round(100 * forecast)]);
     if (Number.isFinite(ask)) prices.push(['Ask', ask]);
 
     const {fixed, rate, capacity, requested, margin, deduction} = terms;
