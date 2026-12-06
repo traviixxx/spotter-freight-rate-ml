@@ -2,6 +2,8 @@
 
 Truckload spot freight rate assessment and offline Sales desk engineered with strict train/serve contracts, Errors-in-Variables (EIV) macro-index denoising, 2D Thin-Plate Spline spatial generalization, variance-components Empirical Bayes lane shrinkage, disjoint tiered conformal intervals, envelope guardrails, manifest verification, and automated invariant tests.
 
+[Mở dashboard HTML phân tích đàm phán](reports/Sales_Mitigation_Dashboard.html) · Tải riêng file HTML và mở bằng trình duyệt để so bid, ask, NET, biên và tải có lãi. Dữ liệu và công thức được nhúng trong file. Tái tạo bằng `python -m src.generate_mitigation_dashboard`.
+
 [Đánh giá bản v2 so với yêu cầu ban đầu](reports/V2.md)
 
 ## Repository Structure

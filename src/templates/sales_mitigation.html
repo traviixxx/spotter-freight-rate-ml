@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phân tích đàm phán giá cước</title>
+<style>
+:root{font:16px/1.5 "Inter",system-ui,sans-serif;color:#183833;background:#f4f6f3;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{margin:0}main,header>div{max-width:1230px;margin:auto;padding:20px clamp(14px,3vw,38px)}
+header{background:#133b37;color:white}header>div{display:flex;justify-content:space-between;align-items:center;gap:12px}header a{color:#dcf1e8}main{padding-bottom:40px}
+h1{font-size:clamp(1.7rem,4vw,2.7rem);letter-spacing:-.045em;margin:2px 0}h2{font-size:1.18rem;margin:0 0 10px}p{margin:5px 0;color:#45615a}
+section{padding:18px;background:white;border:1px solid #d1dfd7;border-radius:12px;margin:15px 0}
+.scope,.fields,.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.scope{align-items:end;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+label{font-size:.87rem;color:#3d5954;display:block}input,select,button{font:inherit;color:#173e35;border:1px solid #a4b7b0;border-radius:6px;background:#fff;padding:8px;min-height:42px}
+input,select{width:100%;display:block;margin-top:3px}button{cursor:pointer}button:hover{background:#eaf3ee}:focus-visible{outline:3px solid #237e72;outline-offset:2px}
+.kpis{margin:15px 0}.metric{background:#e7f0eb;border-top:3px solid #457e6d;padding:12px 16px}.metric strong{display:block;font-size:1.5rem;color:#163c32}
+table{border-collapse:collapse;width:100%;font-size:.91rem;text-align:right}th,td{padding:8px 10px;border-bottom:1px solid #dbe4df}th{color:#39584f}th:first-child,td:first-child{text-align:left}thead{background:#f1f5f1}tbody th{font-weight:600}td{white-space:nowrap}.wide{overflow-x:auto}
+[data-grade="loss"]{background:#fae8e5;color:#7a302d}[data-grade="below"]{background:#fff1d8;color:#6e4c0e}[data-grade="pass"]{background:#dcf0e4;color:#22553a}
+#plans td{white-space:normal;text-align:left}#plans th{text-align:left}#feedback{color:#793e15}.note{font-size:.87rem;margin-top:8px}output{display:block}
+@media(max-width:580px){header>div{align-items:start;flex-direction:column}.kpis{grid-template-columns:1fr 1fr}section{padding:12px}.fields{grid-template-columns:1fr 1fr}}
+</style>
+<header><div><strong>Bàn Sales · V2</strong><a href="Spotter_AI_Pricing_Dashboard.html">Dashboard giá và replay</a></div></header>
+<main><h1>Phân tích đàm phán giá cước</h1><p>So bid với ask, kiểm tra lãi theo tải và chọn phương án đạt biên.</p>
+<section><div class="scope"><label>Ngày vận chuyển<select id="day"></select></label><label>Mã chuyến<select id="load"></select></label>
+<button id="example" type="button">Mở ví dụ trong tài liệu Model</button></div><p id="route"></p></section>
+<section><h2>Điều kiện đàm phán</h2><p id="source" class="note"></p><div class="fields" id="fields"></div><output id="feedback" aria-live="polite"></output></section>
+<div class="kpis" id="kpis"></div>
+<section><h2>So sánh ở tải đang xét</h2><div class="wide"><table><thead><tr><th>Mức giá</th><th>USD/chuyến</th><th>Markdown / Advanced</th><th>NET (USD)</th><th>Lãi (USD)</th><th>Biên</th><th>Tải đủ biên (lb)</th></tr></thead><tbody id="prices"></tbody></table></div>
+<p class="note">P49, P50 và P51 lấy từ giá đăng cùng chiều tuyến và loại xe tháng 1–10/2025. Advanced là giá đăng dự báo cho ngày chạy. Markdown dương khi giá đang xét thấp hơn Advanced.</p></section>
+<section><h2>Phương án xử lý bid</h2><p id="verdict" aria-live="polite"></p><div class="wide"><table id="plans"><thead><tr><th>Giữ nguyên</th><th>Điều chỉnh để đạt biên mục tiêu</th></tr></thead><tbody></tbody></table></div></section>
+<section><h2>Lãi gộp theo giá và tải</h2><p class="note">Mỗi ô ghi lãi gộp bằng USD và trạng thái so với biên mục tiêu. Mỗi hàng giả định cùng một giá trọn chuyến ở các mức tải.</p><div class="wide"><table id="matrix"><thead></thead><tbody></tbody></table></div></section>
+<noscript>Bật JavaScript để tính các phương án.</noscript></main>
+<script>/* SHARED_ECONOMICS */</script>
+<script type="application/json" id="loads">/* LOAD_DATA */</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const {loadEconomics,markdown}=globalThis.salesEconomics;
+const money=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd=c=>Number.isFinite(c)?money.format(c/100):'—';
+const lb=n=>n.toLocaleString('vi-VN');
+const pct=n=>Number.isFinite(n)?money.format(n)+'%':'—';
+const byDay=new Map(), byId=new Map();
+for(const [id,date,pickup,delivery,vehicle,weight,p49,p50,p51,advanced] of JSON.parse(el('loads').textContent)){
+  const item={id,date,pickup,delivery,vehicle,weight,p49,p50,p51,advanced};
+  byId.set(id,item);
+  if(!byDay.has(date)) byDay.set(date,[]);
+  byDay.get(date).push(item);
+}
+for(const date of [...byDay.keys()].sort()) el('day').add(new Option(date,date));
+const specs=[
+  ['ask','Ask của Sales (USD)',100,0,1e7],['bid','Bid của khách (USD)',100,0,1e7],
+  ['deduction','Khấu trừ (USD/chuyến)',100,0,1e7],['fixed','Chi phí cố định (USD)',100,0,1e7],
+  ['rate','Chi phí tải (USD/1.000 lb)',100,0,1e5],['weight','Tải yêu cầu (lb)',1,1,1e6],
+  ['cap','Sức chở (lb)',1,1,1e6],['margin','Biên mục tiêu (%)',100,0,99.99]
+];
+for(const [key,label,scale,min,max] of specs){
+  const field=document.createElement('label');field.textContent=label;
+  const input=document.createElement('input');Object.assign(input,{id:key,type:'number',min,max,step:1/scale});
+  field.append(input);el('fields').append(field);
+}
+function addRow(body,values){
+  const tr=body.insertRow();
+  values.forEach((v,i)=>{const cell=document.createElement(i?'td':'th');if(!i)cell.scope='row';cell.textContent=v;tr.append(cell)});
+  return tr;
+}
+function status(e,target){
+  if(e.profit<0)return ['loss','Lỗ'];
+  if(e.profit===0)return ['below','Hòa vốn'];
+  return e.cost<=e.budget?['pass','Đạt '+pct(target/100)]:['below','Dưới mục tiêu'];
+}
+const metricLabels=['Giá Advanced (USD)','P50 lịch sử (USD)','NET theo bid (USD)','Lãi theo bid (USD)'];
+const metrics=metricLabels.map(label=>{
+  const card=document.createElement('div');card.className='metric';card.textContent=label;
+  const val=document.createElement('strong');card.append(val);el('kpis').append(card);return val;
+});
+function render(){
+  const load=byId.get(el('load').value);
+  const vals={};
+  for(const [key,,scale] of specs){
+    const input=el(key);vals[key]=input.validity.valid&&Number.isFinite(input.valueAsNumber)?Math.round(input.valueAsNumber*scale):null;
+  }
+  const {ask,bid,fixed,rate,weight,cap,margin,deduction}=vals;
+  const complete=[fixed,rate,weight,cap,margin,deduction].every(Number.isFinite);
+  const calc=(p,w)=>loadEconomics(p,fixed,rate,cap,w,margin,deduction);
+  const prices=el('prices'),plans=el('plans').tBodies[0],matrix=el('matrix');
+  for(const body of [prices,plans,matrix.tHead,matrix.tBodies[0]])body.replaceChildren();
+  const ref=v=>Number.isFinite(v)?Math.round(v*100):null;
+  const levels=[['P49',ref(load.p49)],['P50',ref(load.p50)],['P51',ref(load.p51)],['Advanced',ref(load.advanced)],['Ask',ask],['Bid',bid]];
+  const offer=complete&&bid!==null?calc(bid,weight):null;
+  const bidNet=bid!==null&&deduction!==null?bid-deduction:null;
+  [ref(load.advanced),ref(load.p50),bidNet,offer?.profit].forEach((v,i)=>metrics[i].textContent=usd(v));
+  el('feedback').textContent=(weight!==null&&cap!==null&&weight>cap)?'Tải yêu cầu vượt sức chở. Các số ở tải này chỉ dùng để đàm phán.':'';
+  for(const [name,price] of levels){
+    const e=complete&&price!==null?calc(price,weight):null;
+    addRow(prices,[name,usd(price),pct(markdown(price,load.advanced)),usd(price!==null&&deduction!==null?price-deduction:null),usd(e?.profit),pct(e?.marginPct),e?lb(e.maxLoad):'—']);
+  }
+  if(offer){
+    const outcome=status(offer,margin);
+    el('verdict').textContent='Tại bid '+usd(bid)+' USD và '+lb(weight)+' lb: '+outcome[1]+'. Giá hòa vốn '+usd(offer.breakEven)+' USD.';
+    addRow(plans,['Tải và chi phí', weight>cap?'Cần xe đủ tải rồi tính lại chi phí.':(bid>=offer.floor?'Bid hiện tại đã đủ biên.':'Phản giá ít nhất '+usd(offer.floor)+' USD, tăng '+usd(offer.floor-bid)+' USD so với bid.')]);
+    addRow(plans,['Bid và tải',weight>cap?'Tải yêu cầu vượt sức chở.':offer.budget<0?'NET chưa đủ dương. Cần nâng bid hoặc giảm khấu trừ.':'Ngân sách chi phí '+usd(offer.budget)+' USD. Mức cần giảm '+usd(Math.max(0,offer.cost-offer.budget))+' USD.']);
+    addRow(plans,['Bid và đơn giá chi phí',offer.maxLoad?'Tải tối đa '+lb(offer.maxLoad)+' lb. '+(weight>offer.maxLoad?'Cần giảm '+lb(weight-offer.maxLoad)+' lb nếu khách đồng ý.':'Tải yêu cầu nằm trong giới hạn.'):'Chưa có tải nguyên dương đáp ứng điều kiện.']);
+  }else el('verdict').textContent='Nhập bid, khấu trừ, tải, sức chở, chi phí và biên mục tiêu để tính phương án.';
+  if(complete){
+    const weights=[...new Set([Math.max(1,Math.floor(weight*.75)),weight,cap])].sort((a,b)=>a-b);
+    const head=matrix.tHead.insertRow();
+    for(const txt of ['Mức giá',...weights.map(w=>lb(w)+' lb')]){const cell=document.createElement('th');cell.scope='col';cell.textContent=txt;head.append(cell)}
+    for(const [name,price] of levels.filter(([,p])=>p!==null)){
+      const states=weights.map(w=>{
+        if(w>cap)return ['below','Vượt sức chở'];
+        const e=calc(price,w), [grade,text]=status(e,margin);
+        return [grade,usd(e.profit)+' · '+text];
+      });
+      const row=addRow(matrix.tBodies[0],[name,...states.map(s=>s[1])]);states.forEach(([grade],i)=>row.cells[i+1].dataset.grade=grade);
+    }
+  }
+}
+function selectLoad(example=false){
+  const load=byId.get(el('load').value);
+  const assumptions=example?{ask:900,bid:850,fixed:550,rate:15,deduction:20,cap:42000,margin:10}:{};
+  for(const [key] of specs)el(key).value=key==='weight'?(load.weight>0?Math.round(load.weight):''):(assumptions[key]??'');
+  el('source').textContent=example?'Ví dụ Model · ask, bid, chi phí, khấu trừ, sức chở và biên là giả định minh họa.':'Nhập điều kiện đàm phán của chuyến. Các mức giá thị trường lấy từ bản xuất v2.';
+  el('route').textContent=load.pickup+' → '+load.delivery+' · '+load.vehicle+' · '+load.id;
+  render();
+}
+function chooseDay(id){
+  el('load').replaceChildren(...byDay.get(el('day').value).map(l=>new Option(l.id+' · '+l.pickup+' → '+l.delivery,l.id)));
+  if(id)el('load').value=id;
+}
+function openExample(){const id='TE-000001';el('day').value=byId.get(id).date;chooseDay(id);selectLoad(true)}
+el('fields').oninput=render;el('example').onclick=openExample;
+el('day').onchange=()=>{chooseDay();selectLoad()};el('load').onchange=()=>selectLoad();
+const transfer=new URLSearchParams(location.hash.slice(1));
+const initial=byId.get(transfer.get('load'));
+if(initial){
+  el('day').value=initial.date;chooseDay(initial.id);selectLoad();
+  for(const [key] of specs)if(transfer.has(key))el(key).value=transfer.get(key);
+  render();
+}else openExample();
+</script></html>

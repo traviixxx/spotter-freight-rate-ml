@@ -58,6 +58,16 @@ if (typeof document !== 'undefined') {
     by('desk').dataset.direction = delta > 0 ? 'down' : delta < 0 ? 'up' : 'flat';
     by('saved').textContent = '';
 
+    const params = new URLSearchParams();
+    if (load) {
+      params.set('load', load.id);
+      for (const field of ['ask', ...fields, 'loadweight']) {
+        if (by(field).value && by(field).validity.valid) {
+          params.set(field === 'loadweight' ? 'weight' : field, by(field).value);
+        }
+      }
+    }
+    by('mitigation-link').href = 'Sales_Mitigation_Dashboard.html#' + params;
     const terms = readTerms();
     const body = by('rows');
     body.replaceChildren();
