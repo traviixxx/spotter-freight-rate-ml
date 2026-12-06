@@ -116,8 +116,12 @@ def build_snapshot(path: Path) -> dict:
     scored_inputs = inputs.loc[scored.index]
     scored["snapshot_missing"] = scored_inputs.market_index.isna()
     # strict=False returns NaN for rows the serving contract refuses; they must not reach the replay.
-    scored["prediction"] = model.predict(scored_inputs, strict=False)
-    scored["outage"] = model.predict(scored_inputs.drop(columns="market_index"), strict=False)
+    # The replay keeps one model frozen from TRAIN_END through the end of the data, beyond the
+    # serving horizon, to show how a stale model degrades; hence enforce_horizon=False.
+    scored["prediction"] = model.predict(scored_inputs, strict=False, enforce_horizon=False)
+    scored["outage"] = model.predict(
+        scored_inputs.drop(columns="market_index"), strict=False, enforce_horizon=False
+    )
     refused = scored.loc[scored.eligible, ["prediction", "outage"]].isna().any(axis=1)
     if refused.any():
         raise ValueError(f"SERVING_CONTRACT_REFUSED: {int(refused.sum())} eligible replay rows were refused by the model")

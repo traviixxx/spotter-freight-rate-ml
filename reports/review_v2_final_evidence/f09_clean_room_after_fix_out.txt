@@ -1,0 +1,25 @@
+export: 191 files (0 deleted in the working tree skipped) -> <tmp>
+reviewed tree: HEAD 7cbf321 + uncommitted changes, fingerprint 2129e44590d64411
+pip check: No broken requirements found.
+[ok] python -m unittest discover -s tests
+[ok] python tests/test_invariants.py
+[ok] jsc jsc_cjs.js -- tests/test_sales_net.cjs
+[ok] jsc jsc_cjs.js -- tests/test_sales_chart.cjs
+[ok] python train.py --validate > train.log 2>&1
+[ok] python predict.py
+[ok] python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
+[ok] python tests/test_invariants.py
+[ok] python -m src.generate_sales_reference
+[ok] python -m src.generate_mitigation_dashboard
+[ok] python -m src.evaluate_tabular_mlp > /dev/null
+[ok] python -m src.generate_pricing_dashboard
+[ok] python -m src.generate_report
+[ok] python reports/model_explainer/build_model_explainer.py
+[ok] python predict.py --sales-market examples/sales_market.json --output p.csv --decisions-out d.csv --summary-out s.json --december-output dec.csv
+[same] validation_predictions.csv
+[same] data/december_chart_inputs.csv
+[same] reports/validation_pricing_decisions.csv
+[same] reports/pricing_dashboard_data.js
+[same] reports/Sales_Mitigation_Dashboard.html
+clean-room check passed
+validation_metrics.json after retrain: 919 of 921 values identical (fit seconds and artifact hash differ); example Sales snapshot decisions identical to the run before the fix

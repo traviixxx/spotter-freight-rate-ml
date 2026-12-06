@@ -1,0 +1,41 @@
+====================================================================================================
+1. ENVELOPE REFACTOR: PriceEnvelope (v2) versus envelope_guardrail of 15c385e on the same inputs
+   model predictions            identical flags: True  counts {'OK': 12000}
+   predictions x U(0.5, 1.6)    identical flags: True  counts {'ABOVE_ENVELOPE': 3491, 'BELOW_ENVELOPE': 2522, 'OK': 5987}
+   with 200 NaN                 identical flags: True  counts {'ABOVE_ENVELOPE': 1988, 'BELOW_ENVELOPE': 607, 'OK': 9211, 'REJECTED': 194}
+   shuffled 3,000-row subset with non-contiguous index: identical True, index preserved True
+
+====================================================================================================
+2. P1 FINDINGS OF THE 15c385e REVIEW: re-tested on v2
+   a. artifact swapped for one that doubles prices      -> exit 1: Manifest mismatch for selected artifact: alternate.joblib
+   b. --train-data points at a modified file             -> exit 1: Manifest mismatch for selected training_data: train_changed.csv
+   c. model.predict for 2027-01-01 (manifest horizon ends 2025-12-31) -> status OK, price 920.77  [still priced when the model is called directly]
+   d. pickup = empty string -> status OK, price 854.3560293224803
+   d. pickup = None         -> status OK, price 854.3560293224803
+   e. coords (0,0)       replay gate accepted=1  serving contract status=REJECTED
+   e. distance 6,000 mi  replay gate accepted=1  serving contract status=REJECTED
+   e. weight 500,000 lb  replay gate accepted=1  serving contract status=REJECTED
+
+====================================================================================================
+3. WHAT THE MARGIN GATE CHECKS (assess_quote / sales_decisions)
+   TE-000001: model 855.16 (90% band 834.61-876.22)
+   as shipped (quote 1000)                         decision=REVIEW      reason=BELOW_MARGIN_TARGET    q=0.4 Quality=60.0 floor=1166.67 p50=946.26 quote_flag=OK
+   quote 1166.67                                    decision=REVIEW      reason=ENVELOPE_REVIEW        q=0.4 Quality=100.0 floor=1166.67 p50=946.26 quote_flag=ABOVE_ENVELOPE
+   Sales sets min_margin=0, quote 1050              decision=MARGIN_PASS reason=MARGIN_TARGET_MET      q=0.4 Quality=100.0 floor=1050.0 p50=946.26 quote_flag=OK
+   Sales declares both cost scenarios = 500, q 700  decision=MARGIN_PASS reason=MARGIN_TARGET_MET      q=0.4 Quality=100.0 floor=555.56 p50=946.26 quote_flag=OK
+   half_life_days = 1   (same evidence)             decision=REVIEW      reason=BELOW_MARGIN_TARGET    q=0.49999999976716936 Quality=50.000000023283064 floor=1166.67 p50=946.26 quote_flag=OK
+   half_life_days = 3650 (same evidence)            decision=REVIEW      reason=BELOW_MARGIN_TARGET    q=0.3339657422637962 Quality=66.60342577362037 floor=1166.67 p50=946.26 quote_flag=OK
+   quote 620 with costs 500 (model says 855)        decision=REVIEW      reason=ENVELOPE_REVIEW        q=0.4 Quality=100.0 floor=555.56 p50=946.26 quote_flag=BELOW_ENVELOPE
+   thirds as probabilities [1/3 x3 rounded]         decision=REVIEW      reason=BELOW_MARGIN_TARGET    q=0.4 Quality=60.0 floor=1166.67 p50=946.26 quote_flag=OK
+   probabilities 0.1+0.2+0.7                        decision=REVIEW      reason=BELOW_MARGIN_TARGET    q=0.4 Quality=60.0 floor=1166.67 p50=946.26 quote_flag=OK
+   no resolved outcomes in cohort                   decision=REVIEW      reason=NO_RESOLVED_CASES      q=nan Quality=nan floor=nan p50=946.26 quote_flag=OK
+   one load dated inside the history window        -> whole batch raises ValueError: A frozen reference requires a load after the history cutoff
+
+====================================================================================================
+4. BOUNDARY: a mixture that is exactly 95% under exact arithmetic, for different q
+   0/5 resolved events occurred: q=0.142857 Quality=95.0 -> MARGIN_PASS (MARGIN_TARGET_MET)
+   1/5 resolved events occurred: q=0.285714 Quality=95.0 -> MARGIN_PASS (MARGIN_TARGET_MET)
+   2/5 resolved events occurred: q=0.428571 Quality=95.0 -> MARGIN_PASS (MARGIN_TARGET_MET)
+   3/5 resolved events occurred: q=0.571429 Quality=95.0 -> MARGIN_PASS (MARGIN_TARGET_MET)
+   4/5 resolved events occurred: q=0.714286 Quality=95.0 -> MARGIN_PASS (MARGIN_TARGET_MET)
+   5/5 resolved events occurred: q=0.857143 Quality=95.0 -> MARGIN_PASS (MARGIN_TARGET_MET)

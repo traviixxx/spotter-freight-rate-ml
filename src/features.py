@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import SplineTransformer, StandardScaler
 
-from src.contracts import InputGateResult, validate_serving_inputs
+from src.contracts import VALIDATED_HORIZON_DAYS, InputGateResult, validate_serving_inputs
 
 EPOCH = pd.Timestamp("2025-01-01")
 
@@ -107,8 +107,16 @@ class FreightFeatureProcessor:
         self.scaler_ = StandardScaler().fit(cont)
         return self
 
-    def gate_inputs(self, df: pd.DataFrame, strict: bool = False) -> InputGateResult:
-        return validate_serving_inputs(df, self.city_lat_, self.city_lon_, strict=strict)
+    def gate_inputs(
+        self, df: pd.DataFrame, strict: bool = False, enforce_horizon: bool = True
+    ) -> InputGateResult:
+        """Apply the serving contract. `enforce_horizon=False` is for backtests and diagnostics only."""
+        valid_until = (
+            self.train_max_date_ + pd.Timedelta(days=VALIDATED_HORIZON_DAYS) if enforce_horizon else None
+        )
+        return validate_serving_inputs(
+            df, self.city_lat_, self.city_lon_, strict=strict, valid_until=valid_until
+        )
 
     def _enrich_valid_frame(
         self,

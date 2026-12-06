@@ -12,15 +12,13 @@ globalThis.renderSalesPriceChart = function (svg, table, load, reference, data, 
   const utc = date => Date.parse(date + 'T00:00:00Z');
   const start = utc(fullYear ? data.start : dates[0]), end = utc(dates.at(-1));
   const x = date => left + (utc(date) - start) / (end - start) * (right - left);
-  const q = data.q[load.tier];
   const values = load.curve.map(cents => cents / 100);
-  const lower = values.map(v => v * Math.exp(-q)), upper = values.map(v => v * Math.exp(q));
-  const serviceDay = dates.indexOf(load.date);
-  lower[serviceDay] = load.lo;
-  upper[serviceDay] = load.hi;
+  // The 90% band is calibrated with the shipment's own market index, which the curve keeps on
+  // every day. It is therefore a 90% band on the service date only (measured coverage falls to
+  // about 50% three days away), and is drawn there alone.
   const observations = fullYear ? reference?.observations ?? [] : [];
   const base = reference?.p50_usd;
-  const limits = [...lower, ...upper, ...observations.map(row => row[1])];
+  const limits = [...values, load.lo, load.hi, ...observations.map(row => row[1])];
   if (Number.isFinite(base)) limits.push(base);
   const low = Math.min(...limits), high = Math.max(...limits);
   const padding = Math.max((high - low) * 0.1, 1);
@@ -53,7 +51,9 @@ globalThis.renderSalesPriceChart = function (svg, table, load, reference, data, 
     i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle'));
 
   const points = series => series.map((v, i) => xy(dates[i], v));
-  draw('polygon', {points:[...points(lower), ...points(upper).reverse()].join(' '), fill:'#d6ede7'});
+  const sx = x(load.date), sy = y(load.forecast);
+  draw('line', {x1:sx, x2:sx, y1:y(load.lo), y2:y(load.hi), stroke:'#7fbfb0', 'stroke-width':7,
+    'stroke-linecap':'round', 'data-band':'service-date'});
   if (Number.isFinite(base)) {
     draw('line', {x1:left, x2:right, y1:y(base), y2:y(base), stroke:'#805015', 'stroke-width':2, 'stroke-dasharray':'6 4'});
     row(data.start + ' – ' + data.end, 'P50 lịch sử', price(base));
@@ -63,8 +63,8 @@ globalThis.renderSalesPriceChart = function (svg, table, load, reference, data, 
     row(day, 'Giá đăng quan sát', price(value));
   }
   draw('polyline', {points:points(values).join(' '), fill:'none', stroke:'#086857', 'stroke-width':2.5});
-  const sx = x(load.date), sy = y(load.forecast);
   draw('path', {d:`M ${sx} ${sy-6} l 6 6 -6 6 -6 -6 Z`, fill:'#102e34'});
-  dates.forEach((date, i) => row(date, date === load.date ? 'Advanced · ngày vận chuyển' : 'Advanced',
-    price(values[i]) + ' (' + price(lower[i]) + ' – ' + price(upper[i]) + ')'));
+  dates.forEach((date, i) => date === load.date ?
+    row(date, 'Advanced · ngày vận chuyển', price(values[i]) + ' (' + price(load.lo) + ' – ' + price(load.hi) + ')') :
+    row(date, 'Advanced · kịch bản đổi ngày', price(values[i])));
 };

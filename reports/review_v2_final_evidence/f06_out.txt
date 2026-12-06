@@ -1,0 +1,30 @@
+====================================================================================================
+P1 #2. DATES BEYOND THE VALIDATED HORIZON (manifest valid_until 2025-12-31), direct model calls
+   predict_with_details(date=2025-12-31) -> status OK, price 927.0132080284355, reasons []
+   predict_with_details(date=2026-01-01) -> status REJECTED, price nan, reasons [INPUT_DATE_BEYOND_HORIZON]
+   predict_with_details(date=2027-01-01) -> status REJECTED, price nan, reasons [INPUT_DATE_BEYOND_HORIZON]
+   predict(date=2027-01-01) -> ValueError: Serving input contract rejected 1/1 row(s); first row=0 reasons=['INPUT_DATE_BEYOND_HORIZON']
+   predict(date=2027-01-01, enforce_horizon=False) -> 920.77  [explicit opt-out for backtests]
+
+====================================================================================================
+P1 #3. BLANK PICKUP / DELIVERY WITH VALID COORDINATES
+   pickup   = ''     -> status REJECTED, price nan, reasons [INPUT_LOCATION_MISSING]
+   pickup   = None   -> status REJECTED, price nan, reasons [INPUT_LOCATION_MISSING]
+   pickup   = '   '  -> status REJECTED, price nan, reasons [INPUT_LOCATION_MISSING]
+   delivery = None   -> status REJECTED, price nan, reasons [INPUT_LOCATION_MISSING]
+   batch of 5 with one blank pickup -> statuses ['OK', 'OK', 'REJECTED', 'OK', 'OK_WITH_FLAGS']
+
+====================================================================================================
+P1 #4. POLICY FIELDS IN THE SALES REPORT
+   fields in the shipped example report: ['as_of', 'available_at', 'cohort', 'event_costs', 'event_id', 'expires_at', 'quote_usd', 'source', 'usual_costs']
+   as shipped (quote 1000)                     decision=REVIEW      reason=BELOW_MARGIN_TARGET  min_margin=0.1 q=0.4 Quality=60.0 floor=1166.67
+   quote 1050                                  decision=REVIEW      reason=BELOW_MARGIN_TARGET  min_margin=0.1 q=0.4 Quality=60.0 floor=1166.67
+   report sets min_margin=0, quote 1050        decision=REVIEW      reason=INVALID_MARKET_DATA  min_margin=nan q=nan Quality=nan floor=nan
+   report sets half_life_days=1                decision=REVIEW      reason=INVALID_MARKET_DATA  min_margin=nan q=nan Quality=nan floor=nan
+   report sets target_quality=0.5              decision=REVIEW      reason=INVALID_MARKET_DATA  min_margin=nan q=nan Quality=nan floor=nan
+   STILL OPEN BY DESIGN - self-declared costs 500, quote 700 (model says 855):
+                                               decision=MARGIN_PASS reason=MARGIN_TARGET_MET    min_margin=0.1 q=0.4 Quality=100.0 floor=555.56
+
+====================================================================================================
+UNCHANGED OUTPUTS
+   committed artifact + fixed code vs committed validation_predictions.csv: max |diff| = 0.0000 USD on 12000 loads, rejected 0

@@ -1,10 +1,33 @@
 """Conditional gross-margin risk for a quote, using evidence available at decision time."""
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal, ROUND_CEILING
 from math import isfinite
 
 CENT = Decimal("0.01")
-TARGET = Decimal("0.95")
+# Sales reports describe the market and the costs. These fields set the approval rule,
+# so a report that carries them is rejected instead of being allowed to choose its own rule.
+POLICY_FIELDS = ("min_margin", "half_life_days", "target_quality")
+
+
+@dataclass(frozen=True)
+class MarginPolicy:
+    """Approval rule owned by the system: required margin, evidence decay, and pass threshold."""
+
+    min_margin: Decimal
+    half_life_days: float
+    target_quality: Decimal
+
+    def __post_init__(self):
+        if not 0 <= self.min_margin < 1:
+            raise ValueError("Minimum margin must be in [0, 1)")
+        if not isfinite(self.half_life_days) or self.half_life_days <= 0:
+            raise ValueError("Half-life must be a positive number of days")
+        if not 0 < self.target_quality <= 1:
+            raise ValueError("Target quality must be in (0, 1]")
+
+
+DEFAULT_POLICY = MarginPolicy(min_margin=Decimal("0.10"), half_life_days=30.0, target_quality=Decimal("0.95"))
 
 
 def number(value):
@@ -23,14 +46,11 @@ def instant(value):
     return timestamp
 
 
-def case_probability(report, outcomes, as_of):
+def case_probability(report, outcomes, as_of, half_life_days):
     """Beta(1,1) prior with time-decayed observations in the same source/scope/horizon."""
     successes = Decimal(1)
     total = Decimal(2)
     seen = set()
-    half_life = float(report["half_life_days"])
-    if not isfinite(half_life) or half_life <= 0:
-        raise ValueError("Invalid half-life")
     for case in outcomes:
         if case["cohort"] != report["cohort"] or case["event_id"] == report["event_id"]:
             continue
@@ -43,7 +63,7 @@ def case_probability(report, outcomes, as_of):
             raise ValueError("Duplicate resolved event")
         seen.add(case["event_id"])
         age_days = (as_of - reported).total_seconds() / 86400
-        weight = Decimal(str(2 ** (-age_days / half_life)))
+        weight = Decimal(str(2 ** (-age_days / half_life_days)))
         successes += weight * int(case["occurred"])
         total += weight
     return (successes / total if seen else None), len(seen)
@@ -57,8 +77,12 @@ def cost_distribution(points):
     return values
 
 
-def assess_quote(p50, report=None, outcomes=(), *, as_of, envelope_ok=True):
-    """Evaluate a supplied net selling price. Null Quality always requires review."""
+def assess_quote(p50, report=None, outcomes=(), *, as_of, envelope_ok=True, policy=DEFAULT_POLICY):
+    """Evaluate a supplied net selling price. Null Quality always requires review.
+
+    The margin, evidence half-life and pass threshold come from `policy`. A Sales report
+    that tries to set any of them returns INVALID_MARKET_DATA.
+    """
     base = number(p50)
     if base <= 0:
         raise ValueError("P50 must be positive")
@@ -73,17 +97,20 @@ def assess_quote(p50, report=None, outcomes=(), *, as_of, envelope_ok=True):
         event_id = report["event_id"]
         if not all(isinstance(v, str) and v.strip() for v in (event_id, report["cohort"], report["source"])):
             raise ValueError("Missing event identity, source or cohort")
+        supplied_policy = sorted(set(POLICY_FIELDS) & set(report))
+        if supplied_policy:
+            raise ValueError(f"Policy fields are set by the system, not by the report: {supplied_policy}")
         if report.get("quote_usd") is None:
             return dict(result, reason="NO_QUOTE_PRICE")
         price = number(report["quote_usd"])
-        margin = number(report["min_margin"])
-        if price <= 0 or not 0 <= margin < 1:
-            raise ValueError("Invalid price or margin")
+        margin = policy.min_margin
+        if price <= 0:
+            raise ValueError("Invalid price")
         result.update(event_id=event_id, quote_usd=float(price), market_source=report["source"],
                       market_cohort=report["cohort"], min_margin=float(margin))
         if not instant(report["available_at"]) <= decision_time < instant(report["expires_at"]):
             return dict(result, reason="REPORT_OUTSIDE_VALIDITY")
-        q, count = case_probability(report, outcomes, decision_time)
+        q, count = case_probability(report, outcomes, decision_time, policy.half_life_days)
         result.update(resolved_events=count, event_probability=None if q is None else float(q))
         if q is None:
             return dict(result, reason="NO_RESOLVED_CASES")
@@ -97,14 +124,14 @@ def assess_quote(p50, report=None, outcomes=(), *, as_of, envelope_ok=True):
         cumulative = Decimal(0)
         for cost, mass in sorted(mixture):
             cumulative += mass
-            if cumulative >= TARGET:
+            if cumulative >= policy.target_quality:
                 floor = (cost/(1-margin)).quantize(CENT, rounding=ROUND_CEILING)
                 break
         result.update(margin_quality_pct=float(100*quality), floor_usd=float(floor),
                       floor_multiplier=float(floor/base))
         if not envelope_ok:
             return dict(result, reason="ENVELOPE_REVIEW")
-        if quality < TARGET:
+        if quality < policy.target_quality:
             return dict(result, reason="BELOW_MARGIN_TARGET")
         return dict(result, decision="MARGIN_PASS", reason="MARGIN_TARGET_MET")
     except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError) as exc:

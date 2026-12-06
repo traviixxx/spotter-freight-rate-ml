@@ -1,0 +1,20 @@
+====================================================================================================
+1. IS THE PUBLISHED MODEL THE ONE BENCHMARKED BEFORE?
+   rows 39629 vs 39629; matched 39629; max |published - 15c385e| = 0.00e+00 USD
+
+====================================================================================================
+2. PER-FOLD METRICS, IDENTICAL ROWS (4 expanding folds; F1 trains on 4 months, F4 on 8)
+         n  first RMSE  final RMSE  first MAE  final MAE  first MAPE%  final MAPE%  first bias%  final bias%  first within5%  final within5%
+fold                                                                                                                                        
+F1    9571       48.93       61.18      33.53      37.94         1.36         1.50        -0.68        -0.85           99.79           99.02
+F2    9538       41.14       41.32      28.43      28.58         1.22         1.22         0.13         0.19           99.88           99.88
+F3    9297       41.07       40.54      28.51      28.22         1.23         1.22        -0.28        -0.16           99.86           99.81
+F4    9379       41.46       41.57      28.60      28.70         1.22         1.23        -0.18        -0.11           99.84           99.78
+
+====================================================================================================
+3. PAIRED DAY-BLOCK BOOTSTRAP OF MAE(final) - MAE(first), USD/load (negative = final better)
+   all four folds                             +1.10 [+0.86, +1.36]  (184 day blocks, n=37785)
+   F2-F4 (>= 6 months of training)            -0.01 [-0.15, +0.12]  (123 day blocks, n=28214)
+   F1 only (4 months of training)             +4.42 [+3.52, +5.39]  (61 day blocks, n=9571)
+   8 unseen cities (spatio-temporal holdout)  -0.52 [-1.37, +0.34]  (61 day blocks, n=1844)
+   Diebold-Mariano (HLN) on F4 daily mean absolute error, first vs final: T=61, mean_diff=0.089, dm=0.702, hln=0.696, p_value=0.489

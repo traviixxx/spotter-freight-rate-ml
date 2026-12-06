@@ -198,16 +198,14 @@ def fig_sales_curve():
     export = (ROOT / "reports/sales_reference.js").read_text().strip()
     desk = json.loads(export.removeprefix("globalThis.salesReference=").removesuffix(";"))
     load = next(row for row in desk["loads"] if row[0] == "TE-000001")
-    _, pickup, delivery, equipment, _, day, price, tier, lo, hi, cents = load
+    _, pickup, delivery, equipment, _, day, price, _, lo, hi, cents = load
     dates = pd.to_datetime(desk["dates"])
     curve = np.array(cents) / 100
-    q = desk["q"][tier]
-    lower, upper = curve * np.exp(-q), curve * np.exp(q)
     idx = dates.get_loc(day)
-    lower[idx], upper[idx] = lo, hi
     p50 = desk["book"]["|".join([pickup, delivery, equipment])]["p50_usd"]
     fig, ax = plt.subplots(figsize=(6.5, 1.9))
-    ax.fill_between(dates, lower, upper, color="#d4e7f9", label="Khoảng dự báo mục tiêu 90%")
+    # The band is calibrated with the shipment's own market index, so it holds on the service date only.
+    ax.vlines(dates[idx], lo, hi, color="#9cc7ee", lw=5, label="Khoảng dự báo mục tiêu 90% (ngày chạy)")
     ax.plot(dates, curve, color=S1, lw=2, label="Advanced")
     ax.axhline(p50, color="#83501c", ls="--", lw=1.5, label="P50 lịch sử")
     ax.plot(dates[idx], price, "D", color="#153c60", markersize=4)
@@ -483,7 +481,7 @@ s += [P("5. Từ giá đăng đến quyết định nhận chuyến", "h1"),
       P("Một cuộc đàm phán trên tuyến Baton Rouge → Mobile", "h2"),
       P("TE-000001 chạy ngày 01/11/2025 bằng xe Flatbed, tải 19.958 lb. Năm chuyến lịch sử cho P50 bằng 946,26 USD. Advanced ngày chạy là 855,16 USD với khoảng dự báo mục tiêu 90% từ 834,61 đến 876,22 USD."),
       img(fig_sales_curve()),
-      caption("Hình thoi đánh dấu ngày chạy của TE-000001. Các ngày còn lại là kịch bản đổi ngày của cùng chuyến. Dải xanh mô tả bất định của giá đăng."),
+      caption("Hình thoi đánh dấu ngày chạy của TE-000001. Các ngày còn lại là kịch bản đổi ngày của cùng chuyến, giữ nguyên chỉ số thị trường của chuyến. Thanh xanh là khoảng dự báo mục tiêu 90% của ngày chạy; các ngày khác chưa có khoảng được hiệu chuẩn."),
       P("Giả định đàm phán", "h2"),
       P("Sales chào 900 USD, khách trả 850 USD. Giả sử khấu trừ D = 20 USD, chi phí cố định F = 550 USD và chi phí tải v = 15 USD/1.000 lb. Ở tải w = 19.958 lb, giá vốn C(w) = F + vw/1.000 = 849,37 USD. Các giá đàm phán và chi phí này dùng để minh họa."),
       table([["Nếu chốt ở mức", "Giá P", "Markdown so Advanced", "NET", "Lãi gộp", "Biên gộp"],

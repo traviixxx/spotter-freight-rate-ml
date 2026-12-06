@@ -1,0 +1,41 @@
+CLEAN ROOM: git archive 7cbf321 -> fresh directory; venv built only from requirements.lock (Python 3.13.12)
+
+== python -m unittest discover tests
+----------------------------------------------------------------------
+Ran 8 tests in 0.012s
+
+OK
+
+== python tests/test_invariants.py
+test_prices_finite_positive_and_plausible                  PASS
+test_continuous_across_cycle_boundaries                    PASS
+test_malformed_inputs_are_refused                          PASS
+test_batch_fault_isolation                                 PASS
+test_same_row_same_price_regardless_of_batch               PASS
+test_deterministic_repeat_call                             PASS
+test_multiplicative_decomposition_reconstructs_prediction  PASS
+
+== tests/test_sales_net.cjs under JavaScriptCore (no Node on this machine)
+test_sales_net.cjs: completed without assertion errors (JavaScriptCore)
+
+== pipeline (logs of the run made in this directory)
+[train] Saved artifact models/freight_rate_model.joblib (sha256=12338f771fa5..., alpha=0.1, lane_k=2.29, clean=47,323/48,000, fit=0.70s, total=81.1s).
+[predict] Saved 31 December predictions -> data/december_chart_inputs.csv (min=$844.23 on 2025-12-01, max=$884.05 on 2025-12-31)
+[score] Final validation metrics are calculated by Spotter after submission.
+[predict_market] Saved 31 December predictions -> dec.csv (min=$844.23 on 2025-12-01, max=$884.05 on 2025-12-31)
+[gen_generate_sales_reference]   dates = pd.date_range(pd.Timestamp(END) + pd.Timedelta(days=1), training["valid_until"]).strftime("%Y-%m-%d")
+[gen_generate_mitigation_dashboard] 
+[gen_evaluate_tabular_mlp] }
+[gen_generate_pricing_dashboard] Saved 188 quote scenarios and 47 monitor dates to reports/pricing_dashboard_data.js
+[gen_generate_report] Generated MD   : reports/Spotter_AI_Refactored_Report_VI.md
+[explainer] wrote reports/AI_Model_Explained_VI.pdf (788 KB)
+
+== committed file versus the same file after retrain + regenerate (SHA-256)
+[same] validation_predictions.csv  1243d49d9b14 -> 1243d49d9b14
+[same] data/december_chart_inputs.csv  dd48920db9e7 -> dd48920db9e7
+[same] reports/validation_pricing_decisions.csv  64decd0c1419 -> 64decd0c1419
+[same] reports/pricing_dashboard_data.js  b3299fc00463 -> b3299fc00463
+[same] reports/Sales_Mitigation_Dashboard.html  c5f376618ce0 -> c5f376618ce0
+[DIFFERENT] reports/sales_reference.js  9decf78dce88 -> 71af9b726fd6
+[DIFFERENT] reports/inference_summary.json  3bbd12db3105 -> a4a1922c36a5
+[DIFFERENT] models/freight_rate_model.joblib  373ad89ee5a0 -> 12338f771fa5

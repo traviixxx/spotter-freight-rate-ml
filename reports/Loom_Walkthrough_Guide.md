@@ -52,4 +52,4 @@ Across the four folds it scores **98.70 (1 − WAPE)** with **1.29% MAPE**. Comp
 "Walking briefly through the repository:
 - `src/contracts.py` holds the serving input contract — per-row reject codes for unknown equipment, zero distance, unit errors and bad coordinates — and the training label gate.
 - `src/features.py` builds idempotent features and the point-in-time market-index fallback; `src/model.py` fits Ridge, Thin-Plate Splines and lane Empirical Bayes.
-- `train.py --validate` reproduces every number in the report and writes a manifest; `predict.py` verifies the artifact hash, library versions and forecast horizon before scoring; `tests/test_invariants.py` runs 7 invariant tests, and `score.py` validates both deliverables. Thank you for watching!"
+- `train.py --validate` reproduces every number in the report and writes a manifest; `predict.py` verifies the artifact hash, library versions and forecast horizon before scoring; `tests/test_invariants.py` runs 8 invariant tests, and `score.py` validates both deliverables. Thank you for watching!"

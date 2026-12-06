@@ -1,0 +1,19 @@
+sales_reference.js keys: start, end, sha256, dates, model_sha256, book, loads
+TE-000001 (standard, 2025-11-01, Nov-Dec): polygons 0, service-date bands 1, Advanced rows 61, rows with a band 1 -> 2025-11-01 855,16 (834,61 – 876,22); attributes with NaN/undefined: 0
+TE-000001 (standard, 2025-11-01, full year): polygons 0, service-date bands 1, Advanced rows 61, rows with a band 1 -> 2025-11-01 855,16 (834,61 – 876,22); attributes with NaN/undefined: 0
+TE-000010 (unseen_city, 2025-11-01, Nov-Dec): polygons 0, service-date bands 1, Advanced rows 61, rows with a band 1 -> 2025-11-01 1.127,21 (1.093,41 – 1.162,05); attributes with NaN/undefined: 0
+TE-000010 (unseen_city, 2025-11-01, full year): polygons 0, service-date bands 1, Advanced rows 61, rows with a band 1 -> 2025-11-01 1.127,21 (1.093,41 – 1.162,05); attributes with NaN/undefined: 0
+TE-000005 (missing_feature, 2025-11-01, Nov-Dec): polygons 0, service-date bands 1, Advanced rows 61, rows with a band 1 -> 2025-11-01 1.869,9 (1.789,64 – 1.953,76); attributes with NaN/undefined: 0
+TE-000005 (missing_feature, 2025-11-01, full year): polygons 0, service-date bands 1, Advanced rows 61, rows with a band 1 -> 2025-11-01 1.869,9 (1.789,64 – 1.953,76); attributes with NaN/undefined: 0
+
+== Sales desk smoke test (f02) on the fixed tree
+compiled: 1 inline dashboard script(s), sales_price_chart.js, 3 mitigation script(s); mitigation embeds sales_economics.js verbatim: true
+route   : Baton Rouge → Mobile · Flatbed · 2025-11-01
+anchors : Giá Advanced của chuyến · 855,16 US$ | P50 lịch sử · 946,26 US$
+compare : Ngày 2025-11-01 · Advanced so với P50: -9.63% · Khoảng dự báo mục tiêu 90%: 834,61 US$ – 876,22 US$.
+default ask field: "" (empty = Sales must choose); chart draws: 1
+after "use forecast": ask=855.16, markdown vs Advanced=0.00%; Markdown so với P50 lịch sử · 9.63%. Markdown dương khi ask thấp hơn mốc, âm khi ask cao hơn mốc.
+ask 900: markdown vs Advanced=-5.24%; Markdown so với P50 lịch sử · 4.89%. Markdown dương khi ask thấp hơn mốc, âm khi ask cao hơn mốc.
+offer   : Lãi 200,63 US$ tại tải yêu cầu, biên 22.29%. Giữ ask này: tối đa 27333 lb có lãi và đạt biên.
+link    : Sales_Mitigation_Dashboard.html#load=TE-000001&ask=900&fixed=400&rate=15&cap=42000&margin=10&weight=19958
+unseen-city load TE-000010: Giá Advanced của chuyến · 1.127,21 US$ | P50 lịch sử · — | use-forecast disabled=false

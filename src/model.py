@@ -321,9 +321,14 @@ class FreightRateModel:
         strict: bool = False,
         external_mi_by_date: dict[str, float] | None = None,
         conformal_q_by_tier: dict[str, float] | None = None,
+        enforce_horizon: bool = True,
     ) -> pd.DataFrame:
-        """Predict with full contract status, confidence tier, optional conformal bands, and price breakdown."""
-        gate = self.featurizer_.gate_inputs(df, strict=strict)
+        """Predict with full contract status, confidence tier, optional conformal bands, and price breakdown.
+
+        Rows dated more than VALIDATED_HORIZON_DAYS after the last training date are rejected
+        (INPUT_DATE_BEYOND_HORIZON). Pass `enforce_horizon=False` only for backtests and diagnostics.
+        """
+        gate = self.featurizer_.gate_inputs(df, strict=strict, enforce_horizon=enforce_horizon)
         n = len(df)
         preds = np.full(n, np.nan, dtype=float)
         tiers = np.full(n, "rejected", dtype=object)
@@ -418,7 +423,13 @@ class FreightRateModel:
         df: pd.DataFrame,
         strict: bool = True,
         external_mi_by_date: dict[str, float] | None = None,
+        enforce_horizon: bool = True,
     ) -> np.ndarray:
-        """Predict dollar rates. Raises ValueError on contract-violating rows when strict=True."""
-        details = self.predict_with_details(df, strict=strict, external_mi_by_date=external_mi_by_date)
+        """Predict dollar rates. Raises ValueError on contract-violating rows when strict=True.
+
+        Dates beyond the validated horizon violate the contract unless `enforce_horizon=False`.
+        """
+        details = self.predict_with_details(
+            df, strict=strict, external_mi_by_date=external_mi_by_date, enforce_horizon=enforce_horizon
+        )
         return details["predicted_rate"].to_numpy(dtype=float)

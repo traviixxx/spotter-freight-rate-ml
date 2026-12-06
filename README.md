@@ -27,7 +27,7 @@ Truckload spot freight rate assessment and offline Sales desk engineered with st
 │   ├── generate_pricing_dashboard.py       # Offline replay data for the pricing dashboard (FreightRateModel)
 │   └── evaluate_tabular_mlp.py             # MLP challenger study (base vs D-1 market index), not used in production
 ├── tests/
-│   └── test_invariants.py                  # 7 automated CI invariant & contract refusal tests
+│   └── test_invariants.py                  # 8 automated CI invariant & contract refusal tests
 ├── models/
 │   ├── freight_rate_model.joblib           # Serialized deterministic model artifact
 │   ├── freight_rate_model.manifest.json    # SHA-256 hashes, library versions, horizon & conformal quantiles
@@ -77,8 +77,10 @@ python predict.py
 # 3. Validate final submission files & generate scorer_results/candidate_december.png
 python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
 
-# 4. Run automated invariant & serving-contract test suite
+# 4. Run automated invariant & serving-contract test suite, Sales policy tests and Sales desk tests
 python tests/test_invariants.py
+python -m unittest discover -s tests
+node tests/test_sales_net.cjs && node tests/test_sales_chart.cjs
 
 # 5. Rebuild the PDF / DOCX / Markdown reports from reports/*.json
 python -m src.generate_report
@@ -107,11 +109,13 @@ Chạy `python predict.py --sales-market examples/sales_market.json` để tính
 
 Mỗi load_id có một báo cáo kèm thời điểm có tin, thời điểm đánh giá, hạn hiệu lực, nguồn và nhóm sự kiện. Dùng timestamp ISO có múi giờ. Nhóm phải mô tả cùng nguồn, thị trường, loại xe, sự kiện và horizon. Trong `outcomes`, mỗi sự kiện đã kết thúc có một kết quả boolean và thời điểm xác nhận. Để trống kết quả khi chưa xác minh. Cập nhật snapshot rồi chạy lại để tính q tại thời điểm mới. Hai danh sách chi phí là các cặp [tổng chi phí USD, xác suất] có tổng xác suất bằng 1 cho từng kịch bản.
 
+Biên tối thiểu (10%), thời gian bán rã của bằng chứng (30 ngày) và ngưỡng Quality (95%) là chính sách của hệ thống, đặt tại `DEFAULT_POLICY` trong `src/market_quality.py`. Báo cáo của Sales không được mang `min_margin`, `half_life_days` hay `target_quality`; nếu có, chuyến đó nhận `INVALID_MARKET_DATA` và chuyển `REVIEW`. Ba giá trị mặc định là giả định minh họa, cần được người có thẩm quyền xác nhận trước khi dùng thật.
+
 `p50_usd` là trung vị posted_rate (USD/chuyến) sau gate của các chuyến cùng điểm đi, điểm đến và loại xe từ 01/01 đến 31/10/2025. Thiếu nhóm cho kết quả trống và REVIEW. predicted_rate là dự báo ML riêng. `quote_usd` là giá bán thuần. `floor_usd` là giá sàn đã làm tròn lên cent để đạt margin yêu cầu với xác suất ít nhất 95% theo giả định. `floor_multiplier` lấy giá sàn chia P50. `MARGIN_PASS` xác nhận điều kiện margin và envelope. Sales chịu trách nhiệm quyết định thương mại. Quality trống đi cùng mã lý do khi thiếu căn cứ. Xem [tài liệu Model](reports/AI_Model_Explained_VI.pdf) và [animation quyết định](reports/loom_animations/pipeline_flow_dashmotion.html).
 
 Mở `reports/Spotter_AI_Pricing_Dashboard.html` để đổi giá ask theo hai chiều và nhập chi phí cố định F, chi phí v trên 1.000 lb, tải giới hạn L, margin m theo loại hàng. Với giá ask A, giảm trừ D và tải w, NET = A − D, lãi = NET − F − vw/1000. Trường quote_usd trong snapshot CLI nhận giá đã quy đổi sang NET. Bảng tính tải lớn nhất còn đạt margin (lb nguyên), giá phản hồi tối thiểu và khoản chi phí cần thương lượng. Chi phí tính lên cent, ngân sách tính xuống cent. Đây là kịch bản chi phí xác định do Sales nhập. Chính sách xác suất Quality dùng phân phối chi phí trong snapshot CLI. Tạo lại dữ liệu trang bằng `python -m src.generate_sales_reference`. Nhấn “Replay kỹ thuật” để xem benchmark theo dữ liệu có sẵn trước ngày từng chuyến.
 
-Đường Advanced biểu diễn giá đăng dự báo cho cùng một chuyến ở từng ngày từ 01/11 đến 31/12/2025. Chỉ thay ngày phục vụ, giữ các đầu vào còn lại của chuyến. Model ước lượng chỉ số thị trường theo ngày nếu chuyến thiếu chỉ số này. Khoảng dự báo mục tiêu 90% áp dụng cho từng ngày theo nhóm của chuyến. Mốc Advanced dùng cho markdown là điểm đúng ngày vận chuyển. Markdown (%) = 100 × (1 − ask / Advanced). P50 cố định và các giá đăng quan sát cùng tuyến, cùng loại xe nằm trong chế độ xem cả năm.
+Đường Advanced biểu diễn giá đăng dự báo cho cùng một chuyến ở từng ngày từ 01/11 đến 31/12/2025. Chỉ thay ngày phục vụ, giữ các đầu vào còn lại của chuyến. Model ước lượng chỉ số thị trường theo ngày nếu chuyến thiếu chỉ số này. Khoảng dự báo mục tiêu 90% chỉ áp dụng cho ngày vận chuyển: ở ngày khác đường vẫn dùng chỉ số thị trường của chính chuyến, nên khoảng này không còn đạt 90% (đo trên tháng 9–10: 78% khi lệch 1 ngày, 49% khi lệch 3 ngày). Mốc Advanced dùng cho markdown là điểm đúng ngày vận chuyển. Markdown (%) = 100 × (1 − ask / Advanced). P50 cố định và các giá đăng quan sát cùng tuyến, cùng loại xe nằm trong chế độ xem cả năm.
 
 Khi mở chuyến mới, ô ask để trống. Model ước lượng giá đăng của chuyến. Sales có thể thử mức đó làm ask hoặc nhập giá riêng. Các biên ở P49/P50/P51 giả định bán đúng mức giá tương ứng và chịu chi phí đã nhập. Khi thiếu giá bán thuần, luồng xuất quyết định để trống `quote_usd` và Quality.
 

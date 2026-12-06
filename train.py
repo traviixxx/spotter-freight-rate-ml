@@ -9,7 +9,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.contracts import GATE_VERSION, SCHEMA_VERSION, filter_training_labels
+from src.contracts import GATE_VERSION, SCHEMA_VERSION, VALIDATED_HORIZON_DAYS, filter_training_labels
 from src.decision import (
     assert_disjoint,
     calibrate_tiered_conformal,
@@ -48,6 +48,8 @@ def run_validation_suite(df: pd.DataFrame, reports_dir: Path) -> tuple[dict, dic
     # 1. 4-Fold Expanding-Window 2-Month Horizon Rolling-Origin CV
     # ------------------------------------------------------------------
     print("1/6 Running 4-Fold Expanding-Window Rolling-Origin CV & Ablations...")
+    # Each fold scores two calendar months. F2 (Jul 1 - Aug 31) spans 62 days, one past the serving
+    # horizon, so backtest calls over these folds pass enforce_horizon=False.
     folds = [
         ("F1_JanApr_to_MayJun", "2025-04-30", "2025-05-01", "2025-06-30"),
         ("F2_JanJun_to_JulAug", "2025-06-30", "2025-07-01", "2025-08-31"),
@@ -82,7 +84,7 @@ def run_validation_suite(df: pd.DataFrame, reports_dir: Path) -> tuple[dict, dic
 
         for vname, vcfg in variants.items():
             mdl = FreightRateModel(**vcfg).fit(f_tr)
-            pred_clean = mdl.predict(f_va_clean, strict=True)
+            pred_clean = mdl.predict(f_va_clean, strict=True, enforce_horizon=False)
             fold_preds[vname].append(pred_clean)
             fold_metrics_out[vname][fname] = point_summary(
                 f_va_clean["posted_rate"].to_numpy(dtype=float), pred_clean
@@ -93,10 +95,10 @@ def run_validation_suite(df: pd.DataFrame, reports_dir: Path) -> tuple[dict, dic
                     "estimated_lane_k": round(mdl.lane_k_, 3),
                 }
                 if fname == "F4_JanAug_to_SepOct":
-                    pred_raw = mdl.predict(f_va_raw, strict=True)
+                    pred_raw = mdl.predict(f_va_raw, strict=True, enforce_horizon=False)
                     raw_f4_metrics = point_summary(f_va_raw["posted_rate"].to_numpy(dtype=float), pred_raw)
                     f4_detail_df = f_va_clean.copy()
-                    det = mdl.predict_with_details(f_va_clean, strict=True)
+                    det = mdl.predict_with_details(f_va_clean, strict=True, enforce_horizon=False)
                     f4_detail_df["predicted_rate"] = det["predicted_rate"].to_numpy()
                     f4_detail_df["confidence_tier"] = det["confidence_tier"].to_numpy()
 
@@ -299,8 +301,8 @@ def run_validation_suite(df: pd.DataFrame, reports_dir: Path) -> tuple[dict, dic
         f_va_c = filter_training_labels(df[(df["dt"] >= va_s) & (df["dt"] <= va_e)]).clean_frame
         mdl = FreightRateModel().fit(f_tr)
         f_va_nomi = f_va_c.drop(columns=["market_index"])
-        p_with_mi = mdl.predict(f_va_c, strict=True)
-        p_fallback = mdl.predict(f_va_nomi, strict=True)
+        p_with_mi = mdl.predict(f_va_c, strict=True, enforce_horizon=False)
+        p_fallback = mdl.predict(f_va_nomi, strict=True, enforce_horizon=False)
         fallback_audit[fname] = {
             "with_observed_mi": point_summary(f_va_c["posted_rate"].to_numpy(), p_with_mi),
             "fallback_mi_forecaster_only": point_summary(f_va_c["posted_rate"].to_numpy(), p_fallback),
@@ -340,8 +342,13 @@ def main() -> None:
     parser.add_argument("--manifest-out", default="models/freight_rate_model.manifest.json")
     parser.add_argument("--reports-dir", default="reports")
     parser.add_argument("--validate", action="store_true")
-    parser.add_argument("--horizon-days", type=int, default=61)
+    parser.add_argument("--horizon-days", type=int, default=VALIDATED_HORIZON_DAYS)
     args = parser.parse_args()
+    if args.horizon_days > VALIDATED_HORIZON_DAYS:
+        parser.error(
+            f"--horizon-days cannot exceed the serving contract horizon ({VALIDATED_HORIZON_DAYS} days); "
+            "the model refuses later dates"
+        )
 
     t0 = time.time()
     train_path = Path(args.train_data)

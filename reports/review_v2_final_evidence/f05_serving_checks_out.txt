@@ -1,0 +1,22 @@
+[refactor] artifact reproduces committed validation_predictions.csv: max |diff| = 0.005000
+base row TE-000001 Flatbed 331.4 mi -> 855.16
+   equipment='Step Deck'                    -> refused (NaN)
+   equipment='dry van' (case)               -> refused (NaN)
+   distance=0                               -> refused (NaN)
+   distance=-5                              -> refused (NaN)
+   distance=NaN                             -> refused (NaN)
+   market_index=9.0 (unit x10)              -> refused (NaN)
+   market_index=NaN                         -> 853.46
+   weight=480000 (x10)                      -> refused (NaN)
+   weight=NaN                               -> 888.19
+   pickup coords (0,0)                      -> refused (NaN)
+   unknown city, coords NaN                 -> refused (NaN)
+   date='not-a-date'                        -> refused (NaN)
+   date=2027-12-31 (far beyond horizon)     -> 1069.69
+   batch of 20 with 2 bad rows -> 18 priced, 2 NaN
+   batch vs single-row on 8 loads of 2025-12-10: max relative gap = 0.0000%
+   batch vs single-row on 1,500 random loads: mean |gap| = 0.0000%, max = 0.0000%
+   same Dry Van load 2025-12-31 -> 2026-01-01: 5378.30 -> 5231.48 (-2.73%)
+   same Dry Van load 2025-09-30 -> 2025-10-01: 5301.96 -> 5137.13 (-3.11%)
+   same Dry Van load 2025-12-30 -> 2025-12-31: 5408.47 -> 5378.30 (-0.56%)
+   Allentown<->New York quotes: {'TE-002908': np.float64(196.83), 'TE-006059': np.float64(203.17), 'TE-006506': np.float64(197.53)}

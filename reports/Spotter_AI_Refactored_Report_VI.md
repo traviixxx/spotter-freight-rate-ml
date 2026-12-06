@@ -56,6 +56,6 @@
 | P90 | 1.0216 | +2.16% | $+44.14 | 10.00% | $1.65 | $49.88 |
 
 ## 5. Phụ lục Tái lập & Kiểm thử Bất biến
-- Artifact manifest: `models/freight_rate_model.manifest.json` (tự động kiểm tra SHA-256, phiên bản thư viện và horizon `<= 61` ngày trước khi chạy `predict.py`).
-- Kiểm thử bất biến: `python tests/test_invariants.py` (7/7 PASS).
+- Artifact manifest: `models/freight_rate_model.manifest.json` (tự động kiểm tra SHA-256, phiên bản thư viện và horizon `<= 61` ngày trước khi chạy `predict.py`; `model.predict` cũng từ chối ngày ngoài horizon).
+- Kiểm thử bất biến: `python tests/test_invariants.py` (8/8 PASS).
 - Bằng chứng thực thi: `reports/evidence/e01_audit_out.txt`, `e02_eda_out.txt`, `e03_ladder_out.txt`, `e04_train_validate_out.txt`, `e05_invariants_out.txt`, `e06_repro_check_out.txt`.

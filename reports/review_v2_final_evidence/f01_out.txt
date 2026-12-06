@@ -1,0 +1,22 @@
+====================================================================================================
+1. THE ANCHOR ON THE SERVICE DATE
+   curve value on the service date == submitted predicted_rate for 12000/12000 loads
+   loads with an Advanced price: 12000/12000; with a lane P50: 10133
+   within one load, curve max/min over the 61 days: median 4.8%, P90 10.2%
+
+====================================================================================================
+2. MODEL-INTERNAL CHECK ON NOV-DEC: curve point (own index kept) versus the model's forecast with that day's index
+   8272 (load, other day) pairs: median |gap| 1.54%, P90 3.55%; model's own day-specific forecast falls outside the drawn 90% band in 27.1% of pairs
+   same weekday as the service date: outside 0.0% | different weekday: outside 31.2%
+
+====================================================================================================
+3. LABELLED CHECK (model fitted <= 2025-08-31, Sep-Oct clean loads): band coverage when the index is k days old
+   n=9243, deployed q(standard)=0.02433 -> band +/-2.46%
+   own index (what the service-date point uses): coverage 89.4%  MAPE 1.21%  bias -0.16%
+   index from  1 day(s) away: coverage 78.1%  MAPE 1.57%  bias -0.19%  half-width that would cover 90%: +/-3.27%
+   index from  2 day(s) away: coverage 59.5%  MAPE 2.19%  bias -0.21%  half-width that would cover 90%: +/-4.28%
+   index from  3 day(s) away: coverage 49.2%  MAPE 2.61%  bias -0.22%  half-width that would cover 90%: +/-4.98%
+   index from  4 day(s) away: coverage 48.5%  MAPE 2.64%  bias -0.19%  half-width that would cover 90%: +/-5.07%
+   index from  7 day(s) away: coverage 83.4%  MAPE 1.40%  bias -0.14%  half-width that would cover 90%: +/-2.99%
+   index from 14 day(s) away: coverage 78.7%  MAPE 1.55%  bias -0.09%  half-width that would cover 90%: +/-3.25%
+   index from 28 day(s) away: coverage 71.0%  MAPE 1.82%  bias +0.06%  half-width that would cover 90%: +/-3.56%

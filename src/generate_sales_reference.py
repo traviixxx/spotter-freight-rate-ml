@@ -42,7 +42,7 @@ def main():
     columns = ["load_id", *COLUMNS, "weight", "date", "predicted_rate", "confidence_tier",
                "band_lo_90", "band_hi_90", "curve_cents"]
     payload = dict(start=START, end=END, sha256=training["sha256"], dates=dates.tolist(),
-                   model_sha256=manifest["artifact"]["sha256"], q=manifest["conformal_q_by_tier"],
+                   model_sha256=manifest["artifact"]["sha256"],
                    book={"|".join(key): value for key, value in book.items()},
                    loads=json.loads(loads[columns].to_json(orient="values")))
     (ROOT / "reports/sales_reference.js").write_text(

@@ -1,9 +1,10 @@
 """Sales quote policy regression cases. Run with python -m unittest discover -s tests."""
+from decimal import Decimal
 import json
 from pathlib import Path
 import unittest
 
-from src.market_quality import assess_quote
+from src.market_quality import MarginPolicy, assess_quote
 
 
 class MarketQualityTests(unittest.TestCase):
@@ -50,6 +51,27 @@ class MarketQualityTests(unittest.TestCase):
         self.assertEqual(self.decision()["margin_quality_pct"], 95)
         self.assertEqual(self.decision()["floor_usd"], 1000)
         self.assertEqual(self.decision()["decision"], "MARGIN_PASS")
+
+    def test_policy_fields_in_sales_report_are_rejected(self):
+        self.report["quote_usd"] = 1050
+        for field, value in (("min_margin", 0), ("half_life_days", 1)):
+            decision = assess_quote(1000, dict(self.report, **{field: value}), self.cases,
+                                    as_of=self.report["as_of"])
+            self.assertEqual(decision["decision"], "REVIEW")
+            self.assertEqual(decision["reason"], "INVALID_MARKET_DATA")
+            self.assertIsNone(decision["margin_quality_pct"])
+
+    def test_margin_and_decay_come_from_system_policy(self):
+        self.report["quote_usd"] = 1050
+        default = self.decision()
+        self.assertEqual(default["min_margin"], 0.10)
+        self.assertEqual(default["decision"], "REVIEW")
+        no_margin = MarginPolicy(min_margin=Decimal("0"), half_life_days=30, target_quality=Decimal("0.95"))
+        self.assertEqual(self.decision(policy=no_margin)["decision"], "MARGIN_PASS")
+        fast_decay = MarginPolicy(min_margin=Decimal("0.10"), half_life_days=1, target_quality=Decimal("0.95"))
+        self.assertAlmostEqual(self.decision(policy=fast_decay)["event_probability"], 0.5, places=6)
+        with self.assertRaises(ValueError):
+            MarginPolicy(min_margin=Decimal("1"), half_life_days=30, target_quality=Decimal("0.95"))
 
     def test_unknown_impact_and_duplicates(self):
         self.report.pop("event_costs")

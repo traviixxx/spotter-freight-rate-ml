@@ -7,8 +7,6 @@
       "available_at": "2025-11-01T07:00:00Z",
       "as_of": "2025-11-01T08:00:00Z",
       "expires_at": "2025-11-02T07:00:00Z",
-      "half_life_days": 30,
-      "min_margin": 0.10,
       "quote_usd": 1000,
       "usual_costs": [[900, 1]],
       "event_costs": [[1050, 1]]

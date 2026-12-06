@@ -27,8 +27,8 @@ def _get_model():
     return _MODEL_CACHE
 
 
-def predict(frame: pd.DataFrame) -> np.ndarray:
-    return _get_model().predict(frame, strict=True)
+def predict(frame: pd.DataFrame, **kwargs) -> np.ndarray:
+    return _get_model().predict(frame, strict=True, **kwargs)
 
 
 def sample_rows() -> pd.DataFrame:
@@ -53,7 +53,11 @@ MALFORMED = {
     "market_index": 10.5,       # 10x unit error
     "pickup_lat": 0.0,          # invalid (0, lon) coordinate
     DATE_COL: "not-a-date",
+    "pickup": "",               # blank origin with valid coordinates
+    "delivery": None,           # missing destination with valid coordinates
 }
+BEYOND_HORIZON_DATE = "2027-01-01"
+LAST_VALIDATED_DATE = "2025-12-31"
 
 
 def _refused(frame: pd.DataFrame) -> bool:
@@ -92,9 +96,11 @@ def test_continuous_across_cycle_boundaries() -> None:
             }
         ]
     )
+    # 2026-01-01 is one day past the validated horizon. This test checks the shape of the
+    # calendar terms, so it opts out of the serving horizon gate explicitly.
     for before, after in BOUNDARIES:
-        a = float(predict(row.assign(**{DATE_COL: before}))[0])
-        b = float(predict(row.assign(**{DATE_COL: after}))[0])
+        a = float(predict(row.assign(**{DATE_COL: before}), enforce_horizon=False)[0])
+        b = float(predict(row.assign(**{DATE_COL: after}), enforce_horizon=False)[0])
         jump = abs(b / a - 1.0)
         assert jump <= MAX_BOUNDARY_JUMP, f"{before}->{after}: {a:.2f} -> {b:.2f} ({b / a - 1:+.2%})"
 
@@ -108,7 +114,23 @@ def test_malformed_inputs_are_refused() -> None:
     # Also check explicit (0, 0) coordinate pair
     if not _refused(row.assign(pickup_lat=0.0, pickup_lon=0.0)):
         priced["coords_0_0"] = float(predict(row.assign(pickup_lat=0.0, pickup_lon=0.0))[0])
+    if not _refused(row.assign(pickup="   ")):
+        priced["pickup_whitespace"] = float(predict(row.assign(pickup="   "))[0])
     assert not priced, f"malformed inputs were priced: {priced}"
+
+
+def test_dates_beyond_validated_horizon_are_refused() -> None:
+    """A direct model call must refuse dates the manifest horizon does not cover."""
+    row = sample_rows().iloc[[0]]
+    assert _refused(row.assign(**{DATE_COL: BEYOND_HORIZON_DATE}))
+    rows = pd.concat([row.assign(**{DATE_COL: LAST_VALIDATED_DATE}),
+                      row.assign(**{DATE_COL: BEYOND_HORIZON_DATE})], ignore_index=True)
+    det = _get_model().predict_with_details(rows, strict=False)
+    assert det.loc[0, "status"] != "REJECTED" and np.isfinite(det.loc[0, "predicted_rate"])
+    assert det.loc[1, "status"] == "REJECTED" and np.isnan(det.loc[1, "predicted_rate"])
+    assert "INPUT_DATE_BEYOND_HORIZON" in det.loc[1, "reject_reasons"]
+    research = predict(row.assign(**{DATE_COL: BEYOND_HORIZON_DATE}), enforce_horizon=False)
+    assert np.isfinite(research).all()
 
 
 def test_batch_fault_isolation() -> None:

@@ -309,7 +309,7 @@ def build_pdf_report(
             f"achieves F4 MAE <b>${rec1['MAE']:.2f}</b> (bias {rec1['bias_pct']:+.2f}%). Because a 95% WAPE alert is blind to "
             f"<b>+{sh['positive_shift_to_trigger_pct']:.1f}% / {sh['negative_shift_to_trigger_pct']:.1f}%</b> systematic drift, "
             f"we pair it with NIST two-sided CUSUM (k={cu['k']}, h={cu['h']}, max |C|={max(cu['max_cusum_pos'], cu['max_cusum_neg']):.2f}). "
-            f"All 7 automated invariant tests in tests/test_invariants.py and manifest.json SHA-256/horizon checks pass.",
+            f"All 8 automated invariant tests in tests/test_invariants.py and manifest.json SHA-256/horizon checks pass.",
             bullet_style,
         )
     )
@@ -507,8 +507,8 @@ def build_vietnamese_md_report(
     lines.extend([
         "",
         "## 5. Phụ lục Tái lập & Kiểm thử Bất biến",
-        "- Artifact manifest: `models/freight_rate_model.manifest.json` (tự động kiểm tra SHA-256, phiên bản thư viện và horizon `<= 61` ngày trước khi chạy `predict.py`).",
-        "- Kiểm thử bất biến: `python tests/test_invariants.py` (7/7 PASS).",
+        "- Artifact manifest: `models/freight_rate_model.manifest.json` (tự động kiểm tra SHA-256, phiên bản thư viện và horizon `<= 61` ngày trước khi chạy `predict.py`; `model.predict` cũng từ chối ngày ngoài horizon).",
+        "- Kiểm thử bất biến: `python tests/test_invariants.py` (8/8 PASS).",
         "- Bằng chứng thực thi: `reports/evidence/e01_audit_out.txt`, `e02_eda_out.txt`, `e03_ladder_out.txt`, `e04_train_validate_out.txt`, `e05_invariants_out.txt`, `e06_repro_check_out.txt`.",
     ])
     md_path.write_text("\n".join(lines) + "\n")
